@@ -13,7 +13,7 @@ import type { OperatorHost, OperatorAccount } from "./operator-tool.js";
 
 export const ALL_TOOLS = [
   "ht_read", "ht_write", "ht_edit", "ht_glob", "ht_search", "ht_mkdir", "ht_move", "ht_trash",
-  "ht_empty_trash", "ht_shell", "ht_fetch", "ht_image_search", "ht_share", "ht_transfer_file",
+  "ht_empty_trash", "ht_shell", "ht_fetch", "ht_fetch_html", "ht_image_search", "ht_share", "ht_transfer_file",
   "ht_status", "ht_stop", "ht_new_shell_env", "ht_add_var", "ht_list_vars", "ht_delete_var",
   "ht_user_input", "ht_ask", "ht_undo", "ht_schedule", "ht_memory", "ht_workspace", "ht_operator", "ht_list_all_tools", "ht_manage_tool",
 ] as const;
@@ -1115,7 +1115,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
 
 <div class="card">
 <h2 style="margin-top:0">Ağ istekleri</h2>
-<label class="chip"><input type="checkbox" name="networkEnabled" value="1"${s.networkEnabled ? " checked" : ""}> <span>İnternet istekleri açık (<code>ht_fetch</code>, <code>ht_image_search</code>)</span></label>
+<label class="chip"><input type="checkbox" name="networkEnabled" value="1"${s.networkEnabled ? " checked" : ""}> <span>İnternet istekleri açık (<code>ht_fetch</code>, <code>ht_fetch_html</code>, <code>ht_image_search</code>)</span></label>
 <label class="chip" style="margin-top:.5rem"><input type="checkbox" name="allowlistEnabled" value="1"${s.allowlistEnabled ? " checked" : ""}> <span>Allowlist zorunlu olsun (aşağıdakiler dışına çıkma)</span></label>
 <p class="muted" style="margin-top:.6rem">Allowlist açıkken yalnızca listelenen alan adlarına ve yalnızca listelenen komutlara izin verilir.</p>
 </div>
