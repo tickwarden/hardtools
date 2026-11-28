@@ -278,6 +278,24 @@ Her kimlik **kendi `/work` kökünü** alır; bir oturumda klonlanan depo başka
 - `HARDTOOLS_PER_SESSION_WORKSPACE=0` eski tek-paylaşılan-kök davranışına döner.
 - Oturum kökleri hacimde birikir; `ht_status` hangi kökte olduğunuzu gösterir.
 
+### Sunucu yanlışlıkla silinirse (Fly panosu → Machines → Destroy)
+
+Veri **/data hacminde** durur; makineyi silmek hacmi silmez. Geri getirmek için:
+
+```bash
+flyctl deploy -a hardtools-mcp --remote-only --ha=false     # yeni makine, aynı hacim
+flyctl volumes list -a hardtools-mcp                        # hacim "created" ve bağlanmış olmalı
+curl -s https://hardtools-mcp.fly.dev/healthz               # {"ok":true,...}
+```
+
+- Sırlar (`HARDTOOLS_OPERATOR_TOKEN`, `HARDTOOLS_HTTP_TOKEN`) uygulama düzeyinde olduğu için
+  yeni makineye otomatik gelir; hesaplar, çalışma alanları, ayarlar ve denetim kaydı korunur.
+- Hacim de silindiyse `flyctl volumes create hardtools_data --region fra --size 3` ile yeni hacim
+  açılır; eski veri kurtarılamaz (yalnızca snapshot varsa geri yüklenebilir).
+- **Otomatik onarım:** `.github/workflows/keepalive.yml` 5 dakikada bir `/healthz`'i yoklar;
+  makine uykuya dalmışsa yeniden başlatır, **bütün makineler silinmişse `flyctl deploy` ile
+  yeniden dağıtır** (hacim yeniden bağlanır). `KEEPALIVE_RECREATE=0` ile kapatılabilir.
+
 ### 1.5.40 — `ht_operator`: panelin yaptığı her şey sohbetten
 
 `/operator` panelini açmadan yönetici işlemleri (davet kodu, hesap açma, parola sıfırlama, silme,
