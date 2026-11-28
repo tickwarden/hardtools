@@ -26485,7 +26485,7 @@ function anyMatch(patterns, value) {
 }
 
 // src/version.ts
-var VERSION = "1.5.40";
+var VERSION = "1.5.41";
 
 // src/net.ts
 var blocked = new net.BlockList();
