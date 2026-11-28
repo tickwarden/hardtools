@@ -25,6 +25,7 @@ Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmı�
 | `ht_share` | kullanıcıya dosya ver | süreli indirme bağlantısı veya MCP dosya eki, özel çalışma klasörü, SHA-256, yeniden adlandırma, listeleme ve iptal |
 | `ht_image_search` | görsel arama | genel sorguda Wikimedia Commons; Minecraft Fabric logosunda resmî proje kaynağı; gerçek küçük görsel, filtre, kaynak ve varsa lisans |
 | `ht_fetch` | web fetch | SSRF korumalı (bağlantı anında IP doğrulama, her yönlendirmede yeniden doğrulama), boyut/süre/sıkıştırma-bombası limiti, `<untrusted_web_content>` sarmalı |
+| `ht_fetch_html` | HTML fetch | `ht_fetch` ile aynı ağ güvenliği; HTML **dönüştürülmeden** (script/style/yorum korunur). `css=keep|inline|strip`, `scripts=keep|strip`, `sanitize=true` (tarayıcıda açma öncesi tehlikeleri nötrler), `max_chars`/`start_index` sayfalama, `<untrusted_html>` sarmalı |
 | `ht_ask` | `ask_user_input` | **tek çağrıda soru + seçenek**: 2–12 seçenek (açıklamalı), çoklu seçim (`multi`), serbest metin, uzun yoklama (`wait_seconds`), `action=cancel`/`get`; cevap aynı turda döner |
 | `ht_status` | – | aktif politika, audit zinciri ve bağımsız doğrulama için kendi JSONL kaydını dışa aktarma |
 
@@ -295,6 +296,27 @@ curl -s https://hardtools-mcp.fly.dev/healthz               # {"ok":true,...}
 - **Otomatik onarım:** `.github/workflows/keepalive.yml` 5 dakikada bir `/healthz`'i yoklar;
   makine uykuya dalmışsa yeniden başlatır, **bütün makineler silinmişse `flyctl deploy` ile
   yeniden dağıtır** (hacim yeniden bağlanır). `KEEPALIVE_RECREATE=0` ile kapatılabilir.
+
+### 1.5.41 — `ht_fetch_html`: HTML'i ham getir, script'ler ve CSS korunur
+
+`ht_fetch` düz metin döndürürken `ht_fetch_html` sayfayı **HTML olarak** getirir: `<script>`,
+`<style>`, yorumlar, öznitelikler ve işaretleme korunur — inspect etme, dosyaya yazma veya
+çevrimdışı önizleme için.
+
+- **Güvenlik modeli `ht_fetch` ile AYNI ağ katmanında:** şema/port/alan adı allowlist, özel +
+  loopback + metadata adres reddi (bağlantı anında DNS doğrulama, DNS rebinding'e karşı), her
+  yönlendirmede yeniden doğrulama, boyut/süre bütçesi, açma bombası sınırı. **Sunucu HTML'i
+  hiç çalıştırmaz** — çıktı `<untrusted_html>` içine sarılır ve veri olarak işlenir.
+- **CSS desteği:** `css:"keep"` (varsayılan, bağlantılar korunur) · `css:"inline"` (harici
+  stylesheet'lar aynı korumalarla alınıp `<style>` içine gömer — sayfa çevrimdışı çalışır,
+  CSS içindeki kapanış etiketleri kaçırılır) · `css:"strip"` (CSS tamamen atılır).
+- **Script kontrolü:** `scripts:"keep"` (varsayılan — "script'ler dahil") · `scripts:"strip"`.
+  `sanitize:true` script, `on*` olay işleyicileri, `javascript:` URL'leri, iframe/object/embed/base,
+  meta refresh ve form hedeflerini nötrler — **dosyayı tarayıcıda açacaksan bunu kullan.**
+- **Uyarılar her seferinde çıkar:** script sayısı, `on*` işleyiciler, `javascript:`, iframe, form,
+  prompt-injection sezgileri, HTTP hataları, kesme. `headers:true` ile yanıt başlıkları da yazılır.
+- **Yalnızca HTML** kabul edilir; JSON/görsel için hata belirtiler (düz metin için `ht_fetch`).
+  `max_chars` (varsayılan 60k) + `start_index` ile sayfalama.
 
 ### 1.5.40 — `ht_operator`: panelin yaptığı her şey sohbetten
 

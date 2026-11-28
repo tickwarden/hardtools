@@ -232,3 +232,43 @@ export async function safeFetch(policy: Policy, rawUrl: string): Promise<FetchRe
 }
 
 export function clearFetchCache(): void { caches = new WeakMap(); }
+
+/** Prompt-injection sezgileri (ht_fetch ve ht_fetch_html ortak kullanır). */
+export function injectionWarnings(text: string): string[] {
+  const out: string[] = [];
+  for (const [name, rx] of INJECTION_HINTS) if (rx.test(text)) out.push(`possible prompt-injection content (${name}) — heuristic, not proof`);
+  return out;
+}
+
+export interface DocumentResult {
+  finalUrl: string; status: number; contentType: string; charset: string;
+  html: string; bytes: number; truncatedDownload: boolean; redirects: string[];
+  headers: http.IncomingHttpHeaders;
+}
+
+/**
+ * ht_fetch_html için ham belge: HTML **dönüştürülmez** (script/style korunur), yalnızca
+ * güvenlik kontrollerinden geçer (SSRF, port/şema/alan adı allowlist, boyut, süre, yönlendirme).
+ * Metne çevirme yok: çağıran taraf ne yapacağına karar verir.
+ */
+export async function fetchDocument(policy: Policy, rawUrl: string): Promise<DocumentResult> {
+  let url: URL;
+  try { url = new URL(rawUrl); } catch { throw new PolicyError("bad_url", "invalid URL"); }
+  const { response: resp, redirects } = await fetchBytes(policy, url, {
+    accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
+  });
+  url = resp.url;
+  const ctype = String(resp.headers["content-type"] ?? "");
+  const mime = ctype.split(";")[0].trim().toLowerCase();
+  if (!/^text\/html$|^application\/xhtml\+xml$/.test(mime)) {
+    throw new PolicyError("unsupported_content_type",
+      `ht_fetch_html yalnızca HTML döndürür (gelen: ${mime || "bilinmiyor"}). Düz metin için ht_fetch kullan.`);
+  }
+  const charset = /charset=([^;\s]+)/i.exec(ctype)?.[1]?.replace(/["']/g, "") ?? "utf-8";
+  let html: string;
+  try { html = new TextDecoder(charset).decode(resp.body); } catch { html = new TextDecoder("utf-8").decode(resp.body); }
+  return {
+    finalUrl: url.toString(), status: resp.status, contentType: mime, charset,
+    html, bytes: resp.body.length, truncatedDownload: resp.truncated, redirects, headers: resp.headers,
+  };
+}
