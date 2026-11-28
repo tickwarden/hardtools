@@ -40,6 +40,23 @@ fly_restart() {
   [ "$ok" -eq 1 ]
 }
 
+# Bütün makineler silinmişse (Fly panosunda yanlışlıkla "destroy") yeniden dağıt.
+# fly.toml + mevcut hacim (volume) kullanılır: veri kaybı olmaz, /data yeniden bağlanır.
+fly_recreate() {
+  [ "${KEEPALIVE_RECREATE:-auto}" = "0" ] && return 1
+  command -v flyctl >/dev/null 2>&1 || return 1
+  [ -n "${FLY_APP:-}" ] && [ -n "${FLY_API_TOKEN:-}" ] || return 1
+  repo="${KEEPALIVE_REPO:-}"
+  if [ -z "$repo" ]; then repo=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd) || repo=. ; fi
+  [ -f "$repo/fly.toml" ] || [ -f "$repo/deploy/fly/fly.toml" ] || return 1
+  if ( cd "$repo" && FLY_API_TOKEN="$FLY_API_TOKEN" flyctl deploy -a "$FLY_APP" --remote-only --ha=false ) >/dev/null 2>&1; then
+    echo "keepalive: makine yoktu (silinmiş); yeniden dağıtım yapıldı"
+    return 0
+  fi
+  echo "keepalive: yeniden dağıtım başarısız" >&2
+  return 1
+}
+
 check() {
   body=$(curl -fsS -m 8 "$URL/healthz" 2>/dev/null) || return 1
   echo "$body" | grep -q '"ok":true' || return 1
@@ -55,11 +72,23 @@ while [ "$i" -le "$TRIES" ]; do
   i=$((i + 1))
 done
 
-# Sağlıksız: makine uykuya dalmış ya da çökmüş olabilir.
+# Sağlıksız: makine uykuya dalmış, çökmüş ya da silinmiş olabilir.
+repair=""
 if fly_restart; then
-  echo "keepalive: yeniden başlatma istendi; ${WAIT_AFTER}s bekleniyor"
-  sleep "$WAIT_AFTER"
+  repair="restart"
+elif fly_recreate; then
+  repair="recreate"
+fi
+
+if [ -n "$repair" ]; then
+  wait_s="${WAIT_AFTER}"
+  [ "$repair" = "recreate" ] && wait_s="${KEEPALIVE_RECREATE_WAIT:-90}"
+  echo "keepalive: $repair istendi; ${wait_s}s bekleniyor"
+  sleep "$wait_s"
   check && exit 0
 fi
 echo "keepalive: sunucu sağlıksız ve onarılamadı ($URL)" >&2
+if [ "$repair" = "recreate" ]; then
+  echo "keepalive: makine yeniden oluşturuldu ama hâlâ sağlıksız; 'flyctl logs -a $FLY_APP' ile bak" >&2
+fi
 exit 1

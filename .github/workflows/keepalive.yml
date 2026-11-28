@@ -2,7 +2,9 @@
 #
 # 5 dakikada bir /healthz'i yoklar. Trafik Fly makinesini uyandırır (trial hesaplarda
 # makine boşta duruyorsa bu istek onu geri getirir); üç deneme de başarısız olursa
-# FLY_API_TOKEN varsa machines API'siyle makineyi yeniden başlatır.
+# FLY_API_TOKEN varsa machines API'siyle makineyi yeniden başlatır. Makine TAMAMEN
+# silinmişse (panodan "destroy") flyctl deploy ile yeniden dağıtır: veri /data hacminde
+# olduğu için hesaplar ve dosyalar korunur.
 #
 # Gerekli (repo → Settings → Secrets and variables → Actions):
 #   secrets.HARDTOOLS_URL    örn. https://hardtools-mcp.fly.dev   (zorunlu)
@@ -31,11 +33,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: /healthz yokla ve gerekirse yeniden başlat
+      # Makineler tamamen silinmişse (panodan yanlışlıkla "destroy") yeniden dağıtabilmek için.
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: ${{ secrets.FLY_API_TOKEN != '' }}
+      - name: /healthz yokla ve gerekirse yeniden başlat/dağıt
         env:
           HARDTOOLS_URL: ${{ secrets.HARDTOOLS_URL }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           FLY_APP: ${{ vars.FLY_APP || 'hardtools-mcp' }}
+          KEEPALIVE_RECREATE: "auto"
         run: |
           set -eu
           if [ -z "${HARDTOOLS_URL:-}" ]; then
