@@ -297,7 +297,25 @@ curl -s https://hardtools-mcp.fly.dev/healthz               # {"ok":true,...}
   makine uykuya dalmışsa yeniden başlatır, **bütün makineler silinmişse `flyctl deploy` ile
   yeniden dağıtır** (hacim yeniden bağlanır). `KEEPALIVE_RECREATE=0` ile kapatılabilir.
 
-### 1.5.41 — `ht_fetch_html`: HTML'i ham getir, script'ler ve CSS korunur
+### 1.5.42 — Kaydırmalı oturum: uzun süre kullanılmazsa kopmaz
+
+**Sorun:** oturum çerezi ömrü sabit 12 saat ve istek başına tazelenmiyordu — 12 saat kullanılmazsa
+çerez erkekleyip kullanıcı tekrar giriş yapıyordu. Operator panel çerezi de sabit 1 saat, OAuth
+refresh token 12 saatti.
+
+**Çözüm: kaydırmalı oturum (sliding session).** Geçerli çerezle gelen **her** istek çerez ömrünü
+tazelenir: kullanıcı aralıklarla kullandığı sürece oturum "N gün boyunca sürekli kullanılmazsa"
+değil, "N gün boyunca hiç kullanılmazsa" biter.
+
+| Değişken | Varsayılan | Etkisi |
+|---|---|---|
+| `HARDTOOLS_SESSION_TTL_HOURS` | **7 gün** (168) | `/settings`, `/local`, panel oturum çerezi ömrü (saniye cinsinden ayarlanır) |
+| `HARDTOOLS_OP_TTL_HOURS` | **12 saat** (43200) | Yönetici panel (`ht_op`) oturum çerezi ömrü |
+| `HARDTOOLS_REFRESH_TTL_HOURS` | **30 gün** | OAuth refresh token ömrü (MCP bağlantısı uzun süre kullanılmazsa düşer) |
+
+- Oturumsuz istek çerez tazelenmez; çıkış (`Max-Age=0`) tazelenişi ezmez.
+- Parola değişimi / çıkarılan hesap / çıkış iptalleri still geçerli çerezi düşürür.
+- 1.5.41 — `ht_fetch_html`: HTML'i ham getir, script'ler ve CSS korunur
 
 `ht_fetch` düz metin döndürürken `ht_fetch_html` sayfayı **HTML olarak** getirir: `<script>`,
 `<style>`, yorumlar, öznitelikler ve işaretleme korunur — inspect etme, dosyaya yazma veya

@@ -115,7 +115,7 @@ test("doğru anahtar → oturum çerezi (HttpOnly, HMAC imzalı) ve panel içeri
   assert.equal(r.status, 303);
   assert.equal(r.headers.location, "/operator");
   const raw = [].concat(r.headers["set-cookie"] ?? [])[0] ?? "";
-  assert.match(raw, /HttpOnly/); assert.match(raw, /SameSite=Lax/); assert.match(raw, /Max-Age=3600/);
+  assert.match(raw, /HttpOnly/); assert.match(raw, /SameSite=Lax/); assert.match(raw, /Max-Age=43200/);
   const cookieValue = r.cookie.split(".")[0];
   assert.match(cookieValue, /^\d{13}$/, "çerez son kullanma + imza biçiminde olmalı");
   const page = await request(port, { target: "/operator", headers: { cookie: `ht_op=${r.cookie}` } });
@@ -267,4 +267,34 @@ test("panel tüm sayfalardan erişilebilir; /local listesi CLI'ya mahkûm değil
   assert.doesNotMatch(local.body, /--local-user invite/, "kayıt kapalıyken CLI'ya yönlendirme kalmamalı");
   const home = await request(port, { target: "/" });
   assert.equal(home.status, 200);
+});
+
+test("kaydırmalı oturum: her geçerli panel istek ht_op çerez ömrünü tazeler", async (t) => {
+  const l = layout();
+  t.after(() => fs.rmSync(l.root, { recursive: true, force: true }));
+  const port = await start(t, l);
+  const { cookie } = await opLogin(port);
+  // Giriş çerezi 12 saat ömürlü (default HARDTOOLS_OP_TTL_HOURS).
+  // (opLogin'in döndüğü cookie'nin Max-Age'ı setup'ta doğrulanmaz; ana doğrulama
+  //  panel isteğinde set-cookie ile tazelenmesidir.)
+  const page = await request(port, { target: "/operator", headers: { cookie: `ht_op=${cookie}` } });
+  assert.equal(page.status, 200);
+  assert.ok(page.headers["set-cookie"], "geçerli panel isteği set-cookie dönmeli (kaydırmalı)");
+  assert.match(String(page.headers["set-cookie"]), /^ht_op=/);
+  assert.match(String(page.headers["set-cookie"]), /Max-Age=43200/, "12 saat ömür");
+  // Tazelenmiş cookie ile yine panel: yine tazelenir.
+  const refreshed = /^ht_op=([^;]+)/.exec(String(page.headers["set-cookie"]))?.[1] ?? "";
+  assert.ok(refreshed, "tazelenmiş cookie alınmalı");
+  const page2 = await request(port, { target: "/operator", headers: { cookie: `ht_op=${refreshed}` } });
+  assert.equal(page2.status, 200);
+  assert.ok(page2.headers["set-cookie"], "ikinci istek de tazeler");
+});
+
+test("kaydırmalı oturum: oturumsuz panel isteği çerez tazelenmez", async (t) => {
+  const l = layout();
+  t.after(() => fs.rmSync(l.root, { recursive: true, force: true }));
+  const port = await start(t, l);
+  const page = await request(port, { target: "/operator" });
+  assert.equal(page.status, 200);
+  assert.equal(page.headers["set-cookie"], undefined, "oturumsuz panel isteği set-cookie vermemeli");
 });

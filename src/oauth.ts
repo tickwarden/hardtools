@@ -26,7 +26,12 @@ const B64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const pkceS256 = (verifier: string) => crypto.createHash("sha256").update(verifier, "ascii").digest("base64url");
 
 const ACCESS_TTL_S  = 60 * 60;           // 1 h
-const REFRESH_TTL_S = 12 * 60 * 60;      // longer than any single `serve` job (<6 h)
+// Refresh token ömrü: uzun süre kullanılmazsa MCP bağlantısı düşer.
+// HARDTOOLS_REFRESH_TTL_HOURS ile ayarlanabilir (varsayılan 30 gün).
+const REFRESH_TTL_S = (() => {
+  const v = Number(process.env.HARDTOOLS_REFRESH_TTL_HOURS);
+  return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 30 * 24 * 3600;
+})();
 const CODE_TTL_S    = 60;
 const CLIENT_TTL_S  = 7 * 24 * 60 * 60;
 const INVITE_TTL_S  = 24 * 60 * 60;      // 24 h — invite link validity
