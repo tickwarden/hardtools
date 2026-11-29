@@ -217,3 +217,49 @@ test("ayar formu da aynı origin'den gönderilebilir", async (t) => {
   const save = await req(port, { method: "POST", target: "/settings/save", headers: { origin, cookie, "content-type": "application/x-www-form-urlencoded" }, body: "tool=ht_read" });
   assert.equal(save.status, 303, save.body);
 });
+
+// ---- kaydırmalı oturum (sliding session) --------------------------------------------------
+
+test("kaydırmalı oturum: her geçerli istek çerez ömrünü tazeler (7 gün default)", async (t) => {
+  const { port } = await httpServer(t);
+  const login = await req(port, { method: "POST", target: "/settings/token", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: TOKEN }).toString() });
+  assert.equal(login.status, 303);
+  const first = String(login.headers["set-cookie"]).split(";")[0];
+  assert.match(String(login.headers["set-cookie"]), /Max-Age=604800/, "giriş çerezi 7 gün ömürlü olmalı");
+
+  // Bir sayfa isteği: oturum geçerli → set-cookie ile ömür tazelenir.
+  const page = await req(port, { target: "/settings", headers: { cookie: first } });
+  assert.equal(page.status, 200);
+  assert.ok(page.headers["set-cookie"], "geçerli oturumla istek set-cookie dönmeli (kaydırmalı)");
+  assert.match(String(page.headers["set-cookie"]), /Max-Age=604800/);
+  assert.match(String(page.headers["set-cookie"]), /^ht_s=/);
+
+  // Tazelenmiş cookie ile yine sayfa: yine tazelenir (sürekli kaydırma).
+  const refreshed = String(page.headers["set-cookie"]).split(";")[0];
+  const page2 = await req(port, { target: "/settings", headers: { cookie: refreshed } });
+  assert.equal(page2.status, 200);
+  assert.ok(page2.headers["set-cookie"], "ikinci istek de tazeler");
+});
+
+test("kaydırmalı oturum: oturumsuz istek çerez tazelenmez", async (t) => {
+  const { port } = await httpServer(t);
+  const anon = await req(port, { target: "/settings" });
+  assert.equal(anon.status, 200);
+  assert.equal(anon.headers["set-cookie"], undefined, "oturumsuz istek set-cookie vermemeli");
+});
+
+test("kaydırmalı oturum: HARDTOOLS_SESSION_TTL_HOURS TTL'yi ayarlar", async (t) => {
+  const { port } = await httpServer(t, { HARDTOOLS_SESSION_TTL_HOURS: "48" });
+  const login = await req(port, { method: "POST", target: "/settings/token", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: TOKEN }).toString() });
+  assert.equal(login.status, 303);
+  assert.match(String(login.headers["set-cookie"]), /Max-Age=172800/, "48h = 172800 saniye");
+});
+
+test("çıkış: çerez silinir, kaydırmalı tazeleniş onu ezmez", async (t) => {
+  const { port } = await httpServer(t);
+  const login = await req(port, { method: "POST", target: "/settings/token", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: TOKEN }).toString() });
+  const cookie = String(login.headers["set-cookie"]).split(";")[0];
+  const out = await req(port, { method: "POST", target: "/settings/logout", headers: { cookie } });
+  assert.equal(out.status, 200);
+  assert.match(String(out.headers["set-cookie"]), /Max-Age=0/, "çıkışta çerez silinmeli (kaydırmalı tazeleniş ezmeli)");
+});

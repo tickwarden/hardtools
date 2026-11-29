@@ -17096,7 +17096,10 @@ function heading(title, note) {
 var B64 = (b) => Buffer.from(b).toString("base64url");
 var pkceS256 = (verifier) => crypto3.createHash("sha256").update(verifier, "ascii").digest("base64url");
 var ACCESS_TTL_S = 60 * 60;
-var REFRESH_TTL_S = 12 * 60 * 60;
+var REFRESH_TTL_S = (() => {
+  const v = Number(process.env.HARDTOOLS_REFRESH_TTL_HOURS);
+  return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 30 * 24 * 3600;
+})();
 var CODE_TTL_S = 60;
 var CLIENT_TTL_S = 7 * 24 * 60 * 60;
 var INVITE_TTL_S = 24 * 60 * 60;
@@ -26485,7 +26488,7 @@ function anyMatch(patterns, value) {
 }
 
 // src/version.ts
-var VERSION = "1.5.41";
+var VERSION = "1.5.42";
 
 // src/net.ts
 var blocked = new net.BlockList();
@@ -30776,7 +30779,8 @@ var SettingsUI = class _SettingsUI {
     });
     res.end(body);
   }
-  cookieUser(req) {
+  /** Tam doğrulanmış oturum (kullanıcı + çerez türü); geçerli değilse null. */
+  sessionUser(req) {
     const raw = String(req.headers.cookie ?? "");
     const m = /(?:^|;\s*)ht_s=([^;]+)/.exec(raw);
     const s = this.o.store.sessionFromCookie(m?.[1]);
@@ -30787,13 +30791,44 @@ var SettingsUI = class _SettingsUI {
       if (!a) return null;
       if (a.pvAt && s.at < a.pvAt) return null;
     }
-    return s.user;
+    return { user: s.user, kind: s.kind };
+  }
+  cookieUser(req) {
+    return this.sessionUser(req)?.user ?? null;
   }
   setCookie(res, value, secure, maxAgeS) {
     res.setHeader("set-cookie", `ht_s=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeS}${secure ? "; Secure" : ""}`);
   }
+  /** Oturum ömrü (saniye): HARDTOOLS_SESSION_TTL_HOURS ile ayarlanabilir (varsayılan 7 gün). */
+  sessionTtlS() {
+    const v = Number(process.env.HARDTOOLS_SESSION_TTL_HOURS);
+    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 7 * 24 * 3600;
+  }
+  /** Yönetici paneli oturum ömrü (saniye): HARDTOOLS_OP_TTL_HOURS (varsayılan 12 saat). */
+  opTtlS() {
+    const v = Number(process.env.HARDTOOLS_OP_TTL_HOURS);
+    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 12 * 3600;
+  }
+  /**
+   * Kaydırmalı oturum: geçerli çerezle gelen HER istek ömrü tazeler. Kullanıcı aralıklarla
+   * kullandığı sürece oturum "7 gün kullanılmazsa" değil, "7 gün boyunca sürekli kullanılmazsa"
+   * biter — uzun aralıklarla kullanımda tekrar giriş yapmak gerekmez.
+   */
+  refreshSession(req, res, origin) {
+    const s = this.sessionUser(req);
+    if (!s) return;
+    const ttl = this.sessionTtlS();
+    this.setCookie(res, this.o.store.cookieFor(s.user, ttl, s.kind), origin.startsWith("https://"), ttl);
+  }
+  /** Yönetici paneli için kaydırmalı oturum (ht_op çerezi ömrü tazeler). */
+  refreshOpCookie(req, res, origin) {
+    const parts = this.opCookieParts(req);
+    if (!parts) return;
+    this.opSetCookie(res, origin, parts.jti);
+  }
   async handle(req, res, pathname) {
     const origin = this.origin(req);
+    this.refreshSession(req, res, origin);
     if (pathname === "/settings") return this.index(req, res, origin), true;
     if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
     if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
@@ -30964,7 +30999,7 @@ ${mine ? `<div class="card">
       return this.localPage(req, res, `Hata: ${r.error}`, keep);
     }
     this.o.audit?.({ ev: "local_login", user });
-    this.setCookie(res, this.o.store.cookieFor(user, 12 * 3600, "l"), origin.startsWith("https://"), 12 * 3600);
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
     const to = keep;
     if (to && browserForm(req)) return this.continuePage(res, to, "Giri\u015F tamam. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
     res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
@@ -30987,7 +31022,7 @@ ${mine ? `<div class="card">
     const r = la.create(user, p?.get("password") ?? "", (n) => Boolean(this.o.reservedLogin?.(n)));
     if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`, keep);
     this.o.audit?.({ ev: "local_account_created", user: r.account.user });
-    this.setCookie(res, this.o.store.cookieFor(r.account.user, 12 * 3600, "l"), origin.startsWith("https://"), 12 * 3600);
+    this.setCookie(res, this.o.store.cookieFor(r.account.user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
     const to = keep;
     if (to && browserForm(req)) return this.continuePage(res, to, "Hesap a\xE7\u0131ld\u0131. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
     res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
@@ -31004,7 +31039,7 @@ ${mine ? `<div class="card">
     const r = la.changePassword(user, p?.get("current") ?? "", p?.get("next") ?? "");
     if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`);
     this.o.audit?.({ ev: "local_password_changed", user });
-    this.setCookie(res, this.o.store.cookieFor(user, 12 * 3600, "l"), origin.startsWith("https://"), 12 * 3600);
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
     return this.localPage(req, res, "Parola de\u011Fi\u015Fti.");
   }
   /** Bağlantı anahtarını yenile (sızmışsa eski adres çalışmaz). */
@@ -31102,10 +31137,10 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
   opAuthed(req) {
     return this.opCookieParts(req) !== null;
   }
-  opSetCookie(res, origin) {
-    const exp = String(Date.now() + 36e5);
-    const jti = crypto15.randomBytes(9).toString("base64url");
-    res.setHeader("set-cookie", `ht_op=${exp}.${jti}.${this.opMac(exp, jti)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600${origin.startsWith("https://") ? "; Secure" : ""}`);
+  opSetCookie(res, origin, jti, ttlS = this.opTtlS()) {
+    const exp = String(Date.now() + ttlS * 1e3);
+    const id = jti ?? crypto15.randomBytes(9).toString("base64url");
+    res.setHeader("set-cookie", `ht_op=${exp}.${id}.${this.opMac(exp, id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlS}${origin.startsWith("https://") ? "; Secure" : ""}`);
   }
   /**
    * Üretilen kod/parola POST yanıtında değil, kısa ömürlü bir kimlikle gösterilir:
@@ -31242,6 +31277,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     if (!this.opEnabled()) return this.opDisabledPage(req, res);
     const origin = this.origin(req);
     const authed = this.opAuthed(req);
+    if (authed) this.refreshOpCookie(req, res, origin);
     const noticeHtml = notice ? `<p class="${kind === "err" ? "e" : "ok"}">${esc2(notice)}</p>` : "";
     const revealId = new URL(req.url ?? "/", "http://x").searchParams.get("reveal");
     const rev = revealId ? this.opReveals.get(revealId) : void 0;
@@ -31704,7 +31740,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
     if (!want || given.length !== want.length || !crypto15.timingSafeEqual(Buffer.from(given), Buffer.from(want)))
       return this.loginPage(res, "Token yanl\u0131\u015F.");
     const user = "operator";
-    this.setCookie(res, this.o.store.cookieFor(user, 12 * 3600, "t"), origin.startsWith("https://"), 12 * 3600);
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "t"), origin.startsWith("https://"), this.sessionTtlS());
     this.o.audit?.({ ev: "settings_login", user, via: "token" });
     return this.redirect(res, origin);
   }
@@ -31782,7 +31818,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
       return this.loginPage(res, `Bu GitHub hesab\u0131na izin verilmiyor (${login}).`);
     }
     this.pending.delete(t);
-    this.setCookie(res, this.o.store.cookieFor(login), origin.startsWith("https://"), 12 * 3600);
+    this.setCookie(res, this.o.store.cookieFor(login, this.sessionTtlS()), origin.startsWith("https://"), this.sessionTtlS());
     this.o.audit?.({ ev: "settings_login", user: login, via: "github" });
     return this.redirect(res, origin);
   }
