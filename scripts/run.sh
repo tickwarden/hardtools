@@ -5,6 +5,7 @@ REPO=/workspaces/hardtools
 PORT=8787
 HOME_DIR="$HOME/.hardtools"
 DATA="$HOME_DIR/data"
+WORK=/workspaces/hardtools-work   # home, config ve audit dizinlerinden ayrı çalışma alanı
 TOKEN_FILE="$HOME_DIR/http.token"
 CID_FILE="$HOME_DIR/github-client-id"
 LOG=/tmp/hardtools-server.log
@@ -67,7 +68,8 @@ node build-bundle.mjs >/tmp/hardtools-build.log 2>&1 || { tail -20 /tmp/hardtool
 
 # 4) Token (kalıcı, 600) ve veri dizinleri
 umask 077
-mkdir -p "$HOME_DIR" "$DATA/work" "$DATA/state" "$DATA/audit"
+mkdir -p "$HOME_DIR" "$DATA/state" "$DATA/audit"
+mkdir -p "$WORK" 2>/dev/null || { sudo mkdir -p "$WORK" && sudo chown "$(id -u):$(id -g)" "$WORK"; } || die "Çalışma alanı oluşturulamadı: $WORK"
 [ -s "$TOKEN_FILE" ] || openssl rand -hex 32 > "$TOKEN_FILE"
 chmod 600 "$TOKEN_FILE"
 
@@ -79,7 +81,7 @@ fi
 
 export HARDTOOLS_HTTP_TOKEN="$(cat "$TOKEN_FILE")"
 export HARDTOOLS_PROFILE=balanced
-export HARDTOOLS_ROOTS="$DATA/work"
+export HARDTOOLS_ROOTS="$WORK"
 export HARDTOOLS_STATE_DIR="$DATA/state"
 export HARDTOOLS_AUDIT_DIR="$DATA/audit"
 export HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS=1          # yazma + kabuk (kapatmak için bu satırı sil)
