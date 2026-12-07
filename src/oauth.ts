@@ -199,6 +199,8 @@ export class OAuth {
   // ---- helpers --------------------------------------------------------------------------
   /** Public origin. The Host header was already validated against HARDTOOLS_ALLOWED_HOSTS by the caller. */
   origin(req: http.IncomingMessage): string {
+    const fixed = (process.env.PUBLIC_BASE_URL ?? "").trim().replace(/[/]+$/, "");
+    if (fixed) return fixed;
     const host = String(req.headers.host ?? "");
     const local = /^(127\.0\.0\.1|localhost|\[::1\])(:|$)/i.test(host);
     return `${local ? "http" : "https"}://${host}`;

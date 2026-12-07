@@ -17225,6 +17225,8 @@ var OAuth = class {
   // ---- helpers --------------------------------------------------------------------------
   /** Public origin. The Host header was already validated against HARDTOOLS_ALLOWED_HOSTS by the caller. */
   origin(req) {
+    const fixed = (process.env.PUBLIC_BASE_URL ?? "").trim().replace(/[/]+$/, "");
+    if (fixed) return fixed;
     const host = String(req.headers.host ?? "");
     const local = /^(127\.0\.0\.1|localhost|\[::1\])(:|$)/i.test(host);
     return `${local ? "http" : "https"}://${host}`;
@@ -32137,7 +32139,8 @@ async function main() {
       if (sharedInputs.handle(req, res, path23, oauth.origin(req))) return;
       const sameOrigin = req.headers.origin === oauth.origin(req);
       const tokenProtected = path23.startsWith("/settings/");
-      if (req.headers.origin && !sameOrigin && !tokenProtected) return send(403, "browser origins are not allowed");
+      const tunnelOrigin = Boolean(process.env.PUBLIC_BASE_URL) && req.headers.origin === `https://localhost:${port}`;
+      if (req.headers.origin && !sameOrigin && !tokenProtected && !tunnelOrigin) return send(403, `browser origins are not allowed (got ${req.headers.origin}, want ${oauth.origin(req)})`);
       const ip = req.socket.remoteAddress ?? "?";
       const now = Date.now();
       if (hits.size > 4096) {
