@@ -89,7 +89,9 @@ export PUBLIC_BASE_URL="https://${CODESPACE_NAME}-${PORT}.${GITHUB_CODESPACES_PO
 if [ -s "$CID_FILE" ]; then
   [ -n "${GITHUB_USER:-}" ] || die "GITHUB_USER tanımsız, izinli GitHub kullanıcısı belirlenemedi."
   export HARDTOOLS_OAUTH_GITHUB_CLIENT_ID="$(cat "$CID_FILE")"
-  export HARDTOOLS_OAUTH_ALLOWED_LOGINS="$GITHUB_USER"   # yalnızca Codespace sahibi
+  ALLOWED_LOGINS="$GITHUB_USER"
+  [ -s "$HOME_DIR/allowed-logins" ] && ALLOWED_LOGINS="$ALLOWED_LOGINS,$(grep -E '^[A-Za-z0-9-]+$' "$HOME_DIR/allowed-logins" | paste -sd, -)"
+  export HARDTOOLS_OAUTH_ALLOWED_LOGINS="$ALLOWED_LOGINS"   # Codespace sahibi + ~/.hardtools/allowed-logins
 fi
 
 # 5) Sunucu (bundan sonra Ctrl+C / çıkışta temizlik çalışır)
