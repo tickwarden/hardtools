@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-@@JSHASH@@'; style-src 'sha256-@@CSSHASH@@'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta name="hardtools-card" content="">
+<title>hardtools · Bağlan</title><style>@@CSS@@</style></head><body><main>
+<header><b>hardtools <span>/</span> MCP</b><span class="badge">Yerel bağlantı kartı</span></header>
+<h1>Yayına bağlan</h1><p id="intro">Bu dosyayı kendi bilgisayarında aç. Kurulum gerekmez.</p>
+<noscript>Yerel bağlantı kartını açmak için tarayıcında JavaScript etkin olmalı.</noscript>
+<p id="status" aria-live="polite" role="status">Bilgiler yalnızca bilgisayarında açılır.</p>
+<section id="picker" hidden><h2>Oturum paketini aç</h2><label for="pack">Çalışan yayından indirdiğin <b>hardtools-connect.zip</b> dosyasını seç. ZIP içindeki <b>BAGLAN.html</b> dosyasını doğrudan da açabilirsin.</label><input id="pack" type="file" accept=".zip,.html,.txt,.age" disabled>
+<details id="oldText"><summary>Eski connect.txt metnini yapıştır</summary><p>Eski paketlerde <code>YWdl…</code> ile başlayan gövde veya BEGIN / END satırlarıyla birlikte tam metin kabul edilir. Bu metin giriş token’ı değildir.</p><label for="paste">Şifreli bağlantı metni</label><textarea id="paste" rows="3" maxlength="65536" spellcheck="false" autocomplete="off" disabled></textarea><button type="button" id="loadText" disabled>Metni oku</button></details></section>
+<section id="locked" hidden><span class="kicker">Özel bağlantı bilgileri</span><h2>Bağlantı parolanı gir</h2><label for="password">Yayın sahibinin bu paket için belirlediği parola. GitHub parolanı, access token’ı veya şifreli metni girme.</label><input id="password" type="password" maxlength="256" autocomplete="off" disabled><button type="button" id="unlock" disabled>Bağlantıyı aç</button><p class="hint">Komut, anahtar dosyası veya ikinci bir indirme gerekmez. Yalnızca davet edileceksen yayın sahibinden tek kullanımlık davet iste.</p></section>
+<section id="oldKey" hidden><span class="kicker">Önceki sürüm</span><h2>Bu eski paket kendi anahtarını istiyor</h2><label for="key">Bu çalıştırmadan <b>önce</b> kullandığın <b>hardtools-key.txt</b> veya <b>hardtools-ozel-anahtar.zip</b> dosyasını seç. Yeni parola eski paketi açmaz.</label><input id="key" type="file" accept=".txt,.zip" disabled></section>
+<section id="results" hidden><span class="kicker">1 · Tarayıcı</span><h2>Davet bağlantısı</h2><p>Claude’u kullandığın tarayıcıda daveti bir kez aç. Sonra 10 dakika içinde aynı profilde connector’ı ekle. Birini davet edeceksen yalnızca kullanılmamış daveti özelden gönder; bağlantı parolanı verme.</p><button type="button" id="copyInvite">Daveti kopyala</button></section>
+<section id="endpointBox" hidden><span class="kicker" id="epLabel">Connector adresi</span><h2>Claude’a eklenecek URL</h2><code id="endpoint"></code><button type="button" class="secondary" id="copyEndpoint">MCP adresini kopyala</button><p class="hint">Settings → Connectors → Add custom connector. Ad: <b>hardtools</b>. OAuth client ID ve secret boş.</p></section>
+<section id="advanced" hidden><details id="extra"><summary>“Access token” kutusu veya Authorization header mı gerekiyor?</summary><label for="target">Web’deki Access token kutusu için: yetkilendirme sekmesinin alan adını veya tam /authorize adresini yapıştır.</label><input id="target" type="text" autocomplete="off" spellcheck="false" placeholder="…trycloudflare.com"><p class="hint" id="match" aria-live="polite"></p><button type="button" id="copyRaw" disabled>Yalın access token’ı kopyala</button><hr><p>Yalnızca header destekleyen istemcilerde <b>Authorization</b> değerini aşağıdan al. Bu değer <code>Bearer</code> içerir; web kutusuna girilmez.</p><button type="button" id="copyHeader" class="secondary">Header değerini kopyala</button></details></section>
+<div id="manualBox" hidden><label for="manual">Pano izni yok. Seçili metni Ctrl+C (Mac: ⌘C) ile kopyala.</label><textarea id="manual" readonly rows="2" spellcheck="false"></textarea></div>
+<footer><p id="runInfo" hidden></p><button type="button" id="reset" class="secondary" hidden>Temizle</button></footer><p class="hint">Kart canlı durumu sorgulamaz. Yayın kapandıysa eski adres ve token çalışmaz. Kopyaladığın hassas değerleri pano geçmişinden ayrıca silebilirsin.</p></main>
+<script>@@JS@@</script>
+<!-- Bundled third-party license notices:
+@@NOTICES@@
+--></body></html>
