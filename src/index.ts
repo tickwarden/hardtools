@@ -10,7 +10,7 @@ import { basename as pathBase, dirname as pathDir } from "node:path";
 import http from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { Audit, verifyAuditFile } from "./audit.js";
+import { Audit, verifyAuditChain } from "./audit.js";
 import { envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
 import { OAuth, type GithubIdp } from "./oauth.js";
 import { createServer, createWorkspace } from "./server.js";
@@ -34,7 +34,7 @@ function arg(name: string): string | undefined {
 
 async function main() {
   if (arg("--version")) { console.log(VERSION); return; }
-  if (arg("--verify")) { const r = verifyAuditFile(arg("--verify")!, arg("--expect-head")); console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 2); }
+  if (arg("--verify")) { const r = verifyAuditChain(arg("--verify")!, arg("--expect-head")); console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 2); }
 
   const profile = arg("--profile") as ProfileName | undefined;
   const httpMode = process.argv.includes("--http");
@@ -58,7 +58,7 @@ async function main() {
       await probeWorkspaceHttps(policy); // fails closed if shell, net policy or isolation isn't available
     }
   }
-  const audit = new Audit(policy.audit.dir!, policy.audit.failClosed);
+  const audit = new Audit(policy.audit.dir!, policy.audit.failClosed, undefined, { maxBytes: policy.audit.maxSegmentBytes, keep: policy.audit.keepSegments });
   audit.write({ ev: "start", version: VERSION, profile: policy.profile, transport: httpMode ? "http" : "stdio", roots: policy.roots, shell: policy.shell.enabled, write: policy.fs.writeEnabled, ...(policy.shellWorker && { workspaceHttps: Boolean(policy.workspaceHttps) }) });
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
 

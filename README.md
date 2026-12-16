@@ -82,6 +82,17 @@ Değişken adları büyük harfe çevrilir. `APP_`, `MY_`, `PROJECT_`, `HT_VAR_`
 
 Stdio’da mevcut sürecin zinciri; HTTP’de yalnızca mevcut OAuth onayının (veya aynı statik bearer’ı kullananların) araç/kaynak zinciri verilir. Token yenilemesi yeni kapsam açmaz. Süreç günlüğü ve başka onayların kayıtları HTTP aracıyla dışa aktarılamaz. Yeniden başlatma veya HTTP kapsamının 12 saat kullanılmaması yeni bir zincir başlatır. Kaydedilmiş çağrı argümanları proje bilgisi içerebilir; dosyanı özel tut.
 
+### Audit günlüğü rotasyonu
+
+Günlük dosyası `audit.maxSegmentBytes` (varsayılan **64 MiB**, `0` = hiç bölme) değerine ulaşınca mühürlenir (`segment_end`) ve kayıt `<ad>.s<n>.jsonl` dosyasında sürer; yeni dosyanın ilk kaydı (`segment_start`) önceki dosyanın son hash'ini ve kayıt sayısını taşır. Her segment kendi başına sıradan bir zincirdir (`seq` 0'dan başlar), bu yüzden tek bir segmenti doğrulamak eskisi gibi çalışır.
+
+- Tüm zinciri doğrulamak için **ilk** segmenti ver: `node bundle/index.js --verify <ilk-dosya>`. Doğrulayıcı `segment_end` bağlantılarını izler; eksik, değiştirilmiş, başka bir segmentle yer değiştirilmiş dosyayı veya günlük klasörü dışına işaret eden bağlantıyı reddeder. Çıktıda birden çok segment varsa `segments` alanı görünür.
+- `--expect-head` **son** segmente uygulanır.
+- `audit.keepSegments` varsayılan **0**'dır: hiçbir dosya silinmez. `N > 0` verirsen yalnızca bu zincirin en yeni `N` segmenti kalır, eskiler **silinir** (ve `segments_pruned` kaydı düşülür). Bu, eski kanıtı bilerek atmaktır; sonraki bir segmentten doğrulamak mümkündür ve `anchoredAtSegment` ile belirtilir.
+- `ht_status` dışa aktarması **geçerli segmenti** kapsar. Rotasyon olunca açık `audit_snapshot` değerleri geçersizleşir; yeni bir dışa aktarma başlat.
+- Rotasyon başarısız olursa kayıt kaybolmaz (yazma mevcut dosyada sürer). `strict` gibi fail-closed profillerde o çağrı reddedilir.
+
+
 ### Kullanıcıya dosya ver: `ht_share`
 
 - Projede zaten bulunan bir dosya: `{"source_path":"raporlar/özet.pdf","name":"Ozet.pdf","ttl_minutes":15}`. **Kaynak taşınmaz.** Paylaşılan kopya sonradan yapılan değişikliklerden etkilenmez.

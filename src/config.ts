@@ -60,6 +60,10 @@ const SearchSchema = z.object({
 const AuditSchema = z.object({
   dir: z.string().nullable(),
   failClosed: z.boolean(),
+  /** Start a new hash-linked segment once the log file reaches this many bytes. 0 = never rotate. */
+  maxSegmentBytes: z.number().int().nonnegative(),
+  /** Keep only the newest N segments of a log chain (deletes older files). 0 = keep everything. */
+  keepSegments: z.number().int().nonnegative(),
 }).strict();
 
 const OverrideSchema = z.object({
@@ -107,7 +111,7 @@ const DENY_NET: string[] = [];
 
 const BASE = {
   search: { maxFileBytes: 2 * 1024 * 1024, maxResults: 200, timeBudgetMs: 10_000 },
-  audit: { dir: null as string | null, failClosed: false },
+  audit: { dir: null as string | null, failClosed: false, maxSegmentBytes: 64 << 20, keepSegments: 0 },
 };
 
 const PROFILES: Record<ProfileName, Omit<Policy, "profile" | "roots" | "protectedDirs">> = {
