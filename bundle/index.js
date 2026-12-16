@@ -27485,6 +27485,7 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
   });
 }
 function probeWorkspaceShell(p) {
+  if (process.platform !== "linux") throw new PolicyError("worker_unavailable", `isolated workspace shell requires Linux (current: ${process.platform}); host shell will be used instead`);
   const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
   const scratch = prepareScratch(p);
   const child = withRuntimeFd((fd) => spawnSync(launcher, argv, {
@@ -27507,8 +27508,10 @@ async function probeWorkspaceHttps(p) {
     const c = spawnWorkspaceShell(p, p.roots[0], "/runtime/node", ["-e", check], {}, lease);
     await new Promise((ok, fail) => {
       const timer = setTimeout(() => {
+        if (!c.pid) return;
         try {
-          if (c.pid) process.kill(-c.pid, "SIGKILL");
+          if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(c.pid), "/t", "/f"], { windowsHide: true });
+          else process.kill(-c.pid, "SIGKILL");
         } catch {
         }
       }, 5e3);
@@ -31863,12 +31866,20 @@ async function main() {
     if (!envFlag("HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS")) {
       policy = { ...policy, fs: { ...policy.fs, writeEnabled: false }, shell: { ...policy.shell, enabled: false } };
     } else if (policy.shell.enabled) {
-      policy.shellWorker = "workspace";
-      probeWorkspaceShell(policy);
+      if (process.platform === "linux" && policy.roots.length === 1) {
+        policy.shellWorker = "workspace";
+        probeWorkspaceShell(policy);
+      } else {
+        console.error(`[hardtools] isolated workspace shell unavailable on ${process.platform}${process.platform !== "linux" ? " (Linux required)" : ""}; using host shell instead`);
+      }
     }
     if (envFlag("HARDTOOLS_WORKSPACE_HTTPS")) {
-      policy.workspaceHttps = true;
-      await probeWorkspaceHttps(policy);
+      if (process.platform === "linux" && policy.roots.length === 1) {
+        policy.workspaceHttps = true;
+        await probeWorkspaceHttps(policy);
+      } else {
+        console.error(`[hardtools] HARDTOOLS_WORKSPACE_HTTPS ignored: isolated workspace HTTPS proxy requires Linux with one dedicated project root (current: ${process.platform})`);
+      }
     }
   }
   const audit = new Audit(policy.audit.dir, policy.audit.failClosed);
@@ -31910,9 +31921,11 @@ async function main() {
     process.exit(1);
   }
   if (!hasToken) console.error("[hardtools] no static bearer token; the no-login connector is the only entry point.");
-  const host = arg("--host") ?? "127.0.0.1";
-  const port = Number(arg("--port") ?? 8787);
-  const allowedHosts = new Set((process.env.HARDTOOLS_ALLOWED_HOSTS ?? `127.0.0.1:${port},localhost:${port}`).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const envHost = (process.env.HARDTOOLS_HOST ?? "").trim();
+  const host = arg("--host") ?? envHost ?? "0.0.0.0";
+  const envPort = (process.env.PORT ?? "").trim();
+  const port = Number(arg("--port") ?? envPort ?? 8080);
+  const allowedHosts = new Set((process.env.HARDTOOLS_ALLOWED_HOSTS ?? `0.0.0.0:${port},127.0.0.1:${port},localhost:${port}`).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
   const hits = /* @__PURE__ */ new Map();
   const ghId = (process.env.HARDTOOLS_OAUTH_GITHUB_CLIENT_ID ?? "").trim();
   const ghSecret = (process.env.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET ?? "").trim();

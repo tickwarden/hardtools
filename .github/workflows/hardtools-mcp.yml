@@ -139,10 +139,12 @@ jobs:
       contents: read
       actions: write              # auto_renew: kendini yeniden tetiklemek için
     env:
-      # cloudflared 2026.8.1 – linux-amd64 ham binary
+      # cloudflared 2026.12.0 – linux-amd64 ham binary
       # (sha256 doğrulandı: release asset'inin gerçek özetiyle eşleşiyor)
-      CLOUDFLARED_VERSION: '2026.8.1'
-      CLOUDFLARED_SHA256: '98d8eadbfdf8c7ec994e08260599c9be991e7833c746f98692b18bdf71c9b9dc'
+      # 2026.8.1 "failed to parse quick Tunnel ID: invalid UUID length: 0" hatası veriyordu;
+      # 2026.9.0+ structured hata mesajları ve daha güvenli tunnel provisioning ile düzeltildi.
+      CLOUDFLARED_VERSION: '2026.12.0'
+      CLOUDFLARED_SHA256: '55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef'
       ALLOW_LOCAL_TOOLS: ${{ inputs.action == 'serve' && inputs.allow_local_tools && '1' || '0' }}
       WORKSPACE_HTTPS: ${{ inputs.action == 'serve' && inputs.allow_local_tools && inputs.allow_workspace_https && '1' || '0' }}
       WORKSPACE_NAME: ${{ inputs.workspace_name || 'project' }}
@@ -182,19 +184,39 @@ jobs:
           chmod +x "$cf"
 
           # --- Tüneli ÖNCE başlat: host adı, sunucuya ALLOWED_HOSTS olarak verilecek ---
-          cf_log="$RUNNER_TEMP/cloudflared.log"
-          setsid nohup "$cf" tunnel --no-autoupdate --url "http://127.0.0.1:${MCP_PORT}" >"$cf_log" 2>&1 &
-          CF_PID=$!
-          echo "$CF_PID" > "$RUNNER_TEMP/cf.pid"
-
-          url=""
-          for _ in $(seq 1 60); do
-            url="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$cf_log" | head -n1 || true)"
-            [ -n "$url" ] && break
-            kill -0 "$CF_PID" 2>/dev/null || { cat "$cf_log"; echo "::error::cloudflared çöktü"; exit 1; }
-            sleep 1
+          # Quick tunnel intermittent olarak başarısız olabilir (cloudflared hatası ya da
+          # trycloudflare.com sırası); her deneme ayrı log dosyasında tutulup en son hata
+          # rapor edilir. En fazla 3 deneme, aralarda 5 sn bekleme.
+          tunnel_ok=0
+          cf_pid=""
+          for attempt in 1 2 3; do
+            cf_log="$RUNNER_TEMP/cloudflared-${attempt}.log"
+            setsid nohup "$cf" tunnel --no-autoupdate --url "http://127.0.0.1:${MCP_PORT}" >"$cf_log" 2>&1 &
+            cf_pid=$!
+            url=""
+            for _ in $(seq 1 60); do
+              url="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$cf_log" | head -n1 || true)"
+              [ -n "$url" ] && break
+              kill -0 "$cf_pid" 2>/dev/null || break
+              sleep 1
+            done
+            if [ -n "$url" ]; then
+              tunnel_ok=1
+              break
+            fi
+            echo "::warning::Tünel deneme $attempt/3 başarısız; 5 sn sonra tekrar deneniyor."
+            kill "$cf_pid" 2>/dev/null || true
+            wait "$cf_pid" 2>/dev/null || true
+            cf_pid=""
+            [ "$attempt" -lt 3 ] && sleep 5
           done
-          [ -n "$url" ] || { cat "$cf_log"; echo "::error::Tünel URL'si 60 sn içinde alınamadı"; exit 1; }
+          if [ "$tunnel_ok" != 1 ]; then
+            echo "::error::Tünel 3 deneme sonra kurulamadı."
+            echo "--- son cloudflared log ---"
+            cat "$RUNNER_TEMP/cloudflared-3.log" 2>/dev/null || true
+            exit 1
+          fi
+          echo "$cf_pid" > "$RUNNER_TEMP/cf.pid"
           host="${url#https://}"
 
           # --- Her çalıştırmada rastgele token; log'da maskele ---

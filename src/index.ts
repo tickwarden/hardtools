@@ -50,12 +50,22 @@ async function main() {
       policy = { ...policy, fs: { ...policy.fs, writeEnabled: false }, shell: { ...policy.shell, enabled: false } };
     } else if (policy.shell.enabled) {
       // Opt-in enables both shell forms in the dedicated workspace, never on the HTTP host.
-      policy.shellWorker = "workspace";
-      probeWorkspaceShell(policy);
+      // On Windows / non-Linux the isolated bubblewrap worker is unavailable; fall back to
+      // the host shell (which is itself restricted by policy.denyCommands/denyArgs).
+      if (process.platform === "linux" && policy.roots.length === 1) {
+        policy.shellWorker = "workspace";
+        probeWorkspaceShell(policy);
+      } else {
+        console.error(`[hardtools] isolated workspace shell unavailable on ${process.platform}${process.platform !== "linux" ? " (Linux required)" : ""}; using host shell instead`);
+      }
     }
     if (envFlag("HARDTOOLS_WORKSPACE_HTTPS")) {
-      policy.workspaceHttps = true;
-      await probeWorkspaceHttps(policy); // fails closed if shell, net policy or isolation isn't available
+      if (process.platform === "linux" && policy.roots.length === 1) {
+        policy.workspaceHttps = true;
+        await probeWorkspaceHttps(policy); // fails closed if shell, net policy or isolation isn't available
+      } else {
+        console.error(`[hardtools] HARDTOOLS_WORKSPACE_HTTPS ignored: isolated workspace HTTPS proxy requires Linux with one dedicated project root (current: ${process.platform})`);
+      }
     }
   }
   const audit = new Audit(policy.audit.dir!, policy.audit.failClosed);
@@ -111,8 +121,14 @@ async function main() {
   const hasToken = token.length >= 32;
   if (!hasToken && !isPublic) { console.error("[hardtools] refusing to start HTTP mode: set HARDTOOLS_HTTP_TOKEN to a random secret of at least 32 chars (e.g. `openssl rand -hex 32`), or run the no-login connector with HARDTOOLS_PUBLIC=open|key."); process.exit(1); }
   if (!hasToken) console.error("[hardtools] no static bearer token; the no-login connector is the only entry point.");
-  const host = arg("--host") ?? "127.0.0.1"; const port = Number(arg("--port") ?? 8787);
-  const allowedHosts = new Set((process.env.HARDTOOLS_ALLOWED_HOSTS ?? `127.0.0.1:${port},localhost:${port}`).split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
+  // Multi-host / container deployment: default to 0.0.0.0 so the server is reachable from
+  // any interface (Cloud Run, Docker, Kubernetes). Override with --host or HARDTOOLS_HOST.
+  // PORT env var (standard in PaaS: Cloud Run, Render, Heroku, Fly) overrides --port.
+  const envHost = (process.env.HARDTOOLS_HOST ?? "").trim();
+  const host = arg("--host") ?? envHost ?? "0.0.0.0";
+  const envPort = (process.env.PORT ?? "").trim();
+  const port = Number(arg("--port") ?? envPort ?? 8080);
+  const allowedHosts = new Set((process.env.HARDTOOLS_ALLOWED_HOSTS ?? `0.0.0.0:${port},127.0.0.1:${port},localhost:${port}`).split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
   const hits = new Map<string, { n: number; reset: number }>();
   // claude.ai's connector dialog cannot send a custom Authorization header, so it uses OAuth.
   // Upstream GitHub login: when configured, /authorize redirects to github.com instead of

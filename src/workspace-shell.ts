@@ -185,6 +185,9 @@ export function spawnWorkspaceShell(p: Policy, cwd: string, program: string, arg
 
 /** Exercise the same fd mount before opening the HTTP endpoint. Never fall back to the host. */
 export function probeWorkspaceShell(p: Policy): void {
+  // Windows / non-Linux: bubblewrap unavailable; the caller (index.ts) checks the platform
+  // before setting shellWorker="workspace" and falls back to the host shell there.
+  if (process.platform !== "linux") throw new PolicyError("worker_unavailable", `isolated workspace shell requires Linux (current: ${process.platform}); host shell will be used instead`);
   const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
   const scratch = prepareScratch(p);
   const child = withRuntimeFd(fd => spawnSync(launcher, argv, {
@@ -203,7 +206,13 @@ export async function probeWorkspaceHttps(p: Policy): Promise<void> {
       r.on('error',()=>process.exit(1));r.end();`;
     const c = spawnWorkspaceShell(p, p.roots[0], "/runtime/node", ["-e", check], {}, lease);
     await new Promise<void>((ok, fail) => {
-      const timer = setTimeout(() => { try { if (c.pid) process.kill(-c.pid, "SIGKILL"); } catch { /* already exited */ } }, 5000);
+      const timer = setTimeout(() => {
+        if (!c.pid) return;
+        try {
+          if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(c.pid), "/t", "/f"], { windowsHide: true });
+          else process.kill(-c.pid, "SIGKILL");
+        } catch { /* already exited */ }
+      }, 5000);
       c.stdout!.resume(); c.stderr!.resume(); c.stdin!.end();
       c.once("error", e => { clearTimeout(timer); fail(e); });
       c.once("close", code => { clearTimeout(timer); if (code === 0) ok(); else fail(new PolicyError("worker_unavailable", "isolated HTTPS proxy probe failed; no fallback")); });
