@@ -2,7 +2,7 @@
 
 Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmış, denetlenebilir** karşılıkları. Tek bir MCP sunucusu; Claude Code, Claude Desktop (stdio) ve uzak MCP (HTTP) üzerinden çalışır.
 
-> **Durum:** v1.5.24, kod AI tarafından yazıldı (bkz. `CREDITS.md`). Otomatik testler var; bağımsız insan güvenlik incelemesi yapılmadı. Pazar yerinden kurulum Claude Code CLI ile doğrulandı. MCP testleri SDK istemcisi ve ham HTTP ile yapılır; Claude Desktop ve claude.ai arayüzlerinde uçtan uca kurulum burada denenmedi.
+> **Durum:** kod AI tarafından yazıldı (bkz. `CREDITS.md`). Otomatik testler var; bağımsız insan güvenlik incelemesi yapılmadı. Pazar yerinden kurulum Claude Code CLI ile doğrulandı. MCP testleri SDK istemcisi ve ham HTTP ile yapılır; Claude Desktop ve claude.ai arayüzlerinde uçtan uca kurulum burada denenmedi.
 
 ## Araçlar
 
@@ -28,6 +28,14 @@ Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmı�
 | `ht_fetch_html` | HTML fetch | `ht_fetch` ile aynı ağ güvenliği; HTML **dönüştürülmeden** (script/style/yorum korunur). `css=keep|inline|strip`, `scripts=keep|strip`, `sanitize=true` (tarayıcıda açma öncesi tehlikeleri nötrler), `max_chars`/`start_index` sayfalama, `<untrusted_html>` sarmalı |
 | `ht_ask` | `ask_user_input` | **tek çağrıda soru + seçenek**: 2–12 seçenek (açıklamalı), çoklu seçim (`multi`), serbest metin, uzun yoklama (`wait_seconds`), `action=cancel`/`get`; cevap aynı turda döner |
 | `ht_status` | – | aktif politika, audit zinciri ve bağımsız doğrulama için kendi JSONL kaydını dışa aktarma |
+| `ht_user_input` | — | **kabukla yapılamaz**: kullanıcıya tek kullanımlık tarayıcı formu açar; cevap `ht_shell` içinde `$HT_USER_INPUT` olarak gelir. Çok alan, açılır liste, `wait_seconds` ile bekleme; `secret=true` alanlar modele dönmez, audit'e yazılmaz, komut çıktısında maskelenir |
+| `ht_workspace` | — | çalışma klasörlerini sahibi, dosya sayısı, boyut ve son kullanımla listeler; seçilen eski klasörü mevcut sohbete devralır (dosyalar taşınır, var olan adların üstüne yazılmaz) |
+| `ht_transfer_file` | `cp` (kısıtlı) | çalışma alanı dışındaki **yapılandırılmış kaynak klasörlerden** (ör. yükleme klasörü) düz dosyayı sandbox'a kopyalar; boyut sınırlı, hedef proje kökünde kalır; `action=sources` kaynakları listeler |
+| `ht_new_shell_env` | — | ağaç bozulduğunda çalışma alanını yepyeni boş bir köke (`/work`) çevirir; varsayılanda eski dosyalar sınırlı geri dönüşüm kutusuna gider, yönetilen değişkenler ve açık `ht_user_input` cevabı temizlenir; `carry_files=true` dosyaları korur |
+| `ht_stop` | — | oturumu bilinçli bitirir (isteğe bağlı temiz ortama geçiş) ve istemcinin uygulaması gereken bir `end_conversation` yönergesi döndürür; MCP sohbeti kendi başına kapatamaz |
+| `ht_list_all_tools` | — | tüm araçları ve bu kullanıcı için durumlarını (açık/kapalı) listeler |
+| `ht_manage_tool` | — | tek bir aracı geçerli kullanıcı için ayar sayfasına gitmeden açar/kapatır; kapalı araç listelenmez ve çağrılamaz. `ht_manage_tool` ve `ht_list_all_tools` hiçbir zaman kapatılamaz |
+| `ht_operator` | — | `/operator` yönetici panelinin işlevlerini sohbetten yapar (hesap, davet kodu, parola, kayıt modu). `HARDTOOLS_OPERATOR_TOKEN` tanımlı değilse **hiç çalışmaz**; yıkıcı işlemler `confirm` ister; sırlar sohbette sansürlü görünür, tam değer yalnız tek kullanımlık bağlantıda açılır |
 
 ## Yeni araçları dene
 
