@@ -1,11 +1,15 @@
 // AI-generated (Claude, Anthropic), 2026-11-12. Requires human security review before production use.
 import "./schema-runtime.js";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as z from "zod/v4";
+import { CustomSchema, resolveCustom, type CustomPolicy } from "./custom-profile.js";
 
-export type ProfileName = "strict" | "balanced" | "open";
+export type BuiltinProfile = "strict" | "balanced" | "open";
+/** `custom` is the operator-defined developer profile (see custom-profile.ts). */
+export type ProfileName = BuiltinProfile | "custom";
 
 const FsSchema = z.object({
   writeEnabled: z.boolean(),
@@ -67,13 +71,14 @@ const AuditSchema = z.object({
 }).strict();
 
 const OverrideSchema = z.object({
-  profile: z.enum(["strict", "balanced", "open"]),
+  profile: z.enum(["strict", "balanced", "open", "custom"]),
   roots: z.array(z.string()),
   fs: FsSchema.partial(),
   shell: ShellSchema.partial(),
   net: NetSchema.partial(),
   search: SearchSchema.partial(),
   audit: AuditSchema.partial(),
+  custom: CustomSchema,
 }).strict().partial();
 
 export interface Policy {
@@ -82,6 +87,12 @@ export interface Policy {
   /** Operator start option only; not accepted in policy JSON or MCP requests. */
   workspaceHttps?: boolean;
   profile: ProfileName;
+  /** The built-in profile whose behaviour applies where code branches on the profile (= `profile`, or `custom.extends`, default balanced). */
+  baseProfile?: BuiltinProfile;
+  /** Present only for profile "custom". */
+  custom?: CustomPolicy;
+  /** Runtime-only: which config file (and which content version) this policy was loaded from. */
+  source?: { file: string | null; version: string | null };
   roots: string[];
   protectedDirs: string[];
   fs: z.infer<typeof FsSchema>;
@@ -114,7 +125,7 @@ const BASE = {
   audit: { dir: null as string | null, failClosed: false, maxSegmentBytes: 64 << 20, keepSegments: 0 },
 };
 
-const PROFILES: Record<ProfileName, Omit<Policy, "profile" | "roots" | "protectedDirs">> = {
+const PROFILES: Record<BuiltinProfile, Omit<Policy, "profile" | "roots" | "protectedDirs">> = {
   strict: {
     fs: {
       writeEnabled: true, maxReadBytes: 1 << 20, maxWriteBytes: 512 << 10, maxEditFiles: 10,
@@ -185,6 +196,24 @@ export function defaultConfigPath(): string {
   return process.env.HARDTOOLS_CONFIG ?? path.join(os.homedir(), ".hardtools", "config.json");
 }
 
+/** The custom profile's own base: balanced ergonomics for daily development, plus strict's write-protection and a fail-closed audit. */
+const CUSTOM_BASE: Omit<Policy, "profile" | "roots" | "protectedDirs"> = {
+  ...PROFILES.balanced,
+  fs: { ...PROFILES.balanced.fs, denyWrite: [...PROFILES.strict.fs.denyWrite] },
+  audit: { ...PROFILES.balanced.audit, failClosed: true },
+};
+
+/** Short content version of a policy file (used for optimistic concurrency and "restart needed"). */
+export function textVersion(text: string): string {
+  return crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+}
+
+/** Schema problems of a policy-file object, as readable strings (empty = valid). */
+export function checkOverride(data: unknown): string[] {
+  const r = OverrideSchema.safeParse(data);
+  return r.success ? [] : r.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);
+}
+
 export interface LoadOptions {
   profile?: ProfileName;
   roots?: string[];
@@ -200,11 +229,11 @@ export interface LoadOptions {
 export function loadPolicy(opts: LoadOptions = {}): Policy {
   let file: unknown = {};
   const cfgPath = opts.configPath === undefined ? defaultConfigPath() : opts.configPath;
-  let usedConfig: string | null = null;
+  let usedConfig: string | null = null, usedVersion: string | null = null;
   if (opts.override !== undefined) {
     file = opts.override;
   } else if (cfgPath && fs.existsSync(cfgPath)) {
-    try { file = JSON.parse(fs.readFileSync(cfgPath, "utf8")); usedConfig = fs.realpathSync(cfgPath); }
+    try { const text = fs.readFileSync(cfgPath, "utf8"); file = JSON.parse(text); usedConfig = fs.realpathSync(cfgPath); usedVersion = textVersion(text); }
     catch (e) { throw new Error(`hardtools: cannot parse config ${cfgPath}: ${(e as Error).message}`); }
   }
   const parsed = OverrideSchema.safeParse(file);
@@ -213,18 +242,26 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   }
   const o = parsed.data;
   const profile: ProfileName = opts.profile ?? (process.env.HARDTOOLS_PROFILE as ProfileName | undefined) ?? o.profile ?? "balanced";
-  if (!(profile in PROFILES)) throw new Error(`hardtools: unknown profile "${profile}"`);
-  const base = PROFILES[profile];
+  if (profile !== "custom" && !Object.hasOwn(PROFILES, profile)) throw new Error(`hardtools: unknown profile "${profile}"`);
+  if (o.custom && profile !== "custom") {
+    throw new Error(`hardtools: the config has a "custom" block but the active profile is "${profile}". Set "profile": "custom" (or remove the block).`);
+  }
+  const custom = profile === "custom" ? resolveCustom(o.custom) : undefined;
+  const baseProfile: BuiltinProfile = custom ? (custom.extends ?? "balanced") : (profile as BuiltinProfile);
+  const base = custom ? (custom.extends ? PROFILES[custom.extends] : CUSTOM_BASE) : PROFILES[profile as BuiltinProfile];
 
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
-  const roots = validateRoots(rootsIn, profile);
+  // `custom` always applies strict's root rules (no filesystem root, no bare home directory), whatever it extends.
+  const roots = validateRoots(rootsIn, profile === "custom" ? "strict" : profile);
 
   const auditDir = path.resolve(o.audit?.dir ?? base.audit.dir ?? path.join(os.homedir(), ".hardtools", "audit"));
   const protectedDirs = [auditDir, path.join(os.homedir(), ".hardtools")];
   if (usedConfig) protectedDirs.push(path.dirname(usedConfig));
+  // Also when the file does not exist yet: the panel/CLI may create it later, and the model must not be able to write there.
+  if (cfgPath) protectedDirs.push(path.dirname(path.resolve(cfgPath)));
 
   const policy: Policy = {
-    profile, roots,
+    profile, baseProfile, ...(custom ? { custom } : {}), source: { file: usedConfig, version: usedVersion }, roots,
     protectedDirs: [...new Set(protectedDirs.map(d => safeReal(d)))],
     fs: { ...base.fs, ...(o.fs ?? {}) },
     // Existing balanced configs with argv-specific rules keep their previous semantics

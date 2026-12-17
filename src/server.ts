@@ -7,6 +7,8 @@ import type { Policy } from "./config.js";
 import { htEmptyTrash, htGlob, htMkdir, htMove, htTrash } from "./fs-extra.js";
 import { htEdit, htRead, htWrite } from "./fs-tools.js";
 import { PolicyError } from "./guard.js";
+import { ALWAYS_ON_TOOLS, assertKnownTools, limiterFor, toolDisabledByPolicy } from "./custom-profile.js";
+import { ALL_TOOLS } from "./settings.js";
 import { safeFetch } from "./net.js";
 import { htFetchHtml, type FetchHtmlArgs } from "./fetch-html.js";
 import { htSearch } from "./search.js";
@@ -69,15 +71,17 @@ export interface ServerOptions {
 }
 
 export function createServer(policy: Policy, audit: Audit, workspace = createWorkspace(), owner = "stdio", origin?: string, opts: ServerOptions = {}): McpServer {
+  assertKnownTools(policy, ALL_TOOLS);   // a typo'd name in custom.tools would silently leave that tool unrestricted
   const server = new McpServer({ name: "hardtools", version: VERSION });
   // A restricted connection (public/anonymous) must not even advertise tools it may not call.
   const allowed = opts.tools ?? null;
   const disabled = new Set(opts.settings?.store.get(opts.settings.user).disabledTools ?? []);
-  const ALWAYS_ON = new Set(["ht_list_all_tools", "ht_manage_tool", "ht_status"]);
+  const ALWAYS_ON = new Set<string>(ALWAYS_ON_TOOLS);
   const handlers = new Map<string, (a: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>>();
   const registered = new Set<string>();
   const register: typeof server.registerTool = ((name: string, cfg: unknown, cb: unknown) => {
     if (allowed && !allowed.has(name)) return undefined;
+    if (toolDisabledByPolicy(policy, name)) return undefined;           // operatör politikası (custom.tools): listelenmez, çağrılamaz
     if (disabled.has(name) && !ALWAYS_ON.has(name)) return undefined;   // kullanıcı kapattı: listelenmez, çağrılamaz
     registered.add(name);
     handlers.set(name, cb as (a: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>);
@@ -109,6 +113,7 @@ export function createServer(policy: Policy, audit: Audit, workspace = createWor
     const t0 = Date.now();
     let release: (() => void) | undefined;
     try {
+      limiterFor(policy).check(tool);   // custom.tools.<tool>.maxCallsPerMinute (no-op without a rule)
       if (policy.shellWorker && usesProject.has(tool)) {
         const previous = workspace.projectReady;
         workspace.projectReady = new Promise<void>(resolve => { release = resolve; });
@@ -617,7 +622,10 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   }, wrap("ht_list_all_tools", (a: { filter?: "all" | "enabled" | "disabled" }) => {
     const all = opts.settings?.all ?? [];
     const off = new Set(opts.settings?.store.get(opts.settings.user).disabledTools ?? []);
-    const rows = all.map(n => ({ name: n, enabled: !off.has(n), alwaysOn: ALWAYS_ON.has(n) }));
+    const rows = all.map(n => {
+      const byPolicy = toolDisabledByPolicy(policy, n);
+      return { name: n, enabled: !off.has(n) && !byPolicy, alwaysOn: ALWAYS_ON.has(n), ...(byPolicy ? { disabledByPolicy: true } : {}) };
+    });
     const pick = (a.filter ?? "all") === "enabled" ? rows.filter(r => r.enabled) : a.filter === "disabled" ? rows.filter(r => !r.enabled) : rows;
     return JSON.stringify({
       filter: a.filter ?? "all", total: rows.length, enabled: rows.filter(r => r.enabled).length, disabled: rows.filter(r => !r.enabled).length,
@@ -636,6 +644,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   }, wrap("ht_manage_tool", (a: { tool: string; enabled: boolean }) => {
     if (!opts.settings) throw new PolicyError("settings_unavailable", "bu bağlantıda kullanıcı ayarları yok");
     if (ALWAYS_ON.has(a.tool)) throw new PolicyError("tool_protected", `${a.tool} kapatılamaz (yönetim aracı)`);
+    if (a.enabled && toolDisabledByPolicy(policy, a.tool)) throw new PolicyError("tool_disabled_by_policy", `${a.tool} operatör politikasıyla kapatılmış; kullanıcı açamaz`);
     const { settings, changed } = opts.settings.store.setTool(opts.settings.user, a.tool, a.enabled, opts.settings.user);
     return JSON.stringify({
       tool: a.tool, enabled: a.enabled, changed,
@@ -655,7 +664,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
     }
     if (a.audit_snapshot !== undefined || a.audit_offset !== undefined) throw new PolicyError("bad_input", "audit cursors require audit_export=true");
     return workspace.inputs.mask(JSON.stringify({
-      version: VERSION, profile: policy.profile, roots: policy.roots,
+      version: VERSION, profile: policy.profile, ...(policy.custom ? { baseProfile: policy.baseProfile, custom: { extends: policy.custom.extends, lock: policy.custom.lock, toolRules: Object.keys(policy.custom.tools) } } : {}), roots: policy.roots,
       fs: { writeEnabled: policy.fs.writeEnabled, secretScan: policy.fs.secretScan, requireHashForOverwrite: policy.fs.requireHashForOverwrite, denyWrite: policy.fs.denyWrite },
       ...(opts.sessionId ? { session: opts.sessionId } : {}),
       shell: { enabled: policy.shell.enabled, shellSyntax: policy.shell.enabled && policy.shell.allowShellSyntax, execution: policy.shell.enabled ? (policy.shellWorker ?? "host") : "disabled", ...(policy.shellWorker && { workspaceRoot: "/work", network: policy.workspaceHttps ? "public-https-proxy" : "isolated" }), denyCommands: policy.shell.denyCommands.length },

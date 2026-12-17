@@ -65,7 +65,7 @@ function buildEnv(policy: Policy, rootsReal: string[]): NodeJS.ProcessEnv {
     env.PATH = env.PATH.split(path.delimiter).filter(p => path.isAbsolute(p) && !rootsReal.some(r => isInside(r, p))).join(path.delimiter);
   }
   Object.assign(env, { GIT_TERMINAL_PROMPT: "0", GIT_PAGER: "cat", PAGER: "cat", GIT_CONFIG_NOSYSTEM: "1", GIT_OPTIONAL_LOCKS: "0" });
-  if (policy.profile !== "open") env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : "/dev/null";
+  if ((policy.baseProfile ?? policy.profile) !== "open") env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : "/dev/null";
   delete env.GIT_EXTERNAL_DIFF; delete env.GIT_SSH_COMMAND; delete env.LD_PRELOAD; delete env.LD_LIBRARY_PATH; delete env.NODE_OPTIONS; delete env.BASH_ENV; delete env.ENV;
   return env;
 }

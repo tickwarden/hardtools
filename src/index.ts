@@ -11,7 +11,9 @@ import http from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Audit, verifyAuditChain } from "./audit.js";
-import { envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
+import { assertKnownTools, narrowAllowCommands, narrowAllowDomains } from "./custom-profile.js";
+import { runPolicyCli } from "./policy-cli.js";
+import { defaultConfigPath, envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
 import { OAuth, type GithubIdp } from "./oauth.js";
 import { createServer, createWorkspace } from "./server.js";
 import { UserInputs } from "./user-input.js";
@@ -34,11 +36,15 @@ function arg(name: string): string | undefined {
 
 async function main() {
   if (arg("--version")) { console.log(VERSION); return; }
+  // Operator policy editor (terminal only, never an MCP tool). Runs before loadPolicy so it can repair a broken config.
+  const pi = process.argv.indexOf("--policy");
+  if (pi !== -1) process.exit(runPolicyCli(process.argv.slice(pi + 1), { configPath: defaultConfigPath(), knownTools: ALL_TOOLS }));
   if (arg("--verify")) { const r = verifyAuditChain(arg("--verify")!, arg("--expect-head")); console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 2); }
 
   const profile = arg("--profile") as ProfileName | undefined;
   const httpMode = process.argv.includes("--http");
   let policy: Policy = loadPolicy({ profile });
+  assertKnownTools(policy, ALL_TOOLS);   // fail fast: a typo'd custom.tools name would leave that tool unrestricted
   // Operatör: yerel hesap yönetimi (sunucu başlatmadan, flyctl ssh üzerinden).
   if (process.argv.includes("--local-user")) {
     const i = process.argv.indexOf("--local-user");
@@ -556,19 +562,21 @@ async function main() {
     const us = settingsStore.get(user);
     let p: Policy = policy;
     const shell = { ...policy.shell };
-    if (us.allowlistEnabled && us.allowedCommands.length) shell.allowCommands = us.allowedCommands;
+    // Under `custom` the operator's list is a ceiling the user can only narrow; built-in profiles keep their old behaviour.
+    if (us.allowlistEnabled && us.allowedCommands.length) shell.allowCommands = policy.custom ? narrowAllowCommands(policy.shell.allowCommands, us.allowedCommands) : us.allowedCommands;
     const net = { ...policy.net };
     if (!us.networkEnabled) { net.enabled = false; }
     // Liste boşsa kısıt uygulanmaz (komut allowlist'i ile simetrik): yalnız komut listesi doldurulunca
     // ht_shell'in HTTPS egress'i kapanıp kabuk tümden kilitlenmesin.
     else if (us.allowlistEnabled && us.allowedUrls.length) {
       // Joker içeren girdiler olduğu gibi (şema/yol ayıklanıp) tutulur: "*", "*.github.com", "api*.example.com".
-      net.allowDomains = us.allowedUrls.map(u => {
+      const userDomains = us.allowedUrls.map(u => {
         const raw = String(u ?? "").trim();
         if (!raw) return "";
         if (raw.includes("*") || raw.includes("?")) return raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
         try { return new URL(raw.includes("://") ? raw : `https://${raw}`).hostname; } catch { return raw; }
       }).filter(Boolean);
+      net.allowDomains = policy.custom ? narrowAllowDomains(policy.net.allowDomains, userDomains) : userDomains;
       net.requireAllowDomains = true;
     }
     p = { ...policy, shell, net };

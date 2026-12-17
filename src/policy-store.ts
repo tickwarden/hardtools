@@ -1,3 +1,155 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
-// PLACEHOLDER (scaffold commit): atomic, validated read/write/diff of the policy file. Implemented in a later commit.
-export {};
+//
+// Reading, validating, diffing and atomically writing the operator's policy file (the same file loadPolicy reads).
+// Used by the terminal CLI (policy-cli.ts) and the operator panel (panel-policy.ts). It is deliberately NOT
+// reachable from any MCP tool: the model must not be able to change the limits it runs under.
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { checkOverride, loadPolicy, textVersion, type Policy, type ProfileName } from "./config.js";
+import { assertKnownTools } from "./custom-profile.js";
+
+export class PolicyStoreError extends Error {
+  constructor(public code: "conflict" | "not_regular_file" | "invalid" | "locked", message: string) { super(message); }
+}
+
+export interface PolicyFile {
+  path: string;
+  exists: boolean;
+  /** Raw text as on disk ("" when the file does not exist). */
+  text: string;
+  /** "none" when the file does not exist; otherwise a short content hash. */
+  version: string;
+  /** Parsed JSON object ({} when missing). Throws PolicyStoreError("invalid") when the file is not valid JSON. */
+  data: Record<string, unknown>;
+}
+
+const NONE = "none";
+const BACKUPS_KEPT = 10;
+
+export function readPolicyFile(file: string): PolicyFile {
+  let text = "", exists = false;
+  try {
+    const st = fs.lstatSync(file);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    text = fs.readFileSync(file, "utf8"); exists = true;
+  } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
+  const version = exists ? textVersion(text) : NONE;
+  if (!exists || !text.trim()) return { path: file, exists, text, version, data: {} };
+  const parsed = parseText(text);
+  if (!parsed.ok) throw new PolicyStoreError("invalid", `${file}: ${parsed.errors.join("; ")}`);
+  return { path: file, exists, text, version, data: parsed.data };
+}
+
+export function parseText(text: string): { ok: true; data: Record<string, unknown> } | { ok: false; errors: string[] } {
+  let v: unknown;
+  try { v = JSON.parse(text); } catch (e) { return { ok: false, errors: [`not valid JSON: ${(e as Error).message}`] }; }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { ok: false, errors: ["the policy file must be a JSON object"] };
+  return { ok: true, data: v as Record<string, unknown> };
+}
+
+/** Schema errors plus the cross-field rules loadPolicy enforces. */
+export function validateData(data: Record<string, unknown>, knownTools?: readonly string[]): string[] {
+  const errors = checkOverride(data);
+  if (data.custom !== undefined && data.profile !== "custom") errors.push(`custom: a "custom" block requires "profile": "custom"`);
+  if (!errors.length && knownTools) {
+    try { assertKnownTools({ custom: { extends: null, lock: false, tools: ((data.custom as { tools?: never })?.tools ?? {}) } }, knownTools); }
+    catch (e) { errors.push((e as Error).message.replace(/^hardtools: /, "")); }
+  }
+  return errors;
+}
+
+/** The effective policy a data object would produce. `roots` default to the ones given (a valid, existing set). */
+export function previewEffective(data: Record<string, unknown>, roots: string[]): Policy {
+  // `profile` is pinned to what the FILE says (a HARDTOOLS_PROFILE in the shell must not change what we preview).
+  return loadPolicy({ override: data, configPath: null, roots, profile: (data.profile as ProfileName | undefined) ?? "balanced" });
+}
+
+/** Canonical on-disk form: 2-space JSON + trailing newline. */
+export function serialize(data: Record<string, unknown>): string { return JSON.stringify(data, null, 2) + "\n"; }
+
+const BAD_SEGMENTS = new Set(["__proto__", "prototype", "constructor"]);
+function segments(p: string): string[] {
+  const parts = p.split(".");
+  if (!p || parts.some((s) => !s || BAD_SEGMENTS.has(s) || !/^[A-Za-z0-9_-]+$/.test(s))) throw new PolicyStoreError("invalid", `bad key path: ${JSON.stringify(p)}`);
+  return parts;
+}
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+export function getByPath(data: unknown, p: string): unknown {
+  let cur: unknown = data;
+  for (const s of segments(p)) { if (!cur || typeof cur !== "object" || !Object.hasOwn(cur, s)) return undefined; cur = (cur as Record<string, unknown>)[s]; }
+  return cur;
+}
+export function setByPath(data: Record<string, unknown>, p: string, value: unknown): Record<string, unknown> {
+  const out = clone(data), parts = segments(p);
+  let cur = out as Record<string, unknown>;
+  for (const s of parts.slice(0, -1)) {
+    const next = cur[s];
+    if (next === undefined) cur[s] = {};
+    else if (!next || typeof next !== "object" || Array.isArray(next)) throw new PolicyStoreError("invalid", `${s} is not an object, cannot set ${p}`);
+    cur = cur[s] as Record<string, unknown>;
+  }
+  cur[parts.at(-1)!] = value;
+  return out;
+}
+export function unsetByPath(data: Record<string, unknown>, p: string): Record<string, unknown> {
+  const out = clone(data), parts = segments(p), chain: Record<string, unknown>[] = [out];
+  for (const s of parts.slice(0, -1)) {
+    const next = (chain.at(-1)!)[s];
+    if (!next || typeof next !== "object" || Array.isArray(next)) return out;
+    chain.push(next as Record<string, unknown>);
+  }
+  delete chain.at(-1)![parts.at(-1)!];
+  // drop objects that became empty
+  for (let i = parts.length - 1; i > 0; i--) { if (Object.keys(chain[i]!).length === 0) delete chain[i - 1]![parts[i - 1]!]; else break; }
+  return out;
+}
+
+export interface WriteResult { version: string; backup: string | null }
+
+/**
+ * Atomic replace (temp file + rename, mode 0600) with a timestamped backup of the previous content.
+ * `expectedVersion` (from readPolicyFile) makes it fail with "conflict" if the file changed meanwhile.
+ */
+export function writePolicyFile(file: string, text: string, expectedVersion?: string): WriteResult {
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  let current = "", exists = false;
+  try {
+    const st = fs.lstatSync(file);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    current = fs.readFileSync(file, "utf8"); exists = true;
+  } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
+  const have = exists ? textVersion(current) : NONE;
+  if (expectedVersion !== undefined && expectedVersion !== have) {
+    throw new PolicyStoreError("conflict", "the policy file changed on disk since it was read; reload and apply your change again");
+  }
+  let backup: string | null = null;
+  if (exists) {
+    // Timestamp + zero-padded counter: two writes in the same millisecond must not collide, and names must sort chronologically.
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    for (let n = 0; ; n++) {
+      if (n > 999) throw new Error("could not pick a free backup name");
+      const candidate = `${file}.bak-${stamp}${n ? "-" + String(n).padStart(3, "0") : ""}`;
+      try { fs.copyFileSync(file, candidate, fs.constants.COPYFILE_EXCL); backup = candidate; break; }
+      catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
+    }
+    fs.chmodSync(backup!, 0o600);
+    pruneBackups(file);
+  }
+  const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString("hex")}`;
+  const fd = fs.openSync(tmp, "wx", 0o600);
+  try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch { /* best effort */ } throw e; }
+  return { version: textVersion(text), backup };
+}
+
+/** Backups of `file`, newest first. */
+export function listBackups(file: string): string[] {
+  const dir = path.dirname(file), prefix = path.basename(file) + ".bak-";
+  try { return fs.readdirSync(dir).filter((n) => n.startsWith(prefix)).sort().reverse().map((n) => path.join(dir, n)); } catch { return []; }
+}
+function pruneBackups(file: string): void {
+  for (const old of listBackups(file).slice(BACKUPS_KEPT)) { try { fs.unlinkSync(old); } catch { /* best effort */ } }
+}
