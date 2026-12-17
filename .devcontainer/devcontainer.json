@@ -1,5 +1,5 @@
 {
   "name": "hardtools",
   "forwardPorts": [8787],
-  "postStartCommand": "bash scripts/run.sh"
+  "postStartCommand": "umask 077; mkdir -p ~/.hardtools; printf %s 'CLIENT_ID_BURAYA' > ~/.hardtools/github-client-id; setsid nohup bash scripts/run.sh </dev/null >/tmp/hardtools-start.log 2>&1 &"
 }
