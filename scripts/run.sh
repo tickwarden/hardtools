@@ -1,4 +1,3 @@
-cat > ~/run-hardtools.sh <<'EOF'
 #!/usr/bin/env bash
 set -u
 REPO=/workspaces/hardtools
@@ -130,5 +129,3 @@ echo "Claude > Eklentiler > bağdaştırıcıyı (eskisi varsa sil) yukarıdaki 
 echo "Bağlan'a bas, açılan sayfadaki adımları izle."
 echo "Durdurmak için Ctrl+C (port Private'a döner)."
 wait "$SERVER_PID"
-EOF
-chmod +x ~/run-hardtools.sh && ~/run-hardtools.sh
