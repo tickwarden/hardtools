@@ -112,6 +112,36 @@ Günlük dosyası `audit.maxSegmentBytes` (varsayılan **64 MiB**, `0` = hiç b�
 
 Politika dosyası **yalnızca** `HARDTOOLS_CONFIG` veya `~/.hardtools/config.json` yolundan okunur, **asla çalışma alanından değil** (kötü niyetli bir repo kendi gevşek politikasını getiremesin). Bilinmeyen/typo anahtarlar hata verir. Örnek: `hardtools.config.example.json`. Öncelik: `--profile` > `HARDTOOLS_PROFILE` > dosya > `balanced`.
 
+### `custom` profili: geliştirici odaklı, tamamen özelleştirilebilir
+
+`"profile": "custom"` (ya da `--profile custom`). Taban: `balanced`'ın günlük geliştirme rahatlığı + `strict`'in yazma korumaları (`.git`, CI iş akışları…) + **audit hatasında durur** (`failClosed`). Başka bir yerleşik profilden başlamak için `custom.extends` ver (`strict`/`balanced`/`open`). Mevcut tüm ayarlar (`fs`, `shell`, `net`, `search`, `audit`) aynen geçerlidir; `custom` yalnızca şunları ekler. Hazır örnek: `hardtools.config.custom.example.json`.
+
+| Ayar | Anlamı |
+|---|---|
+| `custom.extends` | Taban profil. Verilmezse `custom`'ın kendi geliştirici tabanı |
+| `custom.tools.<araç>.enabled` | `false` → araç **operatör düzeyinde** kapanır: listelenmez, çağrılamaz, kullanıcı `ht_manage_tool` ile açamaz. `ht_status`, `ht_list_all_tools`, `ht_manage_tool` kapatılamaz |
+| `custom.tools.<araç>.maxCallsPerMinute` | Süreç genelinde, aracın dakikadaki çağrı sınırı (kayan pencere); aşılınca `rate_limited` ile reddedilir ve audit'e yazılır |
+| `custom.lock` | `true` iken yönetici paneli politika dosyasını **değiştiremez**; açmak yalnızca terminalden (`--policy unlock`) |
+| `audit.maxSegmentBytes`, `audit.keepSegments` | Tüm profillerde geçerli, yukarıdaki rotasyon bölümüne bak |
+
+Sıkı kurallar: kök olarak dosya sistemi kökü ya da çıplak ev dizini **her zaman** reddedilir (`custom.extends: "open"` olsa bile). `custom.tools`'ta bilinmeyen bir araç adı (typo) açılışta hata verir; yoksa o araç sessizce sınırsız kalırdı. `custom` bloğu yalnızca `profile: custom` iken geçerlidir. `custom` altında kullanıcının kendi komut/URL listesi (ayar sayfası) operatörün listesini **yalnızca daraltır** (kesişim); yerleşik profillerde bu liste operatörünkinin yerine geçer (aşağıdaki `SECURITY.md` notuna bak).
+
+**Terminalden yönetim.** Politika dosyasını elle düzenlemek yerine (MCP aracı değildir, model erişemez):
+
+```bash
+node bundle/index.js --policy init                      # başlangıç custom politikası
+node bundle/index.js --policy explain                   # etkin her ayar ve kaynağı (dosya | taban)
+node bundle/index.js --policy set shell.timeoutMs 60000
+node bundle/index.js --policy add fs.denyWrite 'secrets/**'
+node bundle/index.js --policy set custom.tools.ht_fetch '{"maxCallsPerMinute":30}'
+node bundle/index.js --policy validate                  # şema + lint
+node bundle/index.js --policy lock                      # panel artık değiştiremez
+```
+
+Komutlar: `show`, `explain`, `get`, `set`, `unset`, `add`, `remove`, `validate`, `diff`, `init`, `lock`, `unlock`. Politikayı **gevşeten** bir değişiklik çıkış kodu `3` ile reddedilir; bilerek yapıyorsan `--allow-loosen` ekle. `add`/`remove` dosyada o anahtar yoksa **etkin diziden** başlar, taban girdiler silinmez. Her yazım atomiktir (geçici dosya + rename, `0600`), önceki dosya `config.json.bak-*` olarak saklanır (son 10), dosya başka biri tarafından değiştirildiyse yazılmaz. `shell.denyCommands`/`denyArgs`/`shellDenyPatterns` büyük/küçük harf duyarsız düzenli ifadelerdir ve geçersiz olanlar kaydedilmez. CLI, politika dosyası bozuk olsa bile çalışır (onarım için). Değişiklikler **sunucu yeniden başlayınca** geçerli olur.
+
+**Yönetici panelinden.** HTTP modunda `HARDTOOLS_OPERATOR_TOKEN` tanımlı ve çalışan profil `custom` ise `/operator/policy` açılır: JSON editörü, önizleme (anahtar bazlı fark, gevşetme listesi, yeni lint bulguları), kaydet. Kaydetmek için yönetici oturumu **ve her kayıtta yönetici anahtarı** gerekir (hatalı denemeler girişle aynı sınıra tabidir); gevşeten değişiklik onay kutusu ister; sen düzenlerken dosya değiştiyse kayıt reddedilir; `custom.lock` açıksa hiç kaydedilmez. Audit'e yalnızca değişen anahtar yolları yazılır, değerler yazılmaz. Yerleşik profillerde bu sayfa yalnızca "custom profilde açıktır" notunu gösterir.
+
 ## Kurulum
 
 ```bash
@@ -143,7 +173,7 @@ Manifest artık yalnızca zorunlu alanları değil, **kullanıcıdan istenen aya
 
 | Seçenek | Tip / varsayılan | Sunucudaki karşılığı | Nerede etkili |
 |---|---|---|---|
-| `profile` | `string`, `balanced` (`balanced`/`strict`/`open`) | `HARDTOOLS_PROFILE` | Yerel ve uzak sunucu |
+| `profile` | `string`, `balanced` (`balanced`/`strict`/`open`/`custom`) | `HARDTOOLS_PROFILE` | Yerel ve uzak sunucu |
 | `workspace_root` | `directory` (boş: çalışma dizini) | `HARDTOOLS_ROOTS` | Yerel sunucu |
 | `allow_local_tools` | `boolean`, `true` | `HARDTOOLS_ALLOW_LOCAL_TOOLS` | **Kapalıyken salt okunur**: `ht_write`, `ht_edit`, `ht_shell` reddedilir |
 | `allow_workspace_https` | `boolean`, `false` | `HARDTOOLS_WORKSPACE_HTTPS` | HTTP/izole çalışma modu; `ht_status.shell.network` |

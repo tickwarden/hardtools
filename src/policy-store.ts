@@ -48,9 +48,22 @@ export function parseText(text: string): { ok: true; data: Record<string, unknow
   return { ok: true, data: v as Record<string, unknown> };
 }
 
+/** shell.denyCommands / denyArgs / shellDenyPatterns are compiled as case-insensitive regexes at call time, not at load. */
+const REGEX_LISTS = [["shell", "denyCommands"], ["shell", "denyArgs"], ["shell", "shellDenyPatterns"]] as const;
+
 /** Schema errors plus the cross-field rules loadPolicy enforces. */
 export function validateData(data: Record<string, unknown>, knownTools?: readonly string[]): string[] {
   const errors = checkOverride(data);
+  if (!errors.length) {
+    for (const [section, key] of REGEX_LISTS) {
+      const list = (data[section] as Record<string, unknown> | undefined)?.[key];
+      if (!Array.isArray(list)) continue;
+      list.forEach((rx, i) => {
+        try { new RegExp(String(rx), "i"); }
+        catch (e) { errors.push(`${section}.${key}[${i}]: not a valid regular expression (${(e as Error).message.replace(/^Invalid regular expression: /, "")})`); }
+      });
+    }
+  }
   if (data.custom !== undefined && data.profile !== "custom") errors.push(`custom: a "custom" block requires "profile": "custom"`);
   if (!errors.length && knownTools) {
     try { assertKnownTools({ custom: { extends: null, lock: false, tools: ((data.custom as { tools?: never })?.tools ?? {}) } }, knownTools); }

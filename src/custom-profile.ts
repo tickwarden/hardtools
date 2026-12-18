@@ -124,7 +124,7 @@ export function lintPolicy(p: Policy): LintFinding[] {
   add(sh.enabled && sh.allowShellSyntax && sh.denyCommands.length === 0 && sh.allowCommands.length === 0, "shell-unrestricted", "warn",
     "Kabuk sözdizimi açık ve ne denyCommands ne allowCommands var: boru, yönlendirme ve komut zincirleri serbest.");
   add(sh.enabled && sh.envAllow.includes("*"), "shell-env-all", "warn",
-    "shell.envAllow \"*\" içeriyor: ortamdaki tüm değişkenler (sırlar dahil) komutlara geçer.");
+    "shell.envAllow \"*\" içeriyor: adı TOKEN/SECRET/PASSWORD/API_KEY gibi görünenler hariç tüm ortam değişkenleri komutlara geçer; farklı adlandırılmış sırlar sızabilir.");
   add(sh.enabled && !sh.confineArgPaths, "shell-unconfined", "warn", "shell.confineArgPaths kapalı: argüman yolları köklerle sınırlanmaz.");
   add(sh.enabled && sh.allowRelativeExecutables, "shell-relative-exec", "warn", "shell.allowRelativeExecutables açık: çalışma alanındaki ikililer çalıştırılabilir.");
   add(sh.enabled && !sh.sanitizePath, "shell-path", "info", "shell.sanitizePath kapalı: PATH olduğu gibi kullanılır.");

@@ -9,6 +9,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { loadPolicy } from "../dist/config.js";
+import { validateData } from "../dist/policy-store.js";
 import { Audit } from "../dist/audit.js";
 import { createServer } from "../dist/server.js";
 import { ALL_TOOLS } from "../dist/settings.js";
@@ -136,6 +137,20 @@ test("under custom, a user's own lists can only narrow the operator's", () => {
   assert.deepEqual(narrowAllowDomains(["github.com"], ["*"]), ["github.com"]);       // the bypass the built-in profiles still have
   assert.deepEqual(narrowAllowDomains(["github.com"], ["api.github.com", "evil.com", "*.com", "xgithub.com"]), ["api.github.com"]);
   assert.deepEqual(narrowAllowDomains(["*"], ["a.com", "*.b.com"]), ["a.com", "*.b.com"]);
+});
+
+test("the shipped custom example is a valid policy with only 'info' findings", () => {
+  const ex = JSON.parse(fs.readFileSync(new URL("../hardtools.config.custom.example.json", import.meta.url), "utf8"));
+  assert.deepEqual(validateData(ex, ALL_TOOLS), []);
+  const p = loadPolicy({ roots: [root], configPath: null, override: ex });
+  assert.equal(p.profile, "custom");
+  assert.deepEqual(lintPolicy(p).filter((f) => f.level === "warn"), []);
+  assert.deepEqual(p.custom.tools, { ht_fetch: { maxCallsPerMinute: 30 }, ht_image_search: { enabled: false } });
+});
+
+test("lint: envAllow \"*\" is described accurately (secret-looking names are still filtered by the shell)", () => {
+  const f = lintPolicy(custom({ shell: { envAllow: ["*"] } })).find((x) => x.id === "shell-env-all");
+  assert.match(f.message, /TOKEN\/SECRET\/PASSWORD\/API_KEY gibi görünenler hariç/);
 });
 
 test("lint: findings for a loose policy, none of 'warn' level for a hardened one", () => {

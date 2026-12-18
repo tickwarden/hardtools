@@ -7,6 +7,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { page as uiPage, esc, heading, PAGE_CSP } from "./ui.js";
+import { renderPolicyBody, type PolicyAdmin, type PolicyPageState } from "./panel-policy.js";
 import type { LocalAccounts } from "./localauth.js";
 import { randomPassword } from "./local-cli.js";
 import type { OperatorHost, OperatorAccount } from "./operator-tool.js";
@@ -248,6 +249,8 @@ export class UserSettingsStore {
 
 export interface SettingsUIOptions {
   store: UserSettingsStore;
+  /** Policy editor of the operator panel (/operator/policy). Browser-only; deliberately not part of OperatorHost, so ht_operator cannot reach it. */
+  policy?: PolicyAdmin;
   /** Statik token; yalnızca operatör girişinde kullanılır. */
   operatorToken?: string;
   github?: { clientId: string; webBase?: string; apiBase?: string; allowAny?: boolean; allowedLogins?: string[]; allowedEmails?: string[] };
@@ -369,6 +372,7 @@ export class SettingsUI {
     if (pathname === "/local/password") return await this.localPassword(req, res, origin), true;
     if (pathname === "/operator") return this.operatorPage(req, res), true;
     if (pathname === "/operator/login") return await this.operatorLogin(req, res, origin), true;
+    if (pathname === "/operator/policy") return await this.operatorPolicy(req, res, origin), true;
     if (pathname === "/operator/invite") return await this.operatorInvite(req, res, origin), true;
     if (pathname === "/operator/add") return await this.operatorAdd(req, res, origin), true;
     if (pathname === "/operator/passwd") return await this.operatorPasswd(req, res, origin), true;
@@ -890,7 +894,7 @@ ${noticeHtml}${toolHtml}${revealHtml}
 <p class="muted" style="margin-bottom:0">"Parola sıfırla" güçlü bir parola üretir ve bir kez gösterir; parola hiçbir yerde saklanmaz (yalnızca scrypt özeti).</p>
 </div>
 <form method="post" action="/operator/logout" style="margin:0"><p class="muted" style="margin:0"><button class="ghost" type="submit">yönetici çıkışı</button></p></form>
-<p class="muted"><a href="/">panel</a> · <a href="/local">yerel hesap</a> · <a href="/workspaces">çalışma alanları</a></p>`;
+<p class="muted"><a href="/">panel</a> · <a href="/local">yerel hesap</a> · <a href="/workspaces">çalışma alanları</a>${this.o.policy ? ` · <a href="/operator/policy">politika</a>` : ""}</p>`;
     this.html(res, 200, uiPage({ title: "Yönetici paneli", subtitle: "operator", body, wide: true }));
     void origin;
   }
@@ -988,6 +992,43 @@ ${valid ? `<div class="card">
 
   private opRedirect(res: http.ServerResponse, path: string) {
     res.writeHead(303, { location: path, "cache-control": "no-store" }); res.end();
+  }
+
+  private policyPage(req: http.IncomingMessage, res: http.ServerResponse, origin: string, state: Omit<PolicyPageState, "view">, status = 200) {
+    this.refreshOpCookie(req, res, origin);
+    this.html(res, status, uiPage({ title: "Politika", subtitle: "operator", body: renderPolicyBody({ view: this.o.policy!.view(), ...state }), wide: true }), { "cache-control": "no-store" });
+  }
+
+  /**
+   * Policy editor. Needs a browser operator session AND, for every save, the operator key again (a stolen or
+   * left-open session is not enough to weaken the policy). Failed keys share the login throttle.
+   */
+  private async operatorPolicy(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
+    const pa = this.o.policy;
+    if (!this.opEnabled() || !pa) return this.operatorPage(req, res);
+    if (!this.opAuthed(req)) return this.operatorPage(req, res, "Hata: yönetici oturumu yok.", "err");
+    if (req.method !== "POST") return this.policyPage(req, res, origin, {});
+    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form başka bir siteden gönderildi.", "err");
+    const p = await this.body(req);
+    if (!p) return this.policyPage(req, res, origin, { notice: "Hata: form çok büyük ya da okunamadı.", kind: "err" }, 413);
+    const text = p.get("policy") ?? "", action = p.get("action");
+    if (action === "preview") return this.policyPage(req, res, origin, { text, preview: pa.preview(text) });
+    if (action !== "save") return this.policyPage(req, res, origin, { notice: "Hata: bilinmeyen işlem.", kind: "err" }, 400);
+    const ip = req.socket.remoteAddress ?? "?";
+    if (this.opThrottled(ip)) {
+      this.o.audit?.({ ev: "policy_save_throttled", ip });
+      return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: çok fazla hatalı deneme; 10 dakika sonra tekrar dene.", kind: "err" }, 429);
+    }
+    const given = Buffer.from((p.get("token") ?? "").trim()), want = Buffer.from(this.opSecret());
+    if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+      this.opFail(ip);
+      this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason: "bad_operator_key", ip });
+      return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: yönetici anahtarı yanlış; kaydedilmedi.", kind: "err" }, 403);
+    }
+    this.opFails.delete(ip);
+    const r = pa.save(text, p.get("base") ?? "", p.get("confirm_loosen") === "1");
+    if (!r.ok) return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: `Hata: ${r.error}`, kind: "err" }, 409);
+    return this.policyPage(req, res, origin, { notice: `Kaydedildi${r.backup ? " (önceki dosya yedeklendi)" : ""}. Değişiklik sunucu yeniden başlayınca geçerli olur.` });
   }
 
   private async operatorInvite(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {

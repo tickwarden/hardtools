@@ -13,6 +13,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { Audit, verifyAuditChain } from "./audit.js";
 import { assertKnownTools, narrowAllowCommands, narrowAllowDomains } from "./custom-profile.js";
 import { runPolicyCli } from "./policy-cli.js";
+import { PolicyAdmin } from "./panel-policy.js";
 import { defaultConfigPath, envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
 import { OAuth, type GithubIdp } from "./oauth.js";
 import { createServer, createWorkspace } from "./server.js";
@@ -519,6 +520,8 @@ async function main() {
   /** Human page that shows the connector URL to paste into claude.ai (no login involved). */
   const settingsUI = new SettingsUI({
     store: settingsStore,
+    // Browser-only policy editor; opens only when the running profile is "custom".
+    policy: new PolicyAdmin({ configPath: defaultConfigPath(), running: policy, knownTools: ALL_TOOLS, audit: (e) => audit.write(e) }),
     local: localAccounts,
     reservedLogin: (n: string) => settingsStore.hasUser(n) && !localAccounts.has(n),
     operatorToken: hasToken ? token : undefined,

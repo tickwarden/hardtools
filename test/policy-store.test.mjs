@@ -50,6 +50,14 @@ test("validate: schema errors, cross-field rule, unknown tool names, management 
   assert.deepEqual(validateData({ profile: "custom", custom: { tools: { ht_nope: { enabled: false } } } }), []);   // names are only checked when a catalog is given
 });
 
+test("validate: shell deny lists are compiled as regexes at call time, so invalid ones are rejected up front", () => {
+  assert.deepEqual(validateData({ shell: { denyCommands: ["^sudo( |$)"], denyArgs: ["--force"], shellDenyPatterns: ["a|b"] } }), []);
+  const e = validateData({ shell: { denyCommands: ["ok", "(unclosed"], denyArgs: ["[bad"] } });
+  assert.equal(e.length, 2);
+  assert.match(e[0], /shell\.denyCommands\[1\]: not a valid regular expression/);
+  assert.match(e[1], /shell\.denyArgs\[0\]/);
+});
+
 test("preview: pinned to what the file says, not to HARDTOOLS_PROFILE in the shell", () => {
   const prev = process.env.HARDTOOLS_PROFILE;
   process.env.HARDTOOLS_PROFILE = "strict";
