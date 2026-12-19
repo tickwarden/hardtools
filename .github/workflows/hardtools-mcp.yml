@@ -63,6 +63,11 @@ on:
         description: 'GitHub OAuth App Client ID (isteğe bağlı; sır gerekmez, device flow). Boşsa yalnız bağlantı kartı anahtarı kullanılır.'
         type: string
         default: ''
+      oauth_flow:
+        description: 'GitHub giriş akışı: device (varsayılan; callback gerektirmez) veya web (yönlendirmeli; OAuth App callback URL''i bu run''ın adresine ayarlı olmalı).'
+        type: choice
+        options: [device, web]
+        default: device
       oauth_allowed_logins:
         description: 'OAuth ile girebilecek GitHub kullanıcı adları (virgülle). Client ID verilirse zorunlu.'
         type: string
@@ -159,6 +164,8 @@ jobs:
       REQ_PROFILE: ${{ inputs.profile || 'balanced' }}
       REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
       REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
+      REQ_OAUTH_FLOW: ${{ inputs.oauth_flow || 'device' }}
+      REQ_OAUTH_SECRET_SET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET != '' }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
       # (sha256 doğrulandı: release asset'inin gerçek özetiyle eşleşiyor)
       CLOUDFLARED_VERSION: '2026.8.1'
@@ -207,6 +214,9 @@ jobs:
 
       - name: Start tunnel + MCP server (arka planda)
         id: start_mcp
+        env:
+          # Yalnız oauth_flow=web iken; device flow'da secret hiç sunucuya geçmez.
+          REQ_OAUTH_CLIENT_SECRET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET || '' }}
         run: |
           set -euo pipefail
           umask 077
@@ -244,6 +254,7 @@ jobs:
           # --- Her çalıştırmada rastgele token; log'da maskele ---
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
+          [ -z "${REQ_OAUTH_CLIENT_SECRET:-}" ] || echo "::add-mask::$REQ_OAUTH_CLIENT_SECRET"
 
           # --- MCP sunucusu: repo yerine boş sandbox, host kısıtlı ---
 
@@ -258,6 +269,9 @@ jobs:
               if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
                 printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_ID=%q\n' "$REQ_OAUTH_CLIENT_ID"
                 printf 'export HARDTOOLS_OAUTH_ALLOWED_LOGINS=%q\n' "$REQ_OAUTH_LOGINS"
+                if [ -n "$REQ_OAUTH_CLIENT_SECRET" ]; then
+                  printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET=%q\n' "$REQ_OAUTH_CLIENT_SECRET"
+                fi
               fi
               printf 'export HARDTOOLS_ROOTS=%q\n' "$sandbox"
               printf 'export HARDTOOLS_INVITE_ORIGIN=%q\n' "$url"
@@ -379,7 +393,11 @@ jobs:
             echo "| Bağlantı kartı | [hardtools-connect]($ARTIFACT_URL) — \`BAGLAN.html\`; açmak için yayın parolası gerekir |"
             echo "| Profil | $REQ_PROFILE |"
             if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
-              echo "| Giriş | GitHub OAuth, device flow (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
+              if [ "$REQ_OAUTH_SECRET_SET" = true ]; then
+                echo "| Giriş | GitHub OAuth, yönlendirmeli (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
+              else
+                echo "| Giriş | GitHub OAuth, device flow (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
+              fi
             else
               echo "| Giriş | yalnız bağlantı kartı anahtarı |"
             fi
