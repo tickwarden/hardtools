@@ -108,7 +108,6 @@ Giriş yapılınca 30 dakika boyunca ht_operator anahtarsız çalışır; panel 
 
   // --- yetki -------------------------------------------------------------------------------
   const tokenGiven = (a.token ?? "").trim();
-  let why = "";
   if (tokenGiven) {
     if (!host.checkToken(tokenGiven)) {
       host.audit({ ev: "operator_tool_denied", reason: "bad_token", action });
@@ -240,6 +239,5 @@ ht_operator {"action":"set","user":"${u}","confirm":"${u}"}`;
   return `${r.created ? "Hesap açıldı" : "Parola sıfırlandı"}: ${u}
 Parola: ${censor(r.password, 3, 2)}  (sohbete tam yazılmaz)
 Tamamını görmek için (tek seferlik, ${link.minutes} dakika): ${link.url}
-${r.created ? "" : "Eski parola ve açık oturumlar geçersiz oldu."}
-${why}`;
+${r.created ? "" : "Eski parola ve açık oturumlar geçersiz oldu."}`;
 }

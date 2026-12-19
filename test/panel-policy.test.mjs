@@ -201,7 +201,6 @@ const post = (port, cookie, fields, extra = {}) => request(port, { method: "POST
 const baseOf = (html) => /name="base" value="([0-9a-f]+|none)"/.exec(html)?.[1];
 const events = (l) => fs.readdirSync(l.audit).filter((f) => f.endsWith(".jsonl")).flatMap((f) =>
   fs.readFileSync(path.join(l.audit, f), "utf8").trim().split("\n").filter(Boolean).map((x) => JSON.parse(x)));
-const text = (o) => JSON.stringify({ profile: "custom", audit: { dir: "X", failClosed: false }, shell: { enabled: false }, ...o });
 
 test("http: editor needs the operator session; every save needs the operator key again, from the same origin", async (t) => {
   const l = layout();

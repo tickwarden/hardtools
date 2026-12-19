@@ -23,5 +23,6 @@ Also **written by an AI model (Claude, Anthropic)**, in a chat session on 2026-1
 AI-assisted (an agent session on 2026-12-19, at the request of the repository owner). Branch `feat/chatgpt-connector`; commit messages state the AI involvement.
 
 - **Removed:** unused function `adoptLatestSession`, unused export `assertHtmlUrl`, unused variables, parameters and imports (confirmed with `tsc --noUnusedLocals --noUnusedParameters`). No behaviour change; the test suite passes.
+- **Scan fixes:** dead code hidden behind `void x;` (unreachable lines in `local-cli.ts`, unused `fs`/`origin`/`dc` in `search.ts`, `oauth.ts`, `settings.ts`), an always-true filter in `index.ts`, an always-empty `why` variable in `operator-tool.ts`, unused test helpers, and Claude-only wording in user-facing messages.
 - **Added:** ChatGPT connector OAuth callbacks (`https://chatgpt.com/connector_platform_oauth_redirect` and `https://chatgpt.com/connector/oauth/{callback_id}`) in `src/oauth.ts`, with a test for accepted and rejected look-alike URIs. The connection instructions now mention ChatGPT as well as Claude.
 - **Not verified:** a live ChatGPT connection (developer mode, real OpenAI callback) has not been tested. It has **not had an independent human security review**.

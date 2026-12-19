@@ -8,7 +8,7 @@ import { isDeniedRead, matchesAny, globToRegExp } from "./guard.js";
 const { policy, q } = workerData as { policy: any; q: any };
 const SKIP_DIRS = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", ".gradle", ".idea", ".mypy_cache", ".pytest_cache"]);
 
-let flags = q.caseSensitive ? "" : "i";
+const flags = q.caseSensitive ? "" : "i";
 let rx: RegExp;
 try { rx = new RegExp(q.fixed ? q.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : q.pattern, flags); }
 catch (e) { parentPort!.postMessage({ type: "error", message: `invalid regex: ${(e as Error).message}` }); process.exit(0); }

@@ -402,7 +402,7 @@ export class OAuth {
     });
     if (!dc || typeof dc.device_code !== "string" || typeof dc.user_code !== "string") {
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "device_code" });
-      return this.infoPage(res, 502, "GitHub'dan giriş kodu alınamadı. Birkaç saniye sonra Claude'dan tekrar dene.", null);
+      return this.infoPage(res, 502, "GitHub'dan giriş kodu alınamadı. Birkaç saniye sonra Claude'dan veya ChatGPT'den tekrar dene.", null);
     }
     const ticket = crypto.randomBytes(18).toString("base64url");
     const p: GhPending = {
@@ -428,7 +428,7 @@ export class OAuth {
     if (req.method !== "GET") return this.infoPage(res, 405, "Yalnız GET.", null);
     const ticket = new URL(req.url ?? "/", origin).searchParams.get("t") ?? "";
     const p = this.ghPending.get(ticket);
-    if (!p) return this.infoPage(res, 410, "Giriş oturumu bulunamadı (sunucu yeniden başlamış olabilir). Claude'dan bağlantıyı yeniden başlat.", null);
+    if (!p) return this.infoPage(res, 410, "Giriş oturumu bulunamadı (sunucu yeniden başlamış olabilir). Claude'dan veya ChatGPT'den bağlantıyı yeniden başlat.", null);
     if (p.exp < this.now()) { this.ghPending.delete(ticket); this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "expired" }); return this.infoPage(res, 410, "GitHub kodu süresi doldu. Bağlantıyı yeniden başlat.", null); }
     if (Date.now() < p.nextPoll) return this.waitPage(res, 200, ticket, p, "GitHub onayı bekleniyor…");
     p.nextPoll = Date.now() + p.intervalS * 1000;
@@ -492,7 +492,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
 <h2 class="flush-top">GitHub hesabın yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub girişi çalışmadığında da bu yol açıktır.</p>
 <p class="row"><a class="btn" href="/local?next=${encodeURIComponent(p.returnTo ?? "/")}">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki kişisel bağlantı adresini (<code>/lc/…</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki kişisel bağlantı adresini (<code>/lc/…</code>) Claude'a veya ChatGPT'ye ekle.</p>
 </div>
 <meta http-equiv="refresh" content="5;url=${esc(next)}">`;
     return this.html(resOut, code, body, {});
@@ -520,7 +520,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     if (req.method !== "GET") return this.infoPage(res, 405, "Yalnız GET.", null);
     const q = Object.fromEntries(new URL(req.url ?? "/", origin).searchParams);
     const state = this.verify(q.state, "idp");
-    if (!state) return this.infoPage(res, 400, "Giriş isteği geçersiz veya süresi dolmuş. Claude'dan bağlantıyı yeniden başlat.", null);
+    if (!state) return this.infoPage(res, 400, "Giriş isteği geçersiz veya süresi dolmuş. Claude'dan veya ChatGPT'den bağlantıyı yeniden başlat.", null);
     if (typeof q.error === "string") { this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: q.error.slice(0, 40) }); return this.infoPage(res, 400, "GitHub girişi reddedildi.", null); }
     if (typeof q.code !== "string" || !q.code) return this.infoPage(res, 400, "GitHub yetkilendirme kodu gelmedi.", null);
 
@@ -681,7 +681,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
         msg = "Erişim anahtarı yanlış."; cls = "e";
         this.o.audit?.({ ev: "oauth_device_approve", ok: false });
       } else {
-        const [dc, d] = entry;
+        const d = entry[1];
         if (d.approved) { msg = "Bu kod zaten onaylandı."; cls = "e"; }
         else {
           d.approved = true; d.grant = crypto.randomBytes(12).toString("base64url");
@@ -689,7 +689,6 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
           this.o.audit?.({ ev: "oauth_device_approve", ok: true, code: code.slice(0, 9) });
           msg = `Onaylandı. İstemci birkaç saniye içinde bağlanacak (${d.cid.slice(0, 30)}). Bu sekmeyi kapatabilirsin.`;
           cls = "ok";
-          void dc;
         }
       }
     }
@@ -706,7 +705,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
 <h2 class="flush-top">GitHub hesabın yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub girişi çalışmadığında da bu yol açıktır.</p>
 <p class="row"><a class="btn" href="/local">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki kişisel bağlantı adresini (<code>/lc/…</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki kişisel bağlantı adresini (<code>/lc/…</code>) Claude'a veya ChatGPT'ye ekle.</p>
 </div>`;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "referrer-policy": "same-origin", "content-security-policy": PAGE_CSP });
     res.end(uiPage({ title: "hardtools · cihaz onayı", subtitle: "OAuth device", referrer: "same-origin", body }));

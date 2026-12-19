@@ -50,7 +50,7 @@ async function main() {
   if (process.argv.includes("--local-user")) {
     const i = process.argv.indexOf("--local-user");
     const stateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path.join(policy.audit.dir, "state") : undefined);
-    process.exit(await localUserCli(process.argv.slice(i + 1).filter(a => !["--password-stdin"].includes(a) || true), { stateDir }));
+    process.exit(await localUserCli(process.argv.slice(i + 1), { stateDir }));
   }
   if (httpMode) {
     if (!envFlag("HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS")) {

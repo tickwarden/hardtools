@@ -16,7 +16,7 @@ const KEY = "k".repeat(4) + "0123456789abcdef0123456789abcdef";
 
 const tmp = (p) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
 
-function request(port, { method = "GET", signal, target, headers = {}, body = null } = {}) {
+function request(port, { method = "GET", target, headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port, path: target, method, headers }, (res) => {
       let data = ""; res.on("data", (c) => { data += c; }); res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: data }));

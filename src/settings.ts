@@ -896,7 +896,6 @@ ${noticeHtml}${toolHtml}${revealHtml}
 <form method="post" action="/operator/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">yönetici çıkışı</button></p></form>
 <p class="muted"><a href="/">panel</a> · <a href="/local">yerel hesap</a> · <a href="/workspaces">çalışma alanları</a>${this.o.policy ? ` · <a href="/operator/policy">politika</a>` : ""}</p>`;
     this.html(res, 200, uiPage({ title: "Yönetici paneli", subtitle: "operator", body, wide: true }));
-    void origin;
   }
 
   /**
@@ -1240,7 +1239,7 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın 
 
 <div class="card">
 <h2 class="flush-top">Çıkış</h2>
-<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> (ChatGPT'de de bağlayıcıyı listeden kaldır) ile listeden sil.</p>
+<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> ile, ChatGPT'de ise bağlayıcıyı listeden kaldırarak sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>Çıkış yap ve bağlantıyı kes</button>
 </form>
