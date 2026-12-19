@@ -28265,7 +28265,7 @@ var SettingsUI = class _SettingsUI {
     const origin = this.origin(req);
     this.refreshSession(req, res, origin);
     if (pathname === "/settings") return this.index(req, res, origin), true;
-    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
+    if (pathname === "/settings/login") return await this.startLogin(res), true;
     if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
     if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
     if (pathname === "/settings/save") return await this.save(req, res, origin), true;
@@ -28293,7 +28293,7 @@ var SettingsUI = class _SettingsUI {
     const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
     if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
     const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
+    if (revealMatch) return this.operatorRevealLinkPage(res, revealMatch[1]), true;
     return false;
   }
   /**
@@ -28694,7 +28694,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
       audit: (ev) => this.o.audit?.(ev)
     };
   }
-  opDisabledPage(req, res) {
+  opDisabledPage(res) {
     const body = `${heading("Y\xF6netici paneli kapal\u0131", "Davet kodu ve hesap i\u015Flemleri i\xE7in bir y\xF6netici anahtar\u0131 tan\u0131mla.")}
 <div class="card">
 <p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter). Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
@@ -28710,7 +28710,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body }));
   }
   operatorPage(req, res, notice = "", kind = "ok") {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const origin = this.origin(req);
     const authed = this.opAuthed(req);
     if (authed) this.refreshOpCookie(req, res, origin);
@@ -28806,7 +28806,7 @@ ${noticeHtml}${toolHtml}${revealHtml}
    * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
    */
   async operatorLoginLinkPage(req, res, origin, id) {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const exp = this.opLoginLinks.get(id);
     const valid = typeof exp === "number" && exp > Date.now();
     const notice = (msg, kind = "ok") => {
@@ -28846,7 +28846,7 @@ ${valid ? `<div class="card">
     res.end();
   }
   /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
-  operatorRevealLinkPage(req, res, id) {
+  operatorRevealLinkPage(res, id) {
     const now = Date.now();
     for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
     const r = this.opRevealLinks.get(id);
@@ -29075,7 +29075,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
       const enabled = !s.disabledTools.includes(name);
       return `<label class="chip"><input type="checkbox" name="tool" value="${esc2(name)}"${enabled ? " checked" : ""}> <code>${esc2(name)}</code></label>`;
     }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
+    const cmdRows = s.allowedCommands.map((c) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
     const urlRows = s.allowedUrls.map((u) => `<li><code>${esc2(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc2(u)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
     const body = `${heading("Ayarlar", `Kullan\u0131c\u0131: ${user}`)}
 <p class="muted"><a href="/">panel</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a></p>
@@ -29223,7 +29223,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
   ghApi() {
     return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, "");
   }
-  async startLogin(req, res, origin) {
+  async startLogin(res) {
     const gh = this.o.github;
     if (!gh?.clientId) return this.loginPage(res, "GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F.");
     const dc = await this.ghJson(`${this.gh()}/login/device/code`, {
@@ -31465,7 +31465,7 @@ var UserInputs = class {
   }
   // ---- browser UI -------------------------------------------------------------------
   /** Serve /ui/input/<id>. Returns false when the path is not ours. */
-  handle(req, res, path25, origin) {
+  handle(req, res, path25) {
     const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path25);
     if (!m) return false;
     const id = m[1];
@@ -33041,7 +33041,7 @@ async function main() {
   const memoryDir = stateDir ? path24.join(stateDir, "memory") : void 0;
   const persistKey = stateDir ? path24.join(stateDir, "persist.key") : void 0;
   const persistFile = (name) => stateDir ? new StateFile(path24.join(stateDir, name), persistKey) : void 0;
-  const undoState = persistFile("undo.enc"), schedState = persistFile("schedule.enc");
+  const undoState = persistFile("undo.enc");
   let github;
   if (ghId) {
     if (!ghLogins.length && !ghEmails.length && !ghAllowAny) {
@@ -33167,22 +33167,6 @@ async function main() {
     walk(dir, 0);
     return n;
   };
-  const adoptLatestSession = (owner, accountDir) => {
-    const marker = path24.join(accountDir, ".ht-adopted");
-    if (fs22.existsSync(marker) || countFiles(accountDir) > 0) return void 0;
-    const mine = [...sessMap.entries()].filter(([, r]) => r.owner === owner && r.dir !== accountDir && fs22.existsSync(r.dir)).sort((a, b) => b[1].last - a[1].last);
-    for (const [, rec] of mine) {
-      if (countFiles(rec.dir) === 0) continue;
-      const r = adoptInto(rec.dir, accountDir);
-      try {
-        fs22.writeFileSync(marker, JSON.stringify({ from: rec.dir, at: Date.now(), moved: r.moved }), { mode: 384 });
-      } catch {
-      }
-      audit.write({ ev: "workspace_adopt", owner, from: rec.dir, to: accountDir, moved: r.moved, skipped: r.skipped });
-      return rec.dir;
-    }
-    return void 0;
-  };
   const adopted = /* @__PURE__ */ new Set();
   const seedFromUser = (owner, dir) => {
     try {
@@ -33227,7 +33211,6 @@ async function main() {
     grants.set(key, g);
     return g;
   };
-  const workspace = createWorkspace(inputStore, { inputs: sharedInputs, shares: sharedShares, vars: sharedVars, undo: sharedUndo });
   const srv = http3.createServer(async (req, res) => {
     const send = (code, msg, headers = {}) => {
       res.writeHead(code, { "content-type": "application/json", ...headers });
@@ -33253,7 +33236,7 @@ async function main() {
       if (path25 === "/" || path25 === "/local" || path25.startsWith("/local/") || path25 === "/settings" || path25.startsWith("/settings/") || path25 === "/workspaces" || path25 === "/operator" || path25.startsWith("/operator/")) {
         if (await settingsUI.handle(req, res, path25)) return;
       }
-      if (sharedInputs.handle(req, res, path25, oauth.origin(req))) return;
+      if (sharedInputs.handle(req, res, path25)) return;
       const sameOrigin = req.headers.origin === oauth.origin(req);
       const tokenProtected = path25.startsWith("/settings/");
       const tunnelOrigin = Boolean(process.env.PUBLIC_BASE_URL) && req.headers.origin === `https://localhost:${port}`;

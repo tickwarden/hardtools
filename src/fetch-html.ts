@@ -18,7 +18,6 @@
 //     kurallarıyla getirip <style> içine gömer (çevrimdışı önizleme için) · `strip` CSS'i atar.
 //  6) Boyut: `max_chars` (varsayılan 60k, üst sınır 400k) + `start_index` ile sayfalama;
 //     kesme her zaman açıkça bildirilir.
-import { PolicyError } from "./guard.js";
 import type { Policy } from "./config.js";
 import { fetchBytes, fetchDocument, injectionWarnings } from "./net.js";
 
@@ -181,9 +180,4 @@ export async function htFetchHtml(policy: Policy, a: FetchHtmlArgs): Promise<str
     safeBody,
     `</untrusted_html>${more}`,
   ].join("\n");
-}
-
-/** Testlerin/çağıranların tek yerden doğrulaması için: yalnızca HTML kabul edilir. */
-export function assertHtmlUrl(u: string): void {
-  try { new URL(u); } catch { throw new PolicyError("bad_url", "invalid URL"); }
 }

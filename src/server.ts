@@ -20,7 +20,7 @@ import { htTransferFile, transferSources } from "./transfer.js";
 import { UserInputs } from "./user-input.js";
 import { Variables } from "./variables.js";
 import { VERSION } from "./version.js";
-import { htUndo, touchedPaths, UndoJournal } from "./undo.js";
+import { htUndo, UndoJournal } from "./undo.js";
 import { htSchedule, Scheduler } from "./schedule.js";
 import { AccountMemory, htMemory } from "./memory.js";
 import { StateFile } from "./persist.js";

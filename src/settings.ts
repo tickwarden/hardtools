@@ -355,7 +355,7 @@ export class SettingsUI {
     const origin = this.origin(req);
     this.refreshSession(req, res, origin);
     if (pathname === "/settings") return this.index(req, res, origin), true;
-    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
+    if (pathname === "/settings/login") return await this.startLogin(res), true;
     if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
     if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
     if (pathname === "/settings/save") return await this.save(req, res, origin), true;
@@ -383,7 +383,7 @@ export class SettingsUI {
     const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
     if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
     const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
+    if (revealMatch) return this.operatorRevealLinkPage(res, revealMatch[1]), true;
     return false;
   }
 
@@ -784,7 +784,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
     };
   }
 
-  private opDisabledPage(req: http.IncomingMessage, res: http.ServerResponse) {
+  private opDisabledPage(res: http.ServerResponse) {
     const body = `${heading("Yönetici paneli kapalı", "Davet kodu ve hesap işlemleri için bir yönetici anahtarı tanımla.")}
 <div class="card">
 <p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tanımlı değil (en az 16 karakter). Yalnızca tarayıcın varsa:</p>
@@ -801,7 +801,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
   }
 
   private operatorPage(req: http.IncomingMessage, res: http.ServerResponse, notice = "", kind: "ok" | "err" = "ok") {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const origin = this.origin(req);
     const authed = this.opAuthed(req);
     if (authed) this.refreshOpCookie(req, res, origin);
@@ -904,7 +904,7 @@ ${noticeHtml}${toolHtml}${revealHtml}
    * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
    */
   private async operatorLoginLinkPage(req: http.IncomingMessage, res: http.ServerResponse, origin: string, id: string) {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const exp = this.opLoginLinks.get(id);
     const valid = typeof exp === "number" && exp > Date.now();
     const notice = (msg: string, kind: "ok" | "err" = "ok") => {
@@ -945,7 +945,7 @@ ${valid ? `<div class="card">
   }
 
   /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
-  private operatorRevealLinkPage(req: http.IncomingMessage, res: http.ServerResponse, id: string) {
+  private operatorRevealLinkPage(res: http.ServerResponse, id: string) {
     const now = Date.now();
     for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
     const r = this.opRevealLinks.get(id);
@@ -1180,7 +1180,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
       const enabled = !s.disabledTools.includes(name);
       return `<label class="chip"><input type="checkbox" name="tool" value="${esc(name)}"${enabled ? " checked" : ""}> <code>${esc(name)}</code></label>`;
     }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
+    const cmdRows = s.allowedCommands.map((c) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
     const urlRows = s.allowedUrls.map(u => `<li><code>${esc(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc(u)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
 
     const body = `${heading("Ayarlar", `Kullanıcı: ${user}`)}
@@ -1328,7 +1328,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
   private gh() { return (this.o.github?.webBase ?? "https://github.com").replace(/\/+$/, ""); }
   private ghApi() { return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, ""); }
 
-  private async startLogin(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
+  private async startLogin(res: http.ServerResponse) {
     const gh = this.o.github;
     if (!gh?.clientId) return this.loginPage(res, "GitHub girişi yapılandırılmamış.");
     const dc = await this.ghJson(`${this.gh()}/login/device/code`, {
