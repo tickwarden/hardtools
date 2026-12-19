@@ -116,8 +116,9 @@ for i in 1 2 3 4 5; do
 done
 if [ "$CODE" = "200" ]; then TUNNEL="OK"; else TUNNEL="SORUN (HTTP $CODE): Bağlantı Noktaları sekmesinde 8787'yi elle Public yap"; fi
 
-# 7) Claude'u kendi tarayıcında aç
+# 7) Claude'u ve ChatGPT'yi kendi tarayıcında aç
 [ -n "${BROWSER:-}" ] && "$BROWSER" "https://claude.ai" >/dev/null 2>&1 &
+[ -n "${BROWSER:-}" ] && "$BROWSER" "https://chatgpt.com" >/dev/null 2>&1 &
 
 CLEAR_ON_EXIT=1
 clear

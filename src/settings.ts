@@ -603,7 +603,7 @@ ${mine ? `<div class="card">
     }
     const rows = ws.list(user);
     const kb = (n: number) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
-    const body = `${heading("Çalışma alanları", "Bu hesaba bağlı tüm Claude sohbetleri aynı çalışma alanını görür (hesabında tek kök). Aşağıdaki eski dizinler önceki sürümlerden kalan işlerdir: Devral, seçilen dizinin dosyalarını hesap köküne taşır; var olanın üzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri dönüşüm kutusu taşınmaz.")}
+    const body = `${heading("Çalışma alanları", "Bu hesaba bağlı tüm Claude ve ChatGPT sohbetleri aynı çalışma alanını görür (hesabında tek kök). Aşağıdaki eski dizinler önceki sürümlerden kalan işlerdir: Devral, seçilen dizinin dosyalarını hesap köküne taşır; var olanın üzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri dönüşüm kutusu taşınmaz.")}
 ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}</p>` : ""}
 <div class="card"><div class="tablewrap"><table>
 <thead><tr><th>Dizin</th><th>Tür</th><th>Dosya</th><th>Boyut</th><th>Son kullanım</th><th></th></tr></thead>

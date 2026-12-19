@@ -205,7 +205,7 @@ async function main() {
   // değişir; kökü ona bağlamak, her restart/yeni sohbette çalışma alanını "sıfırlanmış" gösteriyordu
   // (dosyalar diskte kalıyor ama sohbet yeni boş bir u-<hash> dizinine düşüyordu).
   // Katı izolasyon isteyen kurulumlar HARDTOOLS_PER_SESSION_WORKSPACE=1 ile açıkça seçer.
-  // 1.5.37: VARSAYILAN = hesap kökü ortak. Bir hesabın tüm Claude sohbetleri aynı dosyaları görür
+  // 1.5.37: VARSAYILAN = hesap kökü ortak. Bir hesabın tüm Claude ve ChatGPT sohbetleri aynı dosyaları görür
   // ("her yeni sohbet boş geldi" şikâyeti); hesaplar birbirinden tamamen ayrı kalır (a-<kullanıcı>).
   // Katı sohbet izolasyonu isteyen kurulumlar HARDTOOLS_PER_SESSION_WORKSPACE=1 ile açıkça seçer.
   const perSession = (process.env.HARDTOOLS_PER_SESSION_WORKSPACE ?? "0").trim() === "1";
@@ -594,7 +594,7 @@ ${path !== "/connect" ? `<p class="muted"><a href="${origin}/connect">bağlanma 
     } else stalls = 0;
   }, 5000).unref();
 
-  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (put a TLS-terminating reverse proxy/tunnel in front for Claude web; OAuth enabled for the claude.ai connector dialog)`));
+  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (put a TLS-terminating reverse proxy/tunnel in front for Claude or ChatGPT; OAuth enabled for the claude.ai and ChatGPT connector dialogs)`));
 }
 
 main().catch((e) => { console.error("[hardtools] fatal:", (e as Error).message); process.exit(1); });

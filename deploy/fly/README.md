@@ -90,9 +90,10 @@ bash deploy/fly/deploy.sh --app hardtools-mcp
 - GitHub tanımlı değilken `/authorize` eski token formunu gösterir; `HARDTOOLS_HTTP_TOKEN` yalnızca **yedek** yoldur (Claude Code/Desktop başlığı, betikler).
 - Güvenlik: `/oauth/github/poll` bileti 18 baytlık rastgele, imzalı state'e bağlı, tek kullanımlık ve GitHub'ın verdiği ömürle sınırlı (en fazla 15 dk). İzin listesinde olmayan hesap kod almaz; GitHub reddi/yeniden kullanım 403/410 ile kapanır, yönlendirme yapılmaz.
 
-## 5. Claude'a bağla
+## 5. Claude'a veya ChatGPT'ye bağla
 
 - **claude.ai (web):** Ayarlar → **Bağdaştırıcılar → Özel bağdaştırıcı ekle** → ad `hardtools`, URL `https://mcp.ornek.dev/mcp` → devam → onay ekranında **GitHub ile giriş yap** (izin listesindeki hesap) → izin ver. OAuth keşfi (`/.well-known/oauth-authorization-server`, `/register`, PKCE S256) sunucuda hazır; istemci alanlarını boş bırak.
+- **ChatGPT:** Geliştirici modu açıkken Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle → aynı URL, OAuth alanları boş. Giriş ve onay adımı claude.ai ile aynıdır.
 - **Claude Code / Desktop (token başlığı):**
 
 ```bash

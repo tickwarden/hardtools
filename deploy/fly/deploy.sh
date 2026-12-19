@@ -104,7 +104,7 @@ echo "== doğrulama"
 echo -n "fly.dev sağlık: "; curl -fsS "https://$APP.fly.dev/healthz" || echo "(ilk açılışta 20 sn sürebilir)"
 echo
 [ -n "$DOMAIN" ] && { echo -n "$DOMAIN sağlık: "; curl -fsS "https://$DOMAIN/healthz" || echo "(sertifika/DNS beklemede olabilir)"; echo; }
-echo "Claude bağdaştırıcısı için adres: https://${DOMAIN:-$APP.fly.dev}/mcp"
+echo "Claude veya ChatGPT bağdaştırıcısı için adres: https://${DOMAIN:-$APP.fly.dev}/mcp"
 if [ -n "${HARDTOOLS_OAUTH_GITHUB_CLIENT_ID:-}" ]; then
   echo "Giriş akışını dene: https://${DOMAIN:-$APP.fly.dev}/authorize (GitHub'a yönlenmeli)"
 fi
