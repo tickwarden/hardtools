@@ -50,7 +50,7 @@ async function main() {
   if (process.argv.includes("--local-user")) {
     const i = process.argv.indexOf("--local-user");
     const stateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path.join(policy.audit.dir, "state") : undefined);
-    process.exit(await localUserCli(process.argv.slice(i + 1).filter(a => !["--password-stdin"].includes(a) || true), { stateDir }));
+    process.exit(await localUserCli(process.argv.slice(i + 1), { stateDir }));
   }
   if (httpMode) {
     if (!envFlag("HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS")) {
@@ -139,7 +139,7 @@ async function main() {
   // Yeniden başlatmada kaybolmaması gereken oturum durumu (şifreli dosyalar).
   const persistKey = stateDir ? path.join(stateDir, "persist.key") : undefined;
   const persistFile = (name: string) => stateDir ? new StateFile(path.join(stateDir, name), persistKey) : undefined;
-  const undoState = persistFile("undo.enc"), schedState = persistFile("schedule.enc");
+  const undoState = persistFile("undo.enc");
   let github: GithubIdp | undefined;
   if (ghId) {
     if (!ghLogins.length && !ghEmails.length && !ghAllowAny) {
@@ -276,33 +276,8 @@ async function main() {
     return n;
   };
 
-  /**
-   * Eski sürümlerde her sohbet ayrı bir u-<hash> kökü alıyordu; yeniden bağlanınca sohbet yeni boş
-   * köke düşüp "her şey sıfırlandı" gibi görünüyordu. Hesap kökü boşsa, o hesabın en son kullandığı
-   * dolu oturum kökü buraya taşınır (üzerine yazmadan) ve bir kez çalışır.
-   */
-  const adoptLatestSession = (owner: string, accountDir: string): string | undefined => {
-    const marker = path.join(accountDir, ".ht-adopted");
-    if (fs.existsSync(marker) || countFiles(accountDir) > 0) return undefined;
-    const mine = [...sessMap.entries()]
-      .filter(([, r]) => r.owner === owner && r.dir !== accountDir && fs.existsSync(r.dir))
-      .sort((a, b) => b[1].last - a[1].last);
-    for (const [, rec] of mine) {
-      if (countFiles(rec.dir) === 0) continue;
-      const r = adoptInto(rec.dir, accountDir);
-      try { fs.writeFileSync(marker, JSON.stringify({ from: rec.dir, at: Date.now(), moved: r.moved }), { mode: 0o600 }); } catch { /* işaret zorunlu değil */ }
-      audit.write({ ev: "workspace_adopt", owner, from: rec.dir, to: accountDir, moved: r.moved, skipped: r.skipped });
-      return rec.dir;
-    }
-    return undefined;
-  };
-
   const adopted = new Set<string>();
 
-  /**
-   * Kullanıcı kökü boşsa, aynı kullanıcıya ait eski kökleri (grant bazlı a-*, sohbet u-*) sırayla
-   * devralır. Yalnızca sahibi bu kullanıcı olan dizinler adaydır; başka hesabın verisi taşınmaz.
-   */
   /**
    * Yeni sohbet kökünü, aynı kullanıcının hesap kökünün kopyasıyla başlatır. Kopyadır: sohbet
    * yazdıkları hesap köküne geri akmaz, başka sohbet de bu dosyaları sonradan görmez. Amaç,
@@ -352,7 +327,6 @@ async function main() {
     grants.set(key, g);
     return g;
   };
-  const workspace = createWorkspace(inputStore, { inputs: sharedInputs, shares: sharedShares, vars: sharedVars, undo: sharedUndo }); // ortak form/paylaşım kayıtları
   const srv = http.createServer(async (req, res) => {
     const send = (code: number, msg: string, headers: Record<string, string> = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify({ error: msg })); };
     try {
@@ -382,7 +356,7 @@ async function main() {
           path === "/operator" || path.startsWith("/operator/")) {
         if (await settingsUI.handle(req, res, path)) return;
       }
-      if (sharedInputs.handle(req, res, path, oauth.origin(req))) return;
+      if (sharedInputs.handle(req, res, path)) return;
       // Machine-to-machine endpoint: tarayıcı origin'leri reddedilir. Tarayıcıdan gelen kendi form
       // gönderimleri (izin formu) yalnızca aynı origin ise kabul edilir.
       // /settings/* imzalı çerezle korunur; tarayıcı origin'i (null, webview, farklı
@@ -596,7 +570,7 @@ async function main() {
       css: "textarea{height:3.4rem;font:13px ui-monospace,monospace}code{word-break:break-all}li{margin:.4rem 0}",
       actions: `<a class="btn ghost" href="${origin}/settings">Ayarlar</a>`,
       body: `<h1>hardtools MCP</h1>
-<p>Claude → <strong>Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. Aşağıdaki adresi yapıştır ve <strong>Ekle</strong>'ye bas.</p>
+<p>Claude → <strong>Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. ChatGPT → <strong>Geliştirici modu açıkken Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. Aşağıdaki adresi yapıştır ve <strong>Ekle</strong>'ye bas.</p>
 <div class="card"><textarea readonly onclick="this.select()">${esc(base)}</textarea></div>
 <ol><li>Ad: <code>hardtools</code></li><li>Uzak MCP sunucu adresi: <code>${esc(base)}</code></li>${others ? `<li>Anahtar gerekmez; bu adres yalnızca sınırlı araçları açar. Tam yetki için <code>/c/&lt;anahtar&gt;</code> adresini kullan.</li>` : `<li>Bu adres anahtarın kendisidir: paylaşma.</li>`}</ol>
 <p class="muted">Bağlandıktan sonra araçlar sohbette görünür. Sunucu düşerse <code>/healthz</code> izleyicisi ve konteyner gözcüsü yeniden başlatır.</p>

@@ -40,8 +40,6 @@ async function rpc(port, target, payload, sid) {
       authorization: `Bearer ${TOKEN}`, ...(sid ? { "mcp-session-id": sid } : {}) } });
   return { ...res, json: parse(res) };
 }
-const init = (port, target) => rpc(port, target, { jsonrpc: "2.0", id: 1, method: "initialize",
-  params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
 const listTools = async (port, target) => (await rpc(port, target, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })).json.result?.tools ?? [];
 /** ht_operator çağrısı; metin sonucunu döner. */
 async function op(port, target, args, sid) {

@@ -1,5 +1,4 @@
 // AI-generated (Claude, Anthropic), 2026-11-12. Requires human security review before production use.
-import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import type { Policy } from "./config.js";
@@ -43,4 +42,3 @@ export async function htSearch(policy: Policy, a: SearchArgs): Promise<string> {
   const rel = path.relative(r.root, r.abs) || ".";
   return `SEARCH ${JSON.stringify(a.pattern)} in ${rel} | ${matches.length} match(es) | files scanned=${meta.scanned} skipped=${meta.skipped}${meta.truncated ? " | RESULT LIMIT REACHED" : ""}${timedOut ? ` | TIME BUDGET (${policy.search.timeBudgetMs} ms) EXCEEDED — results are partial (pattern may be too expensive)` : ""}\n${lines.join("\n")}`;
 }
-void fs;

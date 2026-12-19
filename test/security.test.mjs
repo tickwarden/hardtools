@@ -181,7 +181,7 @@ test("config: a policy file inside the workspace is NEVER picked up", () => {
 
 /* =============================== shell ================================== */
 test("shell: shell syntax and out-of-root paths are denied", async () => {
-  const { root, policy } = mk("strict");
+  const { policy } = mk("strict");
   await denied(() => htShell(policy, { argv: ["ls", "/etc"] }), "arg_path_outside_roots");
   await denied(() => htShell(policy, { argv: ["ls", "../.."] }), "arg_path_outside_roots");
   await denied(() => htShell(policy, { argv: ["ls", "--color=/etc"] }), "arg_path_outside_roots");
@@ -190,7 +190,7 @@ test("shell: shell syntax and out-of-root paths are denied", async () => {
   await denied(() => htShell(policy, { argv: ["/bin/ls"] }), "path_executable");
   await denied(() => htShell(policy, { argv: ["ls"], cwd: "/etc" }), "outside_roots");
   const ok = await htShell(policy, { argv: ["ls"] });
-  assert.match(ok, /exit_code=0/); void root;
+  assert.match(ok, /exit_code=0/);
 });
 
 test("shell: git status works in strict", { skip: !hasGit }, async () => {

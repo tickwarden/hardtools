@@ -7347,12 +7347,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs23, exportName) {
+    function addFormats(ajv, list, fs22, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs23[f]);
+        ajv.addFormat(f, fs22[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12796,7 +12796,7 @@ function equalSecret(candidate, expected) {
 
 // src/index.ts
 import crypto18 from "node:crypto";
-import fs22 from "node:fs";
+import fs21 from "node:fs";
 import path24 from "node:path";
 import { basename as pathBase, dirname as pathDir } from "node:path";
 import http3 from "node:http";
@@ -16790,7 +16790,7 @@ function lintPolicy(p) {
   const add = (cond, id, level, message) => {
     if (cond) out.push({ id, level, message });
   };
-  const sh = p.shell, fs23 = p.fs, net3 = p.net;
+  const sh = p.shell, fs22 = p.fs, net3 = p.net;
   add(
     net3.enabled && net3.allowDomains.length === 0 && !net3.requireAllowDomains,
     "net-open-egress",
@@ -16821,22 +16821,22 @@ function lintPolicy(p) {
   add(sh.enabled && sh.allowRelativeExecutables, "shell-relative-exec", "warn", "shell.allowRelativeExecutables a\xE7\u0131k: \xE7al\u0131\u015Fma alan\u0131ndaki ikililer \xE7al\u0131\u015Ft\u0131r\u0131labilir.");
   add(sh.enabled && !sh.sanitizePath, "shell-path", "info", "shell.sanitizePath kapal\u0131: PATH oldu\u011Fu gibi kullan\u0131l\u0131r.");
   add(sh.maxTimeoutMs > 6e5, "shell-long-timeout", "info", "shell.maxTimeoutMs 10 dakikadan uzun.");
-  add(fs23.secretScan === "off", "fs-secret-scan-off", "warn", "fs.secretScan kapal\u0131: gizli anahtarlar dosyalara yaz\u0131l\u0131rken taranmaz.");
-  add(fs23.secretScan === "warn", "fs-secret-scan-warn", "info", "fs.secretScan yaln\u0131zca uyar\u0131yor, engellemiyor.");
-  add(fs23.denyRead.length === 0, "fs-deny-read-empty", "warn", "fs.denyRead bo\u015F: .env, anahtar ve kimlik bilgisi dosyalar\u0131 okunabilir.");
+  add(fs22.secretScan === "off", "fs-secret-scan-off", "warn", "fs.secretScan kapal\u0131: gizli anahtarlar dosyalara yaz\u0131l\u0131rken taranmaz.");
+  add(fs22.secretScan === "warn", "fs-secret-scan-warn", "info", "fs.secretScan yaln\u0131zca uyar\u0131yor, engellemiyor.");
+  add(fs22.denyRead.length === 0, "fs-deny-read-empty", "warn", "fs.denyRead bo\u015F: .env, anahtar ve kimlik bilgisi dosyalar\u0131 okunabilir.");
   add(
-    fs23.writeEnabled && !fs23.denyWrite.some((g) => g === ".git" || g.startsWith(".git/")),
+    fs22.writeEnabled && !fs22.denyWrite.some((g) => g === ".git" || g.startsWith(".git/")),
     "fs-git-writable",
     "warn",
     ".git yazmaya kapal\u0131 de\u011Fil: git hook'lar\u0131 arac\u0131l\u0131\u011F\u0131yla kod \xE7al\u0131\u015Ft\u0131r\u0131labilir."
   );
   add(
-    fs23.writeEnabled && !fs23.denyWrite.some((g) => g.includes(".github/workflows")),
+    fs22.writeEnabled && !fs22.denyWrite.some((g) => g.includes(".github/workflows")),
     "fs-workflows-writable",
     "info",
     "CI i\u015F ak\u0131\u015Flar\u0131 (.github/workflows) yazmaya a\xE7\u0131k."
   );
-  add(fs23.writeEnabled && !fs23.requireHashForOverwrite, "fs-overwrite-unchecked", "info", "fs.requireHashForOverwrite kapal\u0131: \xFCzerine yazma if_hash istemez.");
+  add(fs22.writeEnabled && !fs22.requireHashForOverwrite, "fs-overwrite-unchecked", "info", "fs.requireHashForOverwrite kapal\u0131: \xFCzerine yazma if_hash istemez.");
   add(!p.audit.failClosed, "audit-fail-open", "info", "audit.failClosed kapal\u0131: g\xFCnl\xFCk yaz\u0131lamazsa i\u015Flem yine de s\xFCrer.");
   add(p.audit.maxSegmentBytes === 0, "audit-no-rotation", "info", "audit.maxSegmentBytes 0: g\xFCnl\xFCk hi\xE7 b\xF6l\xFCnmez, tek dosya b\xFCy\xFCr.");
   add(p.audit.keepSegments > 0, "audit-retention", "info", `audit.keepSegments=${p.audit.keepSegments}: daha eski g\xFCnl\xFCk segmentleri silinir.`);
@@ -18170,6 +18170,7 @@ var CLIENT_TTL_S = 7 * 24 * 60 * 60;
 var INVITE_TTL_S = 24 * 60 * 60;
 var SESSION_TTL_S = 10 * 60;
 var MAX_BODY = 16384;
+var CHATGPT_CALLBACK_ID = /^[A-Za-z0-9_-]{1,128}$/;
 function redirectAllowed(uri, extra) {
   if (extra.has(uri)) return true;
   let u;
@@ -18180,6 +18181,11 @@ function redirectAllowed(uri, extra) {
   }
   if (u.hash || u.username || u.password) return false;
   if (u.protocol === "https:" && (u.host === "claude.ai" || u.host === "claude.com") && u.pathname === "/api/mcp/auth_callback") return true;
+  if (u.protocol === "https:" && u.host === "chatgpt.com" && u.search === "") {
+    if (u.pathname === "/connector_platform_oauth_redirect") return true;
+    const m = /^\/connector\/oauth\/([^/]+)$/.exec(u.pathname);
+    if (m && CHATGPT_CALLBACK_ID.test(m[1])) return true;
+  }
   if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]")) return true;
   return false;
 }
@@ -18410,7 +18416,7 @@ var OAuth = class {
     const code = decodeURIComponent(path25.slice("/invite/".length));
     const sessionId = this.redeemInvite(code);
     if (!sessionId) {
-      this.page(res, 410, "Bu davet kullan\u0131lm\u0131\u015F veya s\xFCresi dolmu\u015F. Daveti az \xF6nce a\xE7t\u0131ysan ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019dan devam et. Aksi halde yay\u0131n sahibiyle ileti\u015Fime ge\xE7.", null);
+      this.page(res, 410, "Bu davet kullan\u0131lm\u0131\u015F veya s\xFCresi dolmu\u015F. Daveti az \xF6nce a\xE7t\u0131ysan ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019dan veya ChatGPT\u2019den devam et. Aksi halde yay\u0131n sahibiyle ileti\u015Fime ge\xE7.", null);
       return;
     }
     const cookieExp = new Date((this.now() + SESSION_TTL_S) * 1e3).toUTCString();
@@ -18424,8 +18430,8 @@ var OAuth = class {
     const ep = (origin + "/mcp").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
     res.end(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>hardtools \xB7 Davet kabul edildi</title>
 <style>body{font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;color:#15332c}input{width:100%;box-sizing:border-box;padding:.65rem;font:inherit}</style>
-<h1>Davet kabul edildi</h1><p>Ba\u015Fka dosya veya parola gerekmiyor. <strong>10 dakika i\xE7inde</strong> ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019u a\xE7. Bu daveti tekrar a\xE7ma.</p>
-<ol><li><strong>Settings \u2192 Connectors \u2192 Add custom connector</strong> yolunu a\xE7.</li><li>Ad: <b>hardtools</b>. A\u015Fa\u011F\u0131daki adresi URL alan\u0131na kopyala.</li><li>OAuth client ID ve secret bo\u015F kals\u0131n. Ba\u011Flant\u0131y\u0131 Claude\u2019dan tamamla.</li></ol>
+<h1>Davet kabul edildi</h1><p>Ba\u015Fka dosya veya parola gerekmiyor. <strong>10 dakika i\xE7inde</strong> ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019u veya ChatGPT\u2019yi a\xE7. Bu daveti tekrar a\xE7ma.</p>
+<ol><li><strong>Settings \u2192 Connectors \u2192 Add custom connector</strong> yolunu a\xE7.</li><li>Ad: <b>hardtools</b>. A\u015Fa\u011F\u0131daki adresi URL alan\u0131na kopyala.</li><li>OAuth client ID ve secret bo\u015F kals\u0131n. Ba\u011Flant\u0131y\u0131 Claude\u2019dan veya ChatGPT\u2019den tamamla.</li></ol>
 <label for="ep">MCP adresi</label><input id="ep" readonly value="${ep}"></html>`);
   }
   // ---- RFC 7591 dynamic client registration (stateless: client_id is a signed blob) ------
@@ -18437,7 +18443,7 @@ var OAuth = class {
     if (!Array.isArray(uris) || uris.length < 1 || uris.length > 10 || !uris.every((u) => typeof u === "string" && u.length < 512))
       return this.oerr(res, 400, "invalid_redirect_uri", "redirect_uris must be 1-10 URI strings");
     const bad = uris.find((u) => !redirectAllowed(u, this.extra));
-    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude callbacks and loopback addresses)");
+    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude and ChatGPT callbacks and loopback addresses)");
     const iat = this.now();
     const client_id = this.sign({ t: "c", ru: uris, exp: iat + CLIENT_TTL_S });
     const name = typeof p.client_name === "string" ? p.client_name.slice(0, 100) : void 0;
@@ -18532,7 +18538,7 @@ var OAuth = class {
     });
     if (!dc || typeof dc.device_code !== "string" || typeof dc.user_code !== "string") {
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "device_code" });
-      return this.infoPage(res, 502, "GitHub'dan giri\u015F kodu al\u0131namad\u0131. Birka\xE7 saniye sonra Claude'dan tekrar dene.", null);
+      return this.infoPage(res, 502, "GitHub'dan giri\u015F kodu al\u0131namad\u0131. Birka\xE7 saniye sonra Claude'dan veya ChatGPT'den tekrar dene.", null);
     }
     const ticket = crypto5.randomBytes(18).toString("base64url");
     const p = {
@@ -18559,7 +18565,7 @@ var OAuth = class {
     if (req.method !== "GET") return this.infoPage(res, 405, "Yaln\u0131z GET.", null);
     const ticket = new URL(req.url ?? "/", origin).searchParams.get("t") ?? "";
     const p = this.ghPending.get(ticket);
-    if (!p) return this.infoPage(res, 410, "Giri\u015F oturumu bulunamad\u0131 (sunucu yeniden ba\u015Flam\u0131\u015F olabilir). Claude'dan ba\u011Flant\u0131y\u0131 yeniden ba\u015Flat.", null);
+    if (!p) return this.infoPage(res, 410, "Giri\u015F oturumu bulunamad\u0131 (sunucu yeniden ba\u015Flam\u0131\u015F olabilir). Claude'dan veya ChatGPT'den ba\u011Flant\u0131y\u0131 yeniden ba\u015Flat.", null);
     if (p.exp < this.now()) {
       this.ghPending.delete(ticket);
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "expired" });
@@ -18622,7 +18628,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
 <h2 class="flush-top">GitHub hesab\u0131n yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub giri\u015Fi \xE7al\u0131\u015Fmad\u0131\u011F\u0131nda da bu yol a\xE7\u0131kt\u0131r.</p>
 <p class="row"><a class="btn" href="/local?next=${encodeURIComponent(p.returnTo ?? "/")}">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a veya ChatGPT'ye ekle.</p>
 </div>
 <meta http-equiv="refresh" content="5;url=${esc4(next)}">`;
     return this.html(resOut, code, body, {});
@@ -18648,7 +18654,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (req.method !== "GET") return this.infoPage(res, 405, "Yaln\u0131z GET.", null);
     const q = Object.fromEntries(new URL(req.url ?? "/", origin).searchParams);
     const state = this.verify(q.state, "idp");
-    if (!state) return this.infoPage(res, 400, "Giri\u015F iste\u011Fi ge\xE7ersiz veya s\xFCresi dolmu\u015F. Claude'dan ba\u011Flant\u0131y\u0131 yeniden ba\u015Flat.", null);
+    if (!state) return this.infoPage(res, 400, "Giri\u015F iste\u011Fi ge\xE7ersiz veya s\xFCresi dolmu\u015F. Claude'dan veya ChatGPT'den ba\u011Flant\u0131y\u0131 yeniden ba\u015Flat.", null);
     if (typeof q.error === "string") {
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: q.error.slice(0, 40) });
       return this.infoPage(res, 400, "GitHub giri\u015Fi reddedildi.", null);
@@ -18818,7 +18824,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
         cls = "e";
         this.o.audit?.({ ev: "oauth_device_approve", ok: false });
       } else {
-        const [dc, d] = entry;
+        const d = entry[1];
         if (d.approved) {
           msg = "Bu kod zaten onayland\u0131.";
           cls = "e";
@@ -18829,7 +18835,6 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
           this.o.audit?.({ ev: "oauth_device_approve", ok: true, code: code.slice(0, 9) });
           msg = `Onayland\u0131. \u0130stemci birka\xE7 saniye i\xE7inde ba\u011Flanacak (${d.cid.slice(0, 30)}). Bu sekmeyi kapatabilirsin.`;
           cls = "ok";
-          void dc;
         }
       }
     }
@@ -18846,7 +18851,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
 <h2 class="flush-top">GitHub hesab\u0131n yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub giri\u015Fi \xE7al\u0131\u015Fmad\u0131\u011F\u0131nda da bu yol a\xE7\u0131kt\u0131r.</p>
 <p class="row"><a class="btn" href="/local">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a veya ChatGPT'ye ekle.</p>
 </div>`;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "referrer-policy": "same-origin", "content-security-policy": PAGE_CSP });
     res.end(page({ title: "hardtools \xB7 cihaz onay\u0131", subtitle: "OAuth device", referrer: "same-origin", body }));
@@ -27525,12 +27530,11 @@ function purgeTrash(policy, dir) {
 
 // src/settings.ts
 import crypto11 from "node:crypto";
-import fs11 from "node:fs";
+import fs10 from "node:fs";
 import path11 from "node:path";
 
 // src/local-cli.ts
 import crypto10 from "node:crypto";
-import fs10 from "node:fs";
 import path10 from "node:path";
 
 // src/localauth.ts
@@ -27848,7 +27852,6 @@ async function localUserCli(argv, opts = {}) {
     const v = rest[i + 1];
     return v && !v.startsWith("--") ? v : "";
   };
-  const positional = rest.filter((v, i) => !v.startsWith("--") && !(i > 0 && rest[i - 1] === "--ttl" && false));
   const userArg = rest.find((v) => !v.startsWith("--"));
   const store = opts.stateDir ? path10.join(opts.stateDir, "local-accounts.json") : void 0;
   if (!store) {
@@ -27944,8 +27947,6 @@ async function localUserCli(argv, opts = {}) {
       console.error(LOCAL_CLI_USAGE);
       return 2;
   }
-  void positional;
-  void fs10;
 }
 
 // src/settings.ts
@@ -28027,8 +28028,8 @@ var UserSettingsStore = class {
   // ---- kalıcılık ---------------------------------------------------------------------------
   load() {
     try {
-      if (this.store && fs11.existsSync(this.store)) {
-        const d = JSON.parse(fs11.readFileSync(this.store, "utf8"));
+      if (this.store && fs10.existsSync(this.store)) {
+        const d = JSON.parse(fs10.readFileSync(this.store, "utf8"));
         for (const [u, at] of Object.entries(d.signedOut ?? {})) this.signedOut.set(u, Number(at) || 0);
         for (const [u, s] of Object.entries(d.users ?? {})) this.users.set(u, { ...defaultSettings(), ...s });
         for (const [g, u] of Object.entries(d.grants ?? {})) this.grants.set(g, u);
@@ -28040,13 +28041,13 @@ var UserSettingsStore = class {
   save() {
     if (!this.store) return;
     try {
-      fs11.mkdirSync(path11.dirname(this.store), { recursive: true, mode: 448 });
+      fs10.mkdirSync(path11.dirname(this.store), { recursive: true, mode: 448 });
       const items = Object.fromEntries(this.users);
       const grants = Object.fromEntries(this.grants);
       const tmp = this.store + ".tmp";
       const signedOut = Object.fromEntries(this.signedOut);
-      fs11.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
-      fs11.renameSync(tmp, this.store);
+      fs10.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
+      fs10.renameSync(tmp, this.store);
     } catch {
     }
   }
@@ -28055,14 +28056,14 @@ var UserSettingsStore = class {
   refreshIfChanged() {
     if (!this.store) return;
     try {
-      const m = fs11.statSync(this.store).mtimeMs;
+      const m = fs10.statSync(this.store).mtimeMs;
       if (m !== this.mtime) {
         this.mtime = m;
         this.users.clear();
         this.grants.clear();
         this.revoked.clear();
         this.load();
-        this.mtime = fs11.statSync(this.store).mtimeMs;
+        this.mtime = fs10.statSync(this.store).mtimeMs;
       }
     } catch {
     }
@@ -28138,15 +28139,15 @@ var UserSettingsStore = class {
   signingKey() {
     if (this.key) return this.key;
     try {
-      if (this.keyPath && fs11.existsSync(this.keyPath)) this.key = fs11.readFileSync(this.keyPath);
+      if (this.keyPath && fs10.existsSync(this.keyPath)) this.key = fs10.readFileSync(this.keyPath);
     } catch {
     }
     if (!this.key || this.key.length < 32) {
       this.key = crypto11.randomBytes(32);
       try {
         if (this.keyPath) {
-          fs11.mkdirSync(path11.dirname(this.keyPath), { recursive: true, mode: 448 });
-          fs11.writeFileSync(this.keyPath, this.key, { mode: 384 });
+          fs10.mkdirSync(path11.dirname(this.keyPath), { recursive: true, mode: 448 });
+          fs10.writeFileSync(this.keyPath, this.key, { mode: 384 });
         }
       } catch {
       }
@@ -28265,7 +28266,7 @@ var SettingsUI = class _SettingsUI {
     const origin = this.origin(req);
     this.refreshSession(req, res, origin);
     if (pathname === "/settings") return this.index(req, res, origin), true;
-    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
+    if (pathname === "/settings/login") return await this.startLogin(res), true;
     if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
     if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
     if (pathname === "/settings/save") return await this.save(req, res, origin), true;
@@ -28293,7 +28294,7 @@ var SettingsUI = class _SettingsUI {
     const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
     if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
     const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
+    if (revealMatch) return this.operatorRevealLinkPage(res, revealMatch[1]), true;
     return false;
   }
   /**
@@ -28328,7 +28329,7 @@ var SettingsUI = class _SettingsUI {
     const body = `${heading("Panel", user ? `Giri\u015F: ${user}` : "Ba\u011Flant\u0131 adresini kopyala, sayfalara g\xF6z at.")}
 <div class="card">
 <h2 class="flush-top">MCP adresi</h2>
-<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
+<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D veya ChatGPT'de \xF6zel ba\u011Flay\u0131c\u0131 alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
 <div class="copybox"><input id="mcp" type="text" readonly value="${esc2(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
 <p class="muted flush-bottom">${localConnector ? 'Anahtar s\u0131zd\u0131ysa <a href="/local">yerel hesap sayfas\u0131ndan</a> yenileyebilirsin.' : `Sunucu: <code>${esc2(origin)}</code>`}</p>
 </div>
@@ -28694,7 +28695,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
       audit: (ev) => this.o.audit?.(ev)
     };
   }
-  opDisabledPage(req, res) {
+  opDisabledPage(res) {
     const body = `${heading("Y\xF6netici paneli kapal\u0131", "Davet kodu ve hesap i\u015Flemleri i\xE7in bir y\xF6netici anahtar\u0131 tan\u0131mla.")}
 <div class="card">
 <p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter). Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
@@ -28710,7 +28711,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body }));
   }
   operatorPage(req, res, notice = "", kind = "ok") {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const origin = this.origin(req);
     const authed = this.opAuthed(req);
     if (authed) this.refreshOpCookie(req, res, origin);
@@ -28799,14 +28800,13 @@ ${noticeHtml}${toolHtml}${revealHtml}
 <form method="post" action="/operator/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">y\xF6netici \xE7\u0131k\u0131\u015F\u0131</button></p></form>
 <p class="muted"><a href="/">panel</a> \xB7 <a href="/local">yerel hesap</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a>${this.o.policy ? ` \xB7 <a href="/operator/policy">politika</a>` : ""}</p>`;
     this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body, wide: true }));
-    void origin;
   }
   /**
    * ht_operator "login" bağlantısı: tek kullanımlık, 15 dakika. Kullanıcı tarayıcıda anahtarı
    * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
    */
   async operatorLoginLinkPage(req, res, origin, id) {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const exp = this.opLoginLinks.get(id);
     const valid = typeof exp === "number" && exp > Date.now();
     const notice = (msg, kind = "ok") => {
@@ -28846,7 +28846,7 @@ ${valid ? `<div class="card">
     res.end();
   }
   /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
-  operatorRevealLinkPage(req, res, id) {
+  operatorRevealLinkPage(res, id) {
     const now = Date.now();
     for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
     const r = this.opRevealLinks.get(id);
@@ -29042,7 +29042,7 @@ ${valid ? `<div class="card">
 ${error2 ? `<p class="e">${esc2(error2)}</p>` : ""}
 <div class="card">
 <h2 class="flush-top">GitHub ile giri\u015F</h2>
-${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
+${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
 <p><a class="btn" href="/settings/login" data-once>GitHub ile giri\u015F yap</a></p>` : `<p class="muted">Bu sunucuda GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F. Operat\xF6r token'\u0131 ile gir.</p>`}
 </div>
 <div class="card">
@@ -29075,7 +29075,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
       const enabled = !s.disabledTools.includes(name);
       return `<label class="chip"><input type="checkbox" name="tool" value="${esc2(name)}"${enabled ? " checked" : ""}> <code>${esc2(name)}</code></label>`;
     }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
+    const cmdRows = s.allowedCommands.map((c) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
     const urlRows = s.allowedUrls.map((u) => `<li><code>${esc2(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc2(u)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
     const body = `${heading("Ayarlar", `Kullan\u0131c\u0131: ${user}`)}
 <p class="muted"><a href="/">panel</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a></p>
@@ -29134,7 +29134,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
 
 <div class="card">
 <h2 class="flush-top">\xC7\u0131k\u0131\u015F</h2>
-<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> ile listeden sil.</p>
+<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> ile, ChatGPT'de ise ba\u011Flay\u0131c\u0131y\u0131 listeden kald\u0131rarak sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>\xC7\u0131k\u0131\u015F yap ve ba\u011Flant\u0131y\u0131 kes</button>
 </form>
@@ -29199,7 +29199,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
     const body = `${heading("\xC7\u0131k\u0131\u015F yap\u0131ld\u0131")}
 <div class="card">
 <p>${revoked} MCP oturumu sunucuda iptal edildi; ba\u011Flant\u0131 d\xFC\u015Ft\xFC.</p>
-<p><strong>Son ad\u0131m (Claude taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
+<p><strong>Son ad\u0131m (istemci taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>; ChatGPT'de de ba\u011Flay\u0131c\u0131y\u0131 listeden kald\u0131r. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
 <p><a class="btn" href="${esc2(origin)}/settings">Tekrar giri\u015F</a></p>
 </div>`;
     this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body }));
@@ -29223,7 +29223,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
   ghApi() {
     return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, "");
   }
-  async startLogin(req, res, origin) {
+  async startLogin(res) {
     const gh = this.o.github;
     if (!gh?.clientId) return this.loginPage(res, "GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F.");
     const dc = await this.ghJson(`${this.gh()}/login/device/code`, {
@@ -29835,7 +29835,7 @@ ${lines.join("\n")}`;
 
 // src/shell.ts
 import { spawn as spawn2, spawnSync as spawnSync2 } from "node:child_process";
-import fs14 from "node:fs";
+import fs13 from "node:fs";
 import path14 from "node:path";
 
 // src/variables.ts
@@ -29921,7 +29921,7 @@ var Variables = class {
 
 // src/workspace-egress.ts
 import dns2 from "node:dns/promises";
-import fs12 from "node:fs";
+import fs11 from "node:fs";
 import http2 from "node:http";
 import net2 from "node:net";
 import os3 from "node:os";
@@ -29972,7 +29972,7 @@ async function workspacePeer(p, authority) {
 async function openWorkspaceEgress(p) {
   requireWorkspaceHttps(p);
   if (p.roots.some((r) => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "the project cannot contain the egress socket directory");
-  const dir = fs12.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
+  const dir = fs11.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
   const peers = /* @__PURE__ */ new Set();
   const budgetMb = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_MB ?? 4096);
   const idleMs = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_IDLE_S ?? 120) * 1e3;
@@ -30027,15 +30027,15 @@ async function openWorkspaceEgress(p) {
     stopped = true;
     for (const s of peers) s.destroy();
     server.close();
-    fs12.rmSync(socketPath, { force: true });
-    fs12.rmdirSync(dir);
+    fs11.rmSync(socketPath, { force: true });
+    fs11.rmdirSync(dir);
   };
   try {
     await new Promise((ok, fail) => {
       server.once("error", fail);
       server.listen(socketPath, ok);
     });
-    fs12.chmodSync(socketPath, 384);
+    fs11.chmodSync(socketPath, 384);
     return { socketPath, close };
   } catch (e) {
     close();
@@ -30044,7 +30044,7 @@ async function openWorkspaceEgress(p) {
 }
 
 // src/workspace-shell.ts
-import fs13 from "node:fs";
+import fs12 from "node:fs";
 import os4 from "node:os";
 import path13 from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -30062,7 +30062,7 @@ exec "$@"`;
 var scratchCache = /* @__PURE__ */ new Map();
 function scratchIntact(s) {
   try {
-    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs13.statSync(d).isDirectory());
+    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs12.statSync(d).isDirectory());
   } catch {
     return false;
   }
@@ -30093,7 +30093,7 @@ function prepareScratch(p) {
       s.aptConf,
       path13.join(s.aptLists, "partial"),
       path13.join(s.aptCache, "partial")
-    ]) fs13.mkdirSync(d, { recursive: true, mode: 448 });
+    ]) fs12.mkdirSync(d, { recursive: true, mode: 448 });
     s.aptConf = seedAptConf(s.aptConf);
     scratchCache.set(base, s);
     return s;
@@ -30115,34 +30115,34 @@ function workerEnv(home, selected = {}) {
 }
 function seedAptConf(dst) {
   try {
-    if (!fs13.statSync("/etc/apt").isDirectory()) return null;
+    if (!fs12.statSync("/etc/apt").isDirectory()) return null;
     const write = (from, to) => {
-      if (!fs13.existsSync(from)) return;
-      let text = fs13.readFileSync(from, "utf8");
+      if (!fs12.existsSync(from)) return;
+      let text = fs12.readFileSync(from, "utf8");
       text = text.replace(/http:\/\//g, "https://");
-      fs13.writeFileSync(to, text, { mode: 420 });
+      fs12.writeFileSync(to, text, { mode: 420 });
     };
     write("/etc/apt/sources.list", path13.join(dst, "sources.list"));
     const d = "/etc/apt/sources.list.d";
-    if (fs13.existsSync(d)) {
+    if (fs12.existsSync(d)) {
       const out = path13.join(dst, "sources.list.d");
-      fs13.mkdirSync(out, { recursive: true, mode: 493 });
-      for (const f of fs13.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path13.join(d, f), path13.join(out, f));
+      fs12.mkdirSync(out, { recursive: true, mode: 493 });
+      for (const f of fs12.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path13.join(d, f), path13.join(out, f));
     }
-    fs13.mkdirSync(path13.join(dst, "preferences.d"), { recursive: true, mode: 493 });
+    fs12.mkdirSync(path13.join(dst, "preferences.d"), { recursive: true, mode: 493 });
     const c = "/etc/apt/apt.conf.d";
-    if (fs13.existsSync(c)) {
+    if (fs12.existsSync(c)) {
       const out = path13.join(dst, "apt.conf.d");
-      fs13.mkdirSync(out, { recursive: true, mode: 493 });
-      fs13.mkdirSync(path13.join(out, "preferences.d"), { recursive: true, mode: 493 });
-      for (const f of fs13.readdirSync(c)) {
+      fs12.mkdirSync(out, { recursive: true, mode: 493 });
+      fs12.mkdirSync(path13.join(out, "preferences.d"), { recursive: true, mode: 493 });
+      for (const f of fs12.readdirSync(c)) {
         try {
-          fs13.copyFileSync(path13.join(c, f), path13.join(out, f));
+          fs12.copyFileSync(path13.join(c, f), path13.join(out, f));
         } catch {
         }
       }
     }
-    fs13.writeFileSync(path13.join(dst, "apt.conf.d", "99hardtools"), [
+    fs12.writeFileSync(path13.join(dst, "apt.conf.d", "99hardtools"), [
       'APT::Sandbox::User "root";',
       'Acquire::https::Timeout "120";',
       'Acquire::http::Timeout "120";',
@@ -30199,7 +30199,7 @@ function workspaceArgs(p, cwd, program, args, lease) {
   if (root === path13.parse(root).root || root === os4.homedir() || !isInside(root, cwd) || p.protectedDirs.some((d) => isInside(root, d) || isInside(d, root)))
     throw new PolicyError("worker_root", "choose a dedicated workspace separate from audit, home and configuration");
   try {
-    fs13.accessSync(launcher, fs13.constants.X_OK);
+    fs12.accessSync(launcher, fs12.constants.X_OK);
   } catch {
     throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`);
   }
@@ -30296,15 +30296,15 @@ function workspaceArgs(p, cwd, program, args, lease) {
 function withRuntimeFd(launch) {
   let fd;
   try {
-    fd = fs13.openSync("/proc/self/exe", fs13.constants.O_RDONLY);
+    fd = fs12.openSync("/proc/self/exe", fs12.constants.O_RDONLY);
   } catch {
     throw new PolicyError("worker_unavailable", "cannot open the running Node executable through procfs");
   }
   try {
-    if (!fs13.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "the running Node executable is not a regular file");
+    if (!fs12.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "the running Node executable is not a regular file");
     return launch(fd);
   } finally {
-    fs13.closeSync(fd);
+    fs12.closeSync(fd);
   }
 }
 function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
@@ -30314,8 +30314,8 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
     let bridge;
     try {
       if (lease) {
-        bridge = fs13.openSync(new URL("./workspace-bridge.js", import.meta.url), fs13.constants.O_RDONLY | fs13.constants.O_NOFOLLOW);
-        if (!fs13.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
+        bridge = fs12.openSync(new URL("./workspace-bridge.js", import.meta.url), fs12.constants.O_RDONLY | fs12.constants.O_NOFOLLOW);
+        if (!fs12.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
       }
       const scratch = prepareScratch(p);
       return spawn(launcher, argv, {
@@ -30326,7 +30326,7 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
         stdio: ["pipe", "pipe", "pipe", fd, ...bridge === void 0 ? [] : [bridge]]
       });
     } finally {
-      if (bridge !== void 0) fs13.closeSync(bridge);
+      if (bridge !== void 0) fs12.closeSync(bridge);
     }
   });
 }
@@ -30466,7 +30466,7 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
   if (active.size + opening >= sh.maxConcurrent) throw new PolicyError("busy", `too many concurrent commands (limit ${sh.maxConcurrent})`);
   const checkedPath = (v) => policy.shellWorker && (v === "/work" || v.startsWith("/work/")) ? path14.join(policy.roots[0], v.slice(5)) : v;
   const cwdR = resolveSafe(policy, checkedPath(a.cwd ?? "."), "read");
-  if (!fs14.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd is not a directory");
+  if (!fs13.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd is not a directory");
   const timeout = Math.min(a.timeout_ms ?? sh.timeoutMs, sh.maxTimeoutMs);
   if (a.stdin !== void 0 && Buffer.byteLength(a.stdin) > 64 * 1024) throw new PolicyError("stdin_too_large", "stdin limited to 64 KiB");
   if (a.stdin !== void 0 && a.stdin_file !== void 0) throw new PolicyError("bad_input", "stdin and stdin_file are mutually exclusive");
@@ -30533,21 +30533,21 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
   if (a.is_bg) return runBackground();
   function runBackground() {
     const dir = path14.join(cwdR.root, "home", "tmp");
-    fs14.mkdirSync(dir, { recursive: true, mode: 448 });
+    fs13.mkdirSync(dir, { recursive: true, mode: 448 });
     bgSeq += 1;
     const label = String(a.session_id ?? owner).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "session";
     const name = `hardtools-bg-out-${label}-${bgSeq}.txt`;
     const abs = path14.join(dir, name);
-    const fd = fs14.openSync(abs, "a", 384);
+    const fd = fs13.openSync(abs, "a", 384);
     let child;
     try {
       child = policy.shellWorker ? spawnWorkspaceShell(policy, cwdR.abs, file, args, selected, lease) : spawn2(file, args, { cwd: cwdR.abs, env: Object.assign(buildEnv(policy, policy.roots), selected), shell: false, detached: true, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     } catch (e) {
-      fs14.closeSync(fd);
+      fs13.closeSync(fd);
       lease?.close();
       return Promise.reject(e instanceof PolicyError ? e : new Error(`spawn failed: ${e.message}`));
     }
-    const write = fs14.createWriteStream(abs, { fd, flags: "a" });
+    const write = fs13.createWriteStream(abs, { fd, flags: "a" });
     write.write(`# ${(/* @__PURE__ */ new Date()).toISOString()} ${shown}
 `);
     child.stdout?.pipe(write, { end: false });
@@ -30883,7 +30883,7 @@ ${text}` }] : [{ type: "text", text }, { type: "resource", resource: resource(s)
 };
 
 // src/envs.ts
-import fs15 from "node:fs";
+import fs14 from "node:fs";
 import path16 from "node:path";
 var ENV_PREFIX = "env-";
 var SCRATCH_ENTRY = /* @__PURE__ */ new Set([".hardtools", ".ht-trash", ".recycle"]);
@@ -30910,7 +30910,7 @@ function stamp() {
 }
 function realOrSelf(p) {
   try {
-    return fs15.realpathSync(p);
+    return fs14.realpathSync(p);
   } catch {
     return p;
   }
@@ -30919,28 +30919,28 @@ function recycleRoot(policy, base) {
   const root = policy.roots[0];
   let entries;
   try {
-    entries = fs15.readdirSync(root);
+    entries = fs14.readdirSync(root);
   } catch {
     return { files: 0 };
   }
   if (!entries.length) return { files: 0 };
   const bin = path16.join(base, ".recycle");
-  fs15.mkdirSync(bin, { recursive: true, mode: 448 });
+  fs14.mkdirSync(bin, { recursive: true, mode: 448 });
   const dest = path16.join(bin, `${path16.basename(root)}-${stamp()}`);
-  fs15.mkdirSync(dest, { recursive: true, mode: 448 });
+  fs14.mkdirSync(dest, { recursive: true, mode: 448 });
   let moved = 0;
   for (const entry of entries) {
     if (SCRATCH_ENTRY.has(entry)) continue;
     try {
-      fs15.renameSync(path16.join(root, entry), path16.join(dest, entry));
+      fs14.renameSync(path16.join(root, entry), path16.join(dest, entry));
       moved++;
     } catch {
     }
   }
-  const kept = fs15.readdirSync(bin).sort();
+  const kept = fs14.readdirSync(bin).sort();
   for (const old of kept.slice(0, Math.max(0, kept.length - KEEP_RECYCLED))) {
     try {
-      fs15.rmSync(path16.join(bin, old), { recursive: true, force: true });
+      fs14.rmSync(path16.join(bin, old), { recursive: true, force: true });
     } catch {
     }
   }
@@ -30954,24 +30954,24 @@ function createEnv(policy, o = {}) {
   if (base === current || isInside(current, base)) throw new PolicyError("bad_env_dir", "the environment directory must be outside the current workspace");
   if (policy.protectedDirs.some((d) => isInside(d, base) || isInside(base, d))) throw new PolicyError("bad_env_dir", "the environment directory overlaps an audit or configuration directory");
   if (o.label !== void 0 && !LABEL.test(o.label)) throw new PolicyError("bad_input", "label must be 1\u201324 chars of a-z, 0-9 and '-'");
-  fs15.mkdirSync(base, { recursive: true, mode: 448 });
+  fs14.mkdirSync(base, { recursive: true, mode: 448 });
   const name = `${ENV_PREFIX}${stamp()}${o.label ? `-${o.label}` : ""}`;
   const root = path16.join(base, name);
-  fs15.mkdirSync(root, { recursive: true, mode: 448 });
+  fs14.mkdirSync(root, { recursive: true, mode: 448 });
   let recycled;
   let carriedFiles = 0;
   if (o.rotate) ({ recycled, files: carriedFiles } = recycleRoot(policy, base));
   else {
     for (const entry of (() => {
       try {
-        return fs15.readdirSync(current);
+        return fs14.readdirSync(current);
       } catch {
         return [];
       }
     })()) {
       if (SCRATCH_ENTRY.has(entry)) continue;
       try {
-        fs15.renameSync(path16.join(current, entry), path16.join(root, entry));
+        fs14.renameSync(path16.join(current, entry), path16.join(root, entry));
         carriedFiles++;
       } catch {
       }
@@ -30983,7 +30983,7 @@ function createEnv(policy, o = {}) {
 
 // src/transfer.ts
 import crypto13 from "node:crypto";
-import fs16 from "node:fs";
+import fs15 from "node:fs";
 import path17 from "node:path";
 var DEFAULT_SOURCES = ["/home/claude", "/mnt/user-data/uploads", "/mnt/user-data", "/data/uploads"];
 var MAX_TRANSFER = 64 << 20;
@@ -30993,7 +30993,7 @@ function transferSources() {
   const seen = /* @__PURE__ */ new Set();
   for (const p of list) {
     try {
-      seen.add(fs16.realpathSync(p));
+      seen.add(fs15.realpathSync(p));
     } catch {
       seen.add(path17.resolve(p));
     }
@@ -31002,7 +31002,7 @@ function transferSources() {
 }
 function realpathOrNull(p) {
   try {
-    return fs16.realpathSync(p);
+    return fs15.realpathSync(p);
   } catch {
     return null;
   }
@@ -31011,7 +31011,7 @@ function htTransferFile(policy, a) {
   const sources = transferSources();
   if ((a.action ?? "copy") === "sources") {
     return JSON.stringify({
-      sources: sources.map((dir) => ({ dir, exists: fs16.existsSync(dir) })),
+      sources: sources.map((dir) => ({ dir, exists: fs15.existsSync(dir) })),
       hint: "Set HARDTOOLS_TRANSFER_SOURCES (comma-separated) to add more. On a remote host only paths that exist on that host can be read."
     }, null, 2);
   }
@@ -31023,7 +31023,7 @@ function htTransferFile(policy, a) {
   if (!owner) throw new PolicyError("source_denied", `source is outside the transfer sources (${sources.join(", ")})`);
   let st;
   try {
-    st = fs16.statSync(source);
+    st = fs15.statSync(source);
   } catch {
     throw new PolicyError("not_found", "source is not readable");
   }
@@ -31032,13 +31032,13 @@ function htTransferFile(policy, a) {
   if (st.size > limit) throw new PolicyError("too_large", `source is ${st.size} bytes; limit is ${limit}`);
   const dest = resolveSafe(policy, a.dest_path, "write");
   if (dest.exists && !a.overwrite) throw new PolicyError("exists", `destination exists: ${a.dest_path} (pass overwrite=true to replace it)`);
-  const data = fs16.readFileSync(source, { flag: "r" });
+  const data = fs15.readFileSync(source, { flag: "r" });
   if (data.length > limit) throw new PolicyError("too_large", `source grew past the limit while reading (${data.length} bytes)`);
   const sha256 = crypto13.createHash("sha256").update(data).digest("hex");
-  fs16.mkdirSync(path17.dirname(dest.abs), { recursive: true });
+  fs15.mkdirSync(path17.dirname(dest.abs), { recursive: true });
   const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto13.randomBytes(4).toString("hex")}`;
-  fs16.writeFileSync(tmp, data, { mode: 420, flag: "wx" });
-  fs16.renameSync(tmp, dest.abs);
+  fs15.writeFileSync(tmp, data, { mode: 420, flag: "wx" });
+  fs15.renameSync(tmp, dest.abs);
   return JSON.stringify({
     action: "copy",
     from: source,
@@ -31053,7 +31053,7 @@ function htTransferFile(policy, a) {
 
 // src/user-input.ts
 import crypto14 from "node:crypto";
-import fs17 from "node:fs";
+import fs16 from "node:fs";
 import path18 from "node:path";
 var MAX_TEXT = 8192;
 var MAX_ARRAY_ITEMS = 100;
@@ -31171,18 +31171,18 @@ var UserInputs = class {
         if (r.secret || r.fields?.some((f) => f.secret)) continue;
         items.push({ ...r, owner: this.owners.get(r.id) ?? "" });
       }
-      fs17.mkdirSync(path18.dirname(this.store), { recursive: true, mode: 448 });
+      fs16.mkdirSync(path18.dirname(this.store), { recursive: true, mode: 448 });
       const tmp = this.store + ".tmp";
-      fs17.writeFileSync(tmp, JSON.stringify({ v: 1, items }), { mode: 384 });
-      fs17.renameSync(tmp, this.store);
+      fs16.writeFileSync(tmp, JSON.stringify({ v: 1, items }), { mode: 384 });
+      fs16.renameSync(tmp, this.store);
     } catch {
     }
   }
   restore() {
     if (!this.store) return;
     try {
-      if (!fs17.existsSync(this.store)) return;
-      const data = JSON.parse(fs17.readFileSync(this.store, "utf8"));
+      if (!fs16.existsSync(this.store)) return;
+      const data = JSON.parse(fs16.readFileSync(this.store, "utf8"));
       const now = Date.now();
       for (const raw of data.items ?? []) {
         const r = raw;
@@ -31465,7 +31465,7 @@ var UserInputs = class {
   }
   // ---- browser UI -------------------------------------------------------------------
   /** Serve /ui/input/<id>. Returns false when the path is not ours. */
-  handle(req, res, path25, origin) {
+  handle(req, res, path25) {
     const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path25);
     if (!m) return false;
     const id = m[1];
@@ -31550,21 +31550,21 @@ var UserInputs = class {
 };
 
 // src/undo.ts
-import fs18 from "node:fs";
+import fs17 from "node:fs";
 import path19 from "node:path";
 var MAX_OPS = 10;
 var MAX_OP_BYTES = 4 << 20;
 var MAX_FILES = 400;
 var SKIP = /* @__PURE__ */ new Set([".git", ".ht-trash", "node_modules"]);
 function captureAbs(policy, abs, rel2, out, budget) {
-  const st = fs18.lstatSync(abs);
+  const st = fs17.lstatSync(abs);
   if (st.isSymbolicLink()) {
     budget.files++;
     return;
   }
   if (st.isDirectory()) {
     out.push({ path: rel2, kind: "dir", mode: st.mode & 511 });
-    for (const name of fs18.readdirSync(abs).sort()) {
+    for (const name of fs17.readdirSync(abs).sort()) {
       if (SKIP.has(name)) continue;
       captureAbs(policy, path19.join(abs, name), path19.join(rel2, name), out, budget);
     }
@@ -31577,7 +31577,7 @@ function captureAbs(policy, abs, rel2, out, budget) {
   budget.files++;
   budget.bytes += st.size;
   if (budget.files > MAX_FILES || budget.bytes > MAX_OP_BYTES) return;
-  out.push({ path: rel2, kind: "file", data: fs18.readFileSync(abs), mode: st.mode & 511 });
+  out.push({ path: rel2, kind: "file", data: fs17.readFileSync(abs), mode: st.mode & 511 });
 }
 function touchedPaths(tool, args) {
   const out = [], push = (v) => {
@@ -31712,22 +31712,22 @@ ${items.map((e, i) => `${i + 1}. ${human(e)}`).join("\n")}`;
     }
     try {
       if (s.kind === "dir") {
-        fs18.mkdirSync(target.abs, { recursive: true, mode: s.mode ?? 493 });
+        fs17.mkdirSync(target.abs, { recursive: true, mode: s.mode ?? 493 });
         continue;
       }
       if (!s.data) {
-        if (fs18.existsSync(target.abs)) {
-          const st = fs18.lstatSync(target.abs);
-          if (st.isDirectory()) fs18.rmdirSync(target.abs);
-          else fs18.unlinkSync(target.abs);
+        if (fs17.existsSync(target.abs)) {
+          const st = fs17.lstatSync(target.abs);
+          if (st.isDirectory()) fs17.rmdirSync(target.abs);
+          else fs17.unlinkSync(target.abs);
           done.push(`- ${rel(policy, target.abs)}`);
         }
         continue;
       }
-      fs18.mkdirSync(path19.dirname(target.abs), { recursive: true });
+      fs17.mkdirSync(path19.dirname(target.abs), { recursive: true });
       const tmp = `${target.abs}.undo-${process.pid}`;
-      fs18.writeFileSync(tmp, s.data, { mode: s.mode ?? 420 });
-      fs18.renameSync(tmp, target.abs);
+      fs17.writeFileSync(tmp, s.data, { mode: s.mode ?? 420 });
+      fs17.renameSync(tmp, target.abs);
       done.push(`~ ${rel(policy, target.abs)}`);
     } catch (e) {
       failed.push(`${rel(policy, s.path)} (${e.message.slice(0, 60)})`);
@@ -31857,7 +31857,7 @@ ${items.map((i) => `${i.id} ${i.status.padEnd(9)} ${i.tool} @ ${new Date(i.run_a
 
 // src/memory.ts
 import crypto15 from "node:crypto";
-import fs19 from "node:fs";
+import fs18 from "node:fs";
 import path20 from "node:path";
 var MAX_ENTRIES = 200;
 var MAX_VALUE = 8 * 1024;
@@ -31876,7 +31876,7 @@ var AccountMemory = class {
     const f = this.file(owner);
     if (!f) return { entries: [] };
     try {
-      const d = JSON.parse(fs19.readFileSync(f, "utf8"));
+      const d = JSON.parse(fs18.readFileSync(f, "utf8"));
       return { entries: Array.isArray(d?.entries) ? d.entries : [] };
     } catch {
       return { entries: [] };
@@ -31885,10 +31885,10 @@ var AccountMemory = class {
   write(owner, s) {
     const f = this.file(owner);
     if (!f) throw new PolicyError("memory_unavailable", "not defteri yolu yap\u0131land\u0131r\u0131lmad\u0131");
-    fs19.mkdirSync(path20.dirname(f), { recursive: true, mode: 448 });
+    fs18.mkdirSync(path20.dirname(f), { recursive: true, mode: 448 });
     const tmp = `${f}.tmp-${process.pid}`;
-    fs19.writeFileSync(tmp, JSON.stringify(s), { mode: 384 });
-    fs19.renameSync(tmp, f);
+    fs18.writeFileSync(tmp, JSON.stringify(s), { mode: 384 });
+    fs18.renameSync(tmp, f);
   }
   set(owner, key, value) {
     if (!/^[\w.:/-]{1,120}$/.test(key)) throw new PolicyError("bad_input", "key: 1-120 karakter (harf, rakam, _ . : / -)");
@@ -31950,7 +31950,7 @@ ${items.map((i) => `${i.key} \xB7 ${i.bytes} bayt \xB7 ${new Date(i.updated).toI
 
 // src/persist.ts
 import crypto16 from "node:crypto";
-import fs20 from "node:fs";
+import fs19 from "node:fs";
 import path21 from "node:path";
 var StateFile = class {
   constructor(file, keyPath) {
@@ -31965,13 +31965,13 @@ var StateFile = class {
   key() {
     const p = this.keyPath ?? `${this.file}.key`;
     try {
-      const b = fs20.readFileSync(p);
+      const b = fs19.readFileSync(p);
       if (b.length === 32) return b;
     } catch {
     }
     const k = crypto16.randomBytes(32);
-    fs20.mkdirSync(path21.dirname(p), { recursive: true, mode: 448 });
-    fs20.writeFileSync(p, k, { mode: 384 });
+    fs19.mkdirSync(path21.dirname(p), { recursive: true, mode: 448 });
+    fs19.writeFileSync(p, k, { mode: 384 });
     return k;
   }
   /** Bozuk/eski/eksik dosya: sessizce varsayılana döner (sunucu açılmaz diye durmaz). */
@@ -31979,7 +31979,7 @@ var StateFile = class {
     if (!this.file) return fallback;
     let raw;
     try {
-      raw = fs20.readFileSync(this.file);
+      raw = fs19.readFileSync(this.file);
     } catch {
       return fallback;
     }
@@ -31999,17 +31999,17 @@ var StateFile = class {
       const iv = crypto16.randomBytes(12);
       const c = crypto16.createCipheriv("aes-256-gcm", this.key(), iv);
       const body = Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]);
-      fs20.mkdirSync(path21.dirname(this.file), { recursive: true, mode: 448 });
+      fs19.mkdirSync(path21.dirname(this.file), { recursive: true, mode: 448 });
       const tmp = `${this.file}.tmp-${process.pid}`;
-      fs20.writeFileSync(tmp, Buffer.concat([Buffer.from("HT1:"), iv, c.getAuthTag(), body]), { mode: 384 });
-      fs20.renameSync(tmp, this.file);
+      fs19.writeFileSync(tmp, Buffer.concat([Buffer.from("HT1:"), iv, c.getAuthTag(), body]), { mode: 384 });
+      fs19.renameSync(tmp, this.file);
     } catch {
     }
   }
 };
 
 // src/workspaces.ts
-import fs21 from "node:fs";
+import fs20 from "node:fs";
 import path22 from "node:path";
 var MAX_DIRS = 200;
 var MAX_COUNT_FILES = 5e4;
@@ -32021,7 +32021,7 @@ function measure(dir) {
     if (files >= MAX_COUNT_FILES || depth > 8) return;
     let names;
     try {
-      names = fs21.readdirSync(d);
+      names = fs20.readdirSync(d);
     } catch {
       return;
     }
@@ -32032,7 +32032,7 @@ function measure(dir) {
       const abs = path22.join(d, name);
       let st;
       try {
-        st = fs21.lstatSync(abs);
+        st = fs20.lstatSync(abs);
       } catch {
         continue;
       }
@@ -32052,21 +32052,21 @@ function measure(dir) {
 }
 function readMarker(dir) {
   try {
-    return JSON.parse(fs21.readFileSync(path22.join(dir, ".ht-owner"), "utf8"));
+    return JSON.parse(fs20.readFileSync(path22.join(dir, ".ht-owner"), "utf8"));
   } catch {
     return {};
   }
 }
 function writeMarker(dir, owner, user) {
   try {
-    fs21.writeFileSync(path22.join(dir, ".ht-owner"), JSON.stringify({ owner, user, at: Date.now() }), { mode: 384 });
+    fs20.writeFileSync(path22.join(dir, ".ht-owner"), JSON.stringify({ owner, user, at: Date.now() }), { mode: 384 });
   } catch {
   }
 }
 function scanWorkspaces(base, current, ownerFor, userFor) {
   let names = [];
   try {
-    names = fs21.readdirSync(base);
+    names = fs20.readdirSync(base);
   } catch {
     return [];
   }
@@ -32076,7 +32076,7 @@ function scanWorkspaces(base, current, ownerFor, userFor) {
     const dir = path22.join(base, name);
     let st;
     try {
-      st = fs21.lstatSync(dir);
+      st = fs20.lstatSync(dir);
     } catch {
       continue;
     }
@@ -32092,22 +32092,22 @@ var kb = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB
 var when = (ms) => new Date(ms).toISOString().replace("T", " ").slice(0, 16);
 function adoptInto(from, to) {
   if (path22.resolve(from) === path22.resolve(to)) throw new PolicyError("bad_input", "kaynak ve hedef ayn\u0131 dizin");
-  if (!fs21.existsSync(from)) throw new PolicyError("not_found", `dizin yok: ${from}`);
+  if (!fs20.existsSync(from)) throw new PolicyError("not_found", `dizin yok: ${from}`);
   let moved = 0, skipped = 0;
-  for (const name of fs21.readdirSync(from)) {
+  for (const name of fs20.readdirSync(from)) {
     if (NEVER_MOVE.has(name)) continue;
     const src = path22.join(from, name), dst = path22.join(to, name);
-    if (fs21.existsSync(dst)) {
+    if (fs20.existsSync(dst)) {
       skipped++;
       continue;
     }
     try {
-      fs21.renameSync(src, dst);
+      fs20.renameSync(src, dst);
       moved++;
     } catch {
       try {
-        fs21.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
-        fs21.rmSync(src, { recursive: true, force: true });
+        fs20.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
+        fs20.rmSync(src, { recursive: true, force: true });
         moved++;
       } catch {
         skipped++;
@@ -32179,7 +32179,6 @@ Yap\u0131lacak: ba\u011Flant\u0131y\u0131 taray\u0131c\u0131da a\xE7 \u2192 oper
 Giri\u015F yap\u0131l\u0131nca 30 dakika boyunca ht_operator anahtars\u0131z \xE7al\u0131\u015F\u0131r; panel oturumu da a\xE7\u0131l\u0131r.`;
   }
   const tokenGiven = (a.token ?? "").trim();
-  let why = "";
   if (tokenGiven) {
     if (!host.checkToken(tokenGiven)) {
       host.audit({ ev: "operator_tool_denied", reason: "bad_token", action });
@@ -32296,8 +32295,7 @@ ht_operator {"action":"set","user":"${u}","confirm":"${u}"}`;
   return `${r.created ? "Hesap a\xE7\u0131ld\u0131" : "Parola s\u0131f\u0131rland\u0131"}: ${u}
 Parola: ${censor(r.password, 3, 2)}  (sohbete tam yaz\u0131lmaz)
 Tamam\u0131n\u0131 g\xF6rmek i\xE7in (tek seferlik, ${link.minutes} dakika): ${link.url}
-${r.created ? "" : "Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz oldu."}
-${why}`;
+${r.created ? "" : "Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz oldu."}`;
 }
 
 // src/server.ts
@@ -32974,7 +32972,7 @@ async function main() {
   if (process.argv.includes("--local-user")) {
     const i = process.argv.indexOf("--local-user");
     const stateDir2 = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path24.join(policy.audit.dir, "state") : void 0);
-    process.exit(await localUserCli(process.argv.slice(i + 1).filter((a) => !["--password-stdin"].includes(a) || true), { stateDir: stateDir2 }));
+    process.exit(await localUserCli(process.argv.slice(i + 1), { stateDir: stateDir2 }));
   }
   if (httpMode) {
     if (!envFlag("HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS")) {
@@ -33041,7 +33039,7 @@ async function main() {
   const memoryDir = stateDir ? path24.join(stateDir, "memory") : void 0;
   const persistKey = stateDir ? path24.join(stateDir, "persist.key") : void 0;
   const persistFile = (name) => stateDir ? new StateFile(path24.join(stateDir, name), persistKey) : void 0;
-  const undoState = persistFile("undo.enc"), schedState = persistFile("schedule.enc");
+  const undoState = persistFile("undo.enc");
   let github;
   if (ghId) {
     if (!ghLogins.length && !ghEmails.length && !ghAllowAny) {
@@ -33104,7 +33102,7 @@ async function main() {
   const sessMap = /* @__PURE__ */ new Map();
   if (sessionsFile) {
     try {
-      const d = JSON.parse(fs22.readFileSync(sessionsFile, "utf8"));
+      const d = JSON.parse(fs21.readFileSync(sessionsFile, "utf8"));
       for (const r of d.items ?? []) if (r?.sid && r?.dir) sessMap.set(r.sid, { owner: r.owner ?? "", dir: r.dir, last: r.last ?? 0 });
     } catch {
     }
@@ -33117,17 +33115,17 @@ async function main() {
       try {
         const now = Date.now();
         for (const [sid, r] of sessMap) if (now - r.last > 7 * 24 * 36e5) sessMap.delete(sid);
-        fs22.mkdirSync(path24.dirname(sessionsFile), { recursive: true, mode: 448 });
+        fs21.mkdirSync(path24.dirname(sessionsFile), { recursive: true, mode: 448 });
         const tmp = sessionsFile + ".tmp";
-        fs22.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...sessMap].map(([sid, r]) => ({ sid, ...r })) }), { mode: 384 });
-        fs22.renameSync(tmp, sessionsFile);
+        fs21.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...sessMap].map(([sid, r]) => ({ sid, ...r })) }), { mode: 384 });
+        fs21.renameSync(tmp, sessionsFile);
       } catch {
       }
     }, 250);
     sessSaveTimer.unref?.();
   };
   const mkRoot = (dir, owner) => {
-    fs22.mkdirSync(dir, { recursive: true, mode: 448 });
+    fs21.mkdirSync(dir, { recursive: true, mode: 448 });
     if (owner) writeMarker(dir, owner, userFor(owner));
     return dir;
   };
@@ -33145,7 +33143,7 @@ async function main() {
       if (n >= limit || depth > 3) return;
       let names;
       try {
-        names = fs22.readdirSync(d);
+        names = fs21.readdirSync(d);
       } catch {
         return;
       }
@@ -33155,7 +33153,7 @@ async function main() {
         const abs = path24.join(d, name);
         let st;
         try {
-          st = fs22.lstatSync(abs);
+          st = fs21.lstatSync(abs);
         } catch {
           continue;
         }
@@ -33167,22 +33165,6 @@ async function main() {
     walk(dir, 0);
     return n;
   };
-  const adoptLatestSession = (owner, accountDir) => {
-    const marker = path24.join(accountDir, ".ht-adopted");
-    if (fs22.existsSync(marker) || countFiles(accountDir) > 0) return void 0;
-    const mine = [...sessMap.entries()].filter(([, r]) => r.owner === owner && r.dir !== accountDir && fs22.existsSync(r.dir)).sort((a, b) => b[1].last - a[1].last);
-    for (const [, rec] of mine) {
-      if (countFiles(rec.dir) === 0) continue;
-      const r = adoptInto(rec.dir, accountDir);
-      try {
-        fs22.writeFileSync(marker, JSON.stringify({ from: rec.dir, at: Date.now(), moved: r.moved }), { mode: 384 });
-      } catch {
-      }
-      audit.write({ ev: "workspace_adopt", owner, from: rec.dir, to: accountDir, moved: r.moved, skipped: r.skipped });
-      return rec.dir;
-    }
-    return void 0;
-  };
   const adopted = /* @__PURE__ */ new Set();
   const seedFromUser = (owner, dir) => {
     try {
@@ -33190,12 +33172,12 @@ async function main() {
       if (path24.resolve(from) === path24.resolve(dir)) return;
       const m = measure(from);
       if (!m.files || m.files > 2e3 || m.bytes > 64 * 1024 * 1024) return;
-      for (const name of fs22.readdirSync(from)) {
+      for (const name of fs21.readdirSync(from)) {
         if (name === ".ht-owner" || name === ".hardtools" || name === ".ht-trash" || name === ".recycle") continue;
         const src = path24.join(from, name), dst = path24.join(dir, name);
-        if (fs22.existsSync(dst)) continue;
+        if (fs21.existsSync(dst)) continue;
         try {
-          fs22.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
+          fs21.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
         } catch {
         }
       }
@@ -33227,7 +33209,6 @@ async function main() {
     grants.set(key, g);
     return g;
   };
-  const workspace = createWorkspace(inputStore, { inputs: sharedInputs, shares: sharedShares, vars: sharedVars, undo: sharedUndo });
   const srv = http3.createServer(async (req, res) => {
     const send = (code, msg, headers = {}) => {
       res.writeHead(code, { "content-type": "application/json", ...headers });
@@ -33253,7 +33234,7 @@ async function main() {
       if (path25 === "/" || path25 === "/local" || path25.startsWith("/local/") || path25 === "/settings" || path25.startsWith("/settings/") || path25 === "/workspaces" || path25 === "/operator" || path25.startsWith("/operator/")) {
         if (await settingsUI.handle(req, res, path25)) return;
       }
-      if (sharedInputs.handle(req, res, path25, oauth.origin(req))) return;
+      if (sharedInputs.handle(req, res, path25)) return;
       const sameOrigin = req.headers.origin === oauth.origin(req);
       const tokenProtected = path25.startsWith("/settings/");
       const tunnelOrigin = Boolean(process.env.PUBLIC_BASE_URL) && req.headers.origin === `https://localhost:${port}`;
@@ -33331,7 +33312,7 @@ async function main() {
       } else if (perSession && owner !== "static" && baseRoot && !baseIsFsRoot && sessionBase) {
         const rec = sid ? sessMap.get(sid) : void 0;
         const liveBase = policy.roots[0];
-        const recFresh = Boolean(rec && rec.owner === owner && fs22.existsSync(rec.dir) && pathDir(rec.dir) === liveBase && pathBase(rec.dir).startsWith("u-"));
+        const recFresh = Boolean(rec && rec.owner === owner && fs21.existsSync(rec.dir) && pathDir(rec.dir) === liveBase && pathBase(rec.dir).startsWith("u-"));
         if (rec && !recFresh && sid) sessMap.delete(sid);
         if (rec && recFresh && rec.dir) {
           workDir = rec.dir;
@@ -33475,7 +33456,7 @@ async function main() {
       css: "textarea{height:3.4rem;font:13px ui-monospace,monospace}code{word-break:break-all}li{margin:.4rem 0}",
       actions: `<a class="btn ghost" href="${origin}/settings">Ayarlar</a>`,
       body: `<h1>hardtools MCP</h1>
-<p>Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. A\u015Fa\u011F\u0131daki adresi yap\u0131\u015Ft\u0131r ve <strong>Ekle</strong>'ye bas.</p>
+<p>Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. ChatGPT \u2192 <strong>Geli\u015Ftirici modu a\xE7\u0131kken Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. A\u015Fa\u011F\u0131daki adresi yap\u0131\u015Ft\u0131r ve <strong>Ekle</strong>'ye bas.</p>
 <div class="card"><textarea readonly onclick="this.select()">${esc2(base)}</textarea></div>
 <ol><li>Ad: <code>hardtools</code></li><li>Uzak MCP sunucu adresi: <code>${esc2(base)}</code></li>${others ? `<li>Anahtar gerekmez; bu adres yaln\u0131zca s\u0131n\u0131rl\u0131 ara\xE7lar\u0131 a\xE7ar. Tam yetki i\xE7in <code>/c/&lt;anahtar&gt;</code> adresini kullan.</li>` : `<li>Bu adres anahtar\u0131n kendisidir: payla\u015Fma.</li>`}</ol>
 <p class="muted">Ba\u011Fland\u0131ktan sonra ara\xE7lar sohbette g\xF6r\xFCn\xFCr. Sunucu d\xFC\u015Ferse <code>/healthz</code> izleyicisi ve konteyner g\xF6zc\xFCs\xFC yeniden ba\u015Flat\u0131r.</p>

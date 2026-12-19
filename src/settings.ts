@@ -355,7 +355,7 @@ export class SettingsUI {
     const origin = this.origin(req);
     this.refreshSession(req, res, origin);
     if (pathname === "/settings") return this.index(req, res, origin), true;
-    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
+    if (pathname === "/settings/login") return await this.startLogin(res), true;
     if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
     if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
     if (pathname === "/settings/save") return await this.save(req, res, origin), true;
@@ -383,7 +383,7 @@ export class SettingsUI {
     const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
     if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
     const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
+    if (revealMatch) return this.operatorRevealLinkPage(res, revealMatch[1]), true;
     return false;
   }
 
@@ -418,7 +418,7 @@ export class SettingsUI {
     const body = `${heading("Panel", user ? `Giriş: ${user}` : "Bağlantı adresini kopyala, sayfalara göz at.")}
 <div class="card">
 <h2 class="flush-top">MCP adresi</h2>
-<p class="muted">Bu adresi Claude'da “Connector ekle” alanına yapıştır. Başkası da kopyalayıp kendi hesabıyla ekleyebilir;${localConnector ? " bu adres yalnızca senin yerel hesabına bağlıdır." : " giriş kendi hesabıyla yapılır."} Bu hesaba bağlı <strong>tüm sohbetler aynı çalışma alanını</strong> görür; başka hesabın dosyaları görünmez.</p>
+<p class="muted">Bu adresi Claude'da “Connector ekle” veya ChatGPT'de özel bağlayıcı alanına yapıştır. Başkası da kopyalayıp kendi hesabıyla ekleyebilir;${localConnector ? " bu adres yalnızca senin yerel hesabına bağlıdır." : " giriş kendi hesabıyla yapılır."} Bu hesaba bağlı <strong>tüm sohbetler aynı çalışma alanını</strong> görür; başka hesabın dosyaları görünmez.</p>
 <div class="copybox"><input id="mcp" type="text" readonly value="${esc(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
 <p class="muted flush-bottom">${localConnector ? 'Anahtar sızdıysa <a href="/local">yerel hesap sayfasından</a> yenileyebilirsin.' : `Sunucu: <code>${esc(origin)}</code>`}</p>
 </div>
@@ -784,7 +784,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
     };
   }
 
-  private opDisabledPage(req: http.IncomingMessage, res: http.ServerResponse) {
+  private opDisabledPage(res: http.ServerResponse) {
     const body = `${heading("Yönetici paneli kapalı", "Davet kodu ve hesap işlemleri için bir yönetici anahtarı tanımla.")}
 <div class="card">
 <p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tanımlı değil (en az 16 karakter). Yalnızca tarayıcın varsa:</p>
@@ -801,7 +801,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
   }
 
   private operatorPage(req: http.IncomingMessage, res: http.ServerResponse, notice = "", kind: "ok" | "err" = "ok") {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const origin = this.origin(req);
     const authed = this.opAuthed(req);
     if (authed) this.refreshOpCookie(req, res, origin);
@@ -896,7 +896,6 @@ ${noticeHtml}${toolHtml}${revealHtml}
 <form method="post" action="/operator/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">yönetici çıkışı</button></p></form>
 <p class="muted"><a href="/">panel</a> · <a href="/local">yerel hesap</a> · <a href="/workspaces">çalışma alanları</a>${this.o.policy ? ` · <a href="/operator/policy">politika</a>` : ""}</p>`;
     this.html(res, 200, uiPage({ title: "Yönetici paneli", subtitle: "operator", body, wide: true }));
-    void origin;
   }
 
   /**
@@ -904,7 +903,7 @@ ${noticeHtml}${toolHtml}${revealHtml}
    * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
    */
   private async operatorLoginLinkPage(req: http.IncomingMessage, res: http.ServerResponse, origin: string, id: string) {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    if (!this.opEnabled()) return this.opDisabledPage(res);
     const exp = this.opLoginLinks.get(id);
     const valid = typeof exp === "number" && exp > Date.now();
     const notice = (msg: string, kind: "ok" | "err" = "ok") => {
@@ -945,7 +944,7 @@ ${valid ? `<div class="card">
   }
 
   /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
-  private operatorRevealLinkPage(req: http.IncomingMessage, res: http.ServerResponse, id: string) {
+  private operatorRevealLinkPage(res: http.ServerResponse, id: string) {
     const now = Date.now();
     for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
     const r = this.opRevealLinks.get(id);
@@ -1145,7 +1144,7 @@ ${valid ? `<div class="card">
 ${error ? `<p class="e">${esc(error)}</p>` : ""}
 <div class="card">
 <h2 class="flush-top">GitHub ile giriş</h2>
-${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyla gir; ayarların o hesaba bağlanır.</p>
+${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın GitHub hesabıyla gir; ayarların o hesaba bağlanır.</p>
 <p><a class="btn" href="/settings/login" data-once>GitHub ile giriş yap</a></p>`
     : `<p class="muted">Bu sunucuda GitHub girişi yapılandırılmamış. Operatör token'ı ile gir.</p>`}
 </div>
@@ -1180,7 +1179,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
       const enabled = !s.disabledTools.includes(name);
       return `<label class="chip"><input type="checkbox" name="tool" value="${esc(name)}"${enabled ? " checked" : ""}> <code>${esc(name)}</code></label>`;
     }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
+    const cmdRows = s.allowedCommands.map((c) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
     const urlRows = s.allowedUrls.map(u => `<li><code>${esc(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc(u)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
 
     const body = `${heading("Ayarlar", `Kullanıcı: ${user}`)}
@@ -1240,7 +1239,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
 
 <div class="card">
 <h2 class="flush-top">Çıkış</h2>
-<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> ile listeden sil.</p>
+<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> ile, ChatGPT'de ise bağlayıcıyı listeden kaldırarak sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>Çıkış yap ve bağlantıyı kes</button>
 </form>
@@ -1305,7 +1304,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
     const body = `${heading("Çıkış yapıldı")}
 <div class="card">
 <p>${revoked} MCP oturumu sunucuda iptal edildi; bağlantı düştü.</p>
-<p><strong>Son adım (Claude tarafı):</strong> Claude → <strong>Ayarlar → Bağlayıcılar</strong> → <code>hardtools</code> → <strong>Kaldır</strong>. Sunucu, Claude'un listesindeki kaydı silemez; kaldırma işlemi istemcide yapılır.</p>
+<p><strong>Son adım (istemci tarafı):</strong> Claude → <strong>Ayarlar → Bağlayıcılar</strong> → <code>hardtools</code> → <strong>Kaldır</strong>; ChatGPT'de de bağlayıcıyı listeden kaldır. Sunucu, Claude'un listesindeki kaydı silemez; kaldırma işlemi istemcide yapılır.</p>
 <p><a class="btn" href="${esc(origin)}/settings">Tekrar giriş</a></p>
 </div>`;
     this.html(res, 200, uiPage({ title: "Çıkış", subtitle: "settings", body }));
@@ -1328,7 +1327,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
   private gh() { return (this.o.github?.webBase ?? "https://github.com").replace(/\/+$/, ""); }
   private ghApi() { return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, ""); }
 
-  private async startLogin(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
+  private async startLogin(res: http.ServerResponse) {
     const gh = this.o.github;
     if (!gh?.clientId) return this.loginPage(res, "GitHub girişi yapılandırılmamış.");
     const dc = await this.ghJson(`${this.gh()}/login/device/code`, {

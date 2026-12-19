@@ -28,7 +28,7 @@ const ok = (cond, msg) => { if (!cond) problems.push(msg); console.log(`${cond ?
 
 // 1) İlk hesap CLI ile (kayıt davet koduna bağlanacak)
 const cli = (...args) => spawnSync(process.execPath, [entry, "--local-user", ...args], { env, encoding: "utf8", input: "" });
-let r = cli("add", "sahip", "--password", "Ilk-Parola-42x");
+const r = cli("add", "sahip", "--password", "Ilk-Parola-42x");
 ok(r.status === 0, "CLI hesap açma: " + (r.stdout + r.stderr).trim());
 
 // 2) Eski bir sohbet kökü (devralma için) ve başka hesabın kökü

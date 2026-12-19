@@ -12,7 +12,6 @@
 //
 // Parola verilmezse güçlü bir parola üretilip bir kez yazdırılır (hiçbir yere kaydedilmez).
 import crypto from "node:crypto";
-import fs from "node:fs";
 import path from "node:path";
 import { LocalAccounts, passwordProblem } from "./localauth.js";
 
@@ -50,7 +49,6 @@ export async function localUserCli(argv: string[], opts: LocalCliOptions = {}): 
     const v = rest[i + 1];
     return v && !v.startsWith("--") ? v : "";
   };
-  const positional = rest.filter((v, i) => !v.startsWith("--") && !(i > 0 && rest[i - 1] === "--ttl" && false));
   const userArg = rest.find(v => !v.startsWith("--"));
 
   const store = opts.stateDir ? path.join(opts.stateDir, "local-accounts.json") : undefined;
@@ -125,5 +123,4 @@ export async function localUserCli(argv: string[], opts: LocalCliOptions = {}): 
       console.error(LOCAL_CLI_USAGE);
       return 2;
   }
-  void positional; void fs;
 }

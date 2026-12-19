@@ -90,7 +90,7 @@ test("user input v2: browser form renders selects, textareas, secret boxes and a
     writeHead(code) { this.statusCode = code; },
     end(body) { this.body = body; },
   };
-  inputs.handle({ method: "GET", url: `/ui/input/${req.id}`, headers: {}, on() {} }, res, `/ui/input/${req.id}`, "http://127.0.0.1:1");
+  inputs.handle({ method: "GET", url: `/ui/input/${req.id}`, headers: {}, on() {} }, res, `/ui/input/${req.id}`);
   assert.equal(res.statusCode, 200);
   assert.match(res.body, /<select id="f_mod"/);
   assert.match(res.body, /<option selected>b<\/option>/);
@@ -102,7 +102,7 @@ test("user input v2: browser form renders selects, textareas, secret boxes and a
 
 test("user input v2: POST submit and cancel work over the real HTTP handler", async (t) => {
   const inputs = new UserInputs();
-  const srv = http.createServer((req, res) => { if (!inputs.handle(req, res, (req.url ?? "").split("?")[0], "http://127.0.0.1:1")) { res.writeHead(404); res.end(); } });
+  const srv = http.createServer((req, res) => { if (!inputs.handle(req, res, (req.url ?? "").split("?")[0])) { res.writeHead(404); res.end(); } });
   await new Promise((r) => srv.listen(0, "127.0.0.1", () => r()));
   t.after(() => srv.close());
   const port = srv.address().port;

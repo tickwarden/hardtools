@@ -477,7 +477,7 @@ export class UserInputs {
 
   // ---- browser UI -------------------------------------------------------------------
   /** Serve /ui/input/<id>. Returns false when the path is not ours. */
-  handle(req: IncomingMessage, res: ServerResponse, path: string, origin: string): boolean {
+  handle(req: IncomingMessage, res: ServerResponse, path: string): boolean {
     const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path);
     if (!m) return false;
     const id = m[1];

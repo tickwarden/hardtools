@@ -130,7 +130,7 @@ test("ht_ask: tek seçim + serbest metin, en az iki seçenek kuralı", async (t)
   assert.equal(answer.answer, "Fly — ucuz");
 });
 
-test("ht_ask: yeniden başlatmaya dayanıklı — cevap diskte kalır, sırlar yazılmaz", async (t) => {
+test("ht_ask: yeniden başlatmaya dayanıklı — cevap diskte kalır, sırlar yazılmaz", async () => {
   const dir = tmp("ht-ask-store-");
   const store = path.join(dir, "state", "inputs.json");
   const { UserInputs } = await import("../dist/user-input.js");
