@@ -2916,8 +2916,8 @@ var require_validate = __commonJS({
           return data;
       }
       let expr = data;
-      const segments = jsonPointer.split("/");
-      for (const segment of segments) {
+      const segments2 = jsonPointer.split("/");
+      for (const segment of segments2) {
         if (segment) {
           data = (0, codegen_1._)`${data}${(0, codegen_1.getProperty)((0, util_1.unescapeJsonPointer)(segment))}`;
           expr = (0, codegen_1._)`${expr} && ${data}`;
@@ -3367,8 +3367,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path23) {
-      let input = path23;
+    function removeDotSegments(path25) {
+      let input = path25;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3442,16 +3442,16 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path23) {
-      if (path23 === "" || path23[0] === "/") {
-        return removeDotSegments(path23);
+    function removeDotSegmentsRelative(path25) {
+      if (path25 === "" || path25[0] === "/") {
+        return removeDotSegments(path25);
       }
-      const segments = path23.split("/");
-      const last = segments.length - 1;
+      const segments2 = path25.split("/");
+      const last = segments2.length - 1;
       const output = [];
       let trailingDirectory = false;
       for (let i = 0; i <= last; i++) {
-        const segment = segments[i];
+        const segment = segments2[i];
         if (segment === "." || segment === "..") {
           if (segment === "..") {
             if (output.length !== 0 && output[output.length - 1] !== "..") {
@@ -3809,8 +3809,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path23 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path23 && path23 !== "/" ? path23 : void 0;
+        const path25 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path25 && path25 !== "/" ? path25 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -3976,7 +3976,7 @@ var require_fast_uri = __commonJS({
         normalizeString(uri, options);
       } else if (typeof uri === "object") {
         uri = /** @type {T} */
-        parse3(serialize(uri, options), options);
+        parse3(serialize2(uri, options), options);
       }
       return uri;
     }
@@ -4014,13 +4014,13 @@ var require_fast_uri = __commonJS({
         throw new Error(resolved.error);
       }
       schemelessOptions.skipEscape = true;
-      return serialize(resolved, schemelessOptions);
+      return serialize2(resolved, schemelessOptions);
     }
     function resolveComponent(base, relative, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
-        base = parse3(serialize(base, options), options);
-        relative = parse3(serialize(relative, options), options);
+        base = parse3(serialize2(base, options), options);
+        relative = parse3(serialize2(relative, options), options);
       }
       options = options || {};
       if (!options.tolerant && relative.scheme) {
@@ -4075,7 +4075,7 @@ var require_fast_uri = __commonJS({
       const normalizedB = normalizeComparableURI(uriB, options);
       return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
     }
-    function serialize(cmpts, opts) {
+    function serialize2(cmpts, opts) {
       const component = {
         host: cmpts.host,
         scheme: cmpts.scheme,
@@ -4347,7 +4347,7 @@ var require_fast_uri = __commonJS({
     function normalizeStringWithStatus(uri, opts) {
       const { parsed, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = parseWithStatus(uri, opts);
       return {
-        normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize(parsed, opts),
+        normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize2(parsed, opts),
         malformedAuthorityOrPort,
         malformedPercentEncoding,
         malformedSchemeSpecific,
@@ -4361,7 +4361,7 @@ var require_fast_uri = __commonJS({
       }
       let value;
       try {
-        value = typeof uri === "string" ? uri : serialize(uri, opts);
+        value = typeof uri === "string" ? uri : serialize2(uri, opts);
       } catch {
         return void 0;
       }
@@ -4374,7 +4374,7 @@ var require_fast_uri = __commonJS({
       resolve,
       resolveComponent,
       equal,
-      serialize,
+      serialize: serialize2,
       parse: parse3
     };
     module.exports = fastUri;
@@ -4792,9 +4792,9 @@ var require_core = __commonJS({
         const rules = this.RULES.all;
         metaSchema = JSON.parse(JSON.stringify(metaSchema));
         for (const jsonPointer of keywordsJsonPointers) {
-          const segments = jsonPointer.split("/").slice(1);
+          const segments2 = jsonPointer.split("/").slice(1);
           let keywords = metaSchema;
-          for (const seg of segments)
+          for (const seg of segments2)
             keywords = keywords[seg];
           for (const key in rules) {
             const rule = rules[key];
@@ -6620,11 +6620,11 @@ var require_format = __commonJS({
           }
           function getFormat(fmtDef) {
             const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
-            const fmt = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
+            const fmt2 = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
             if (typeof fmtDef == "object" && !(fmtDef instanceof RegExp)) {
-              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt}.validate`];
+              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt2}.validate`];
             }
-            return ["string", fmtDef, fmt];
+            return ["string", fmtDef, fmt2];
           }
           function validCondition() {
             if (typeof formatDef == "object" && !(formatDef instanceof RegExp) && formatDef.async) {
@@ -7286,8 +7286,8 @@ var require_limit = __commonJS({
             ref: self.formats,
             code: opts.code.formats
           });
-          const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
-          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
+          const fmt2 = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
+          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt2} != "object"`, (0, codegen_1._)`${fmt2} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt2}.compare != "function"`, compareCode(fmt2)));
         }
         function validateFormat() {
           const format = fCxt.schema;
@@ -7297,15 +7297,15 @@ var require_limit = __commonJS({
           if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
             throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
           }
-          const fmt = gen.scopeValue("formats", {
+          const fmt2 = gen.scopeValue("formats", {
             key: format,
             ref: fmtDef,
             code: opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(format)}` : void 0
           });
-          cxt.fail$data(compareCode(fmt));
+          cxt.fail$data(compareCode(fmt2));
         }
-        function compareCode(fmt) {
-          return (0, codegen_1._)`${fmt}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
+        function compareCode(fmt2) {
+          return (0, codegen_1._)`${fmt2}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
         }
       },
       dependencies: ["format"]
@@ -7347,12 +7347,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs21, exportName) {
+    function addFormats(ajv, list, fs23, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs21[f]);
+        ajv.addFormat(f, fs23[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7597,10 +7597,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path23) {
-  if (!path23)
+function getElementAtPath(obj, path25) {
+  if (!path25)
     return obj;
-  return path23.reduce((acc, key) => acc?.[key], obj);
+  return path25.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -7940,11 +7940,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path23, issues) {
+function prefixIssues(path25, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path23);
+    iss.path.unshift(path25);
     return iss;
   });
 }
@@ -8402,16 +8402,16 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
 }
 function formatError(error2, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error3, path23 = []) => {
+  const processError = (error3, path25 = []) => {
     for (const issue2 of error3.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path23, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path25, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path23, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path25, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path23, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path25, ...issue2.path]);
       } else {
-        const fullpath = [...path23, ...issue2.path];
+        const fullpath = [...path25, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -12795,9 +12795,9 @@ function equalSecret(candidate, expected) {
 }
 
 // src/index.ts
-import crypto16 from "node:crypto";
-import fs20 from "node:fs";
-import path22 from "node:path";
+import crypto18 from "node:crypto";
+import fs22 from "node:fs";
+import path24 from "node:path";
 import { basename as pathBase, dirname as pathDir } from "node:path";
 import http3 from "node:http";
 
@@ -16423,19 +16423,22 @@ function enforceSecrets(policy, text, what) {
 var ZERO = "0".repeat(64);
 var CHUNK = 128 * 1024;
 var sha = (s) => crypto2.createHash("sha256").update(s).digest("hex");
+var SEGMENT_NAME = /^[A-Za-z0-9._-]{1,200}\.s(\d{1,6})\.jsonl$/;
 var Audit = class _Audit {
-  constructor(dir, failClosed, parent) {
+  constructor(dir, failClosed, parent, rotation = { maxBytes: 0, keep: 0 }) {
     this.dir = dir;
     this.failClosed = failClosed;
     this.parent = parent;
+    this.rotation = rotation;
     fs2.mkdirSync(dir, { recursive: true, mode: 448 });
     try {
       fs2.chmodSync(dir, 448);
     } catch {
     }
     const stamp2 = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
-    this.file = path2.join(dir, `${stamp2}-${process.pid}-${crypto2.randomUUID()}.jsonl`);
-    const fd = fs2.openSync(this.file, "wx", 384);
+    this.base = `${stamp2}-${process.pid}-${crypto2.randomUUID()}`;
+    this.cur = path2.join(dir, `${this.base}.jsonl`);
+    const fd = fs2.openSync(this.cur, "wx", 384);
     try {
       this.identity = fs2.fstatSync(fd);
     } finally {
@@ -16445,14 +16448,24 @@ var Audit = class _Audit {
   dir;
   failClosed;
   parent;
-  file;
+  rotation;
+  cur;
+  /** File name without ".jsonl"; segments are `${base}.s${n}.jsonl`. */
+  base;
+  segIdx = 0;
+  bytes = 0;
+  rotateRetryAt = 0;
   prev = ZERO;
   seq = 0;
   identity;
   grants = /* @__PURE__ */ new Map();
   snapshots = /* @__PURE__ */ new Map();
+  /** The segment currently being written. */
+  get file() {
+    return this.cur;
+  }
   open(flags) {
-    const fd = fs2.openSync(this.file, flags | (fs2.constants.O_NOFOLLOW ?? 0) | (fs2.constants.O_NONBLOCK ?? 0));
+    const fd = fs2.openSync(this.cur, flags | (fs2.constants.O_NOFOLLOW ?? 0) | (fs2.constants.O_NONBLOCK ?? 0));
     try {
       const st = fs2.fstatSync(fd);
       if (!st.isFile() || st.nlink !== 1 || st.ino !== this.identity.ino || st.dev !== this.identity.dev)
@@ -16475,27 +16488,92 @@ var Audit = class _Audit {
       return hit.chain;
     }
     if (this.grants.size >= 256) throw new PolicyError("audit_capacity", "too many active audit scopes");
-    const child = new _Audit(this.dir, this.failClosed, this);
+    const child = new _Audit(this.dir, this.failClosed, this, this.rotation);
     child.write({ ev: "scope_start", scope: "authorization" });
     this.grants.set(owner, { chain: child, lastUse: now });
     return child;
   }
   write(entry) {
-    this.parent?.write({ ...entry, segment: path2.basename(this.file) });
-    try {
-      const rec = { ts: (/* @__PURE__ */ new Date()).toISOString(), seq: this.seq, ...entry, prev: this.prev };
-      const hash = sha(JSON.stringify(rec));
-      const fd = this.open(fs2.constants.O_WRONLY | fs2.constants.O_APPEND);
+    if (this.rotation.maxBytes > 0 && this.bytes >= this.rotation.maxBytes && Date.now() >= this.rotateRetryAt) {
       try {
-        fs2.writeFileSync(fd, JSON.stringify({ ...rec, hash }) + "\n");
-      } finally {
-        fs2.closeSync(fd);
+        this.rotate();
+      } catch (e) {
+        if (this.failClosed) throw new Error(`audit log rotation failed (fail-closed): ${e.message}`);
+        this.rotateRetryAt = Date.now() + 6e4;
+        console.error("[hardtools] audit rotation failed:", e.message);
       }
-      this.seq++;
-      this.prev = hash;
+    }
+    this.parent?.write({ ...entry, segment: path2.basename(this.cur) });
+    try {
+      this.appendRaw(entry);
     } catch (e) {
       if (this.failClosed) throw new Error(`audit log write failed (fail-closed): ${e.message}`);
       console.error("[hardtools] audit write failed:", e.message);
+    }
+  }
+  /** One chained record; throws on any I/O problem. */
+  appendRaw(entry) {
+    const rec = { ts: (/* @__PURE__ */ new Date()).toISOString(), seq: this.seq, ...entry, prev: this.prev };
+    const hash = sha(JSON.stringify(rec));
+    const line = JSON.stringify({ ...rec, hash }) + "\n";
+    const fd = this.open(fs2.constants.O_WRONLY | fs2.constants.O_APPEND);
+    try {
+      fs2.writeFileSync(fd, line);
+    } finally {
+      fs2.closeSync(fd);
+    }
+    this.seq++;
+    this.prev = hash;
+    this.bytes += Buffer.byteLength(line);
+  }
+  rotate() {
+    const oldName = path2.basename(this.cur), idx = this.segIdx + 1;
+    const nextName = `${this.base}.s${idx}.jsonl`, next = path2.join(this.dir, nextName);
+    const nfd = fs2.openSync(next, "wx", 384);
+    let nextId;
+    try {
+      nextId = fs2.fstatSync(nfd);
+    } finally {
+      fs2.closeSync(nfd);
+    }
+    try {
+      this.appendRaw({ ev: "segment_end", index: this.segIdx, next: nextName });
+    } catch (e) {
+      try {
+        fs2.unlinkSync(next);
+      } catch {
+      }
+      throw e;
+    }
+    const sealedHead = this.prev, sealedEntries = this.seq;
+    this.cur = next;
+    this.identity = nextId;
+    this.segIdx = idx;
+    this.bytes = 0;
+    this.seq = 0;
+    this.prev = ZERO;
+    this.snapshots.clear();
+    this.appendRaw({ ev: "segment_start", index: idx, prev_segment: oldName, prev_head: sealedHead, prev_entries: sealedEntries });
+    this.parent?.write({ ev: "segment_rotated", from: oldName, to: nextName, segment: nextName });
+    this.prune();
+  }
+  /** Opt-in retention: delete this chain's segments older than the newest `keep`. Default keeps everything. */
+  prune() {
+    if (this.rotation.keep <= 0) return;
+    const removed = [];
+    for (let i = 0; i <= this.segIdx - this.rotation.keep; i++) {
+      const name = i === 0 ? `${this.base}.jsonl` : `${this.base}.s${i}.jsonl`;
+      try {
+        fs2.unlinkSync(path2.join(this.dir, name));
+        removed.push(name);
+      } catch {
+      }
+    }
+    if (removed.length) {
+      try {
+        this.appendRaw({ ev: "segments_pruned", files: removed });
+      } catch {
+      }
     }
   }
   verify() {
@@ -16574,8 +16652,56 @@ function verifyAuditText(text, expectedHead) {
   if (expectedHead !== void 0 && prev !== expectedHead) return { ok: false, entries: lines.length, reason: "expected head does not match (wrong snapshot or missing tail)" };
   return { ok: true, entries: lines.length };
 }
-function verifyAuditFile(file, expectedHead) {
-  return verifyAuditText(fs2.readFileSync(file, "utf8"), expectedHead);
+function verifyAuditChain(first, expectedHead) {
+  const dir = path2.dirname(first);
+  let file = first, total = 0, segments2 = 0, anchored, prevInfo = null;
+  const seen = /* @__PURE__ */ new Set();
+  for (; ; ) {
+    const name = path2.basename(file);
+    const fail = (reason, extra = {}) => ({ ok: false, entries: total, reason, ...segments2 > 1 && { segments: segments2 }, ...segments2 > 1 && { file: name }, ...extra });
+    if (seen.has(file) || seen.size > 1e5) return fail("segment links form a loop");
+    seen.add(file);
+    segments2++;
+    let text;
+    try {
+      text = fs2.readFileSync(file, "utf8");
+    } catch {
+      return fail("segment file missing or unreadable");
+    }
+    const lines = text.split("\n");
+    if (lines.at(-1) === "") lines.pop();
+    const recs = [];
+    for (const l of lines) {
+      try {
+        recs.push(JSON.parse(l));
+      } catch {
+      }
+    }
+    const last = recs.length === lines.length ? recs.at(-1) : void 0;
+    const next = last?.ev === "segment_end" && typeof last.next === "string" ? last.next : null;
+    const r = verifyAuditText(text, next ? void 0 : expectedHead);
+    if (!r.ok) {
+      total += r.entries;
+      return fail(r.reason ?? "verification failed", { entries: total, ...r.brokenAt !== void 0 && { brokenAt: r.brokenAt } });
+    }
+    const head = recs.at(-1)?.hash ?? ZERO, firstRec = recs[0];
+    const idx = firstRec?.ev === "segment_start" && Number.isInteger(firstRec.index) ? firstRec.index : prevInfo ? prevInfo.index + 1 : 0;
+    if (segments2 === 1) {
+      if (firstRec?.ev === "segment_start") anchored = firstRec.index;
+    } else if (recs.length) {
+      const p = prevInfo;
+      if (firstRec?.ev !== "segment_start" || firstRec.prev_segment !== p.name || firstRec.prev_head !== p.head || firstRec.prev_entries !== p.entries || firstRec.index !== p.index + 1) {
+        total += r.entries;
+        return fail("segment does not continue the previous one", { entries: total, brokenAt: 0 });
+      }
+    }
+    total += r.entries;
+    if (!next) break;
+    if (!SEGMENT_NAME.test(next) || path2.basename(next) !== next) return fail("segment_end points outside the log directory");
+    prevInfo = { name, head, entries: r.entries, index: idx };
+    file = path2.join(dir, next);
+  }
+  return { ok: true, entries: total, ...segments2 > 1 && { segments: segments2 }, ...anchored !== void 0 && { anchoredAtSegment: anchored } };
 }
 function summarize(v, max = 400) {
   if (typeof v === "string") {
@@ -16587,7 +16713,225 @@ function summarize(v, max = 400) {
   return v;
 }
 
+// src/custom-profile.ts
+var ALWAYS_ON_TOOLS = ["ht_list_all_tools", "ht_manage_tool", "ht_status"];
+var ToolRuleSchema = object({
+  enabled: boolean2(),
+  maxCallsPerMinute: number2().int().positive().max(1e5)
+}).strict().partial();
+var CustomSchema = object({
+  extends: _enum(["strict", "balanced", "open"]),
+  lock: boolean2(),
+  tools: record(string2().regex(/^ht_[a-z0-9_]{1,60}$/), ToolRuleSchema)
+}).strict().partial().superRefine((c, ctx) => {
+  for (const [name, rule] of Object.entries(c.tools ?? {})) {
+    if (rule.enabled === false && ALWAYS_ON_TOOLS.includes(name)) {
+      ctx.addIssue({ code: "custom", path: ["tools", name, "enabled"], message: `${name} cannot be disabled (management tool)` });
+    }
+  }
+});
+function resolveCustom(c) {
+  return { extends: c?.extends ?? null, lock: c?.lock ?? false, tools: { ...c?.tools ?? {} } };
+}
+function toolDisabledByPolicy(p, tool) {
+  return p.custom?.tools[tool]?.enabled === false && !ALWAYS_ON_TOOLS.includes(tool);
+}
+function assertKnownTools(p, known) {
+  const unknown2 = Object.keys(p.custom?.tools ?? {}).filter((n) => !known.includes(n));
+  if (unknown2.length) throw new Error(`hardtools: custom.tools names unknown tool(s): ${unknown2.join(", ")}`);
+}
+var ToolLimiter = class {
+  constructor(rules, now = Date.now) {
+    this.rules = rules;
+    this.now = now;
+  }
+  rules;
+  now;
+  hits = /* @__PURE__ */ new Map();
+  check(tool) {
+    const max = this.rules[tool]?.maxCallsPerMinute;
+    if (!max) return;
+    const t = this.now(), q = (this.hits.get(tool) ?? []).filter((x) => t - x < 6e4);
+    if (q.length >= max) {
+      this.hits.set(tool, q);
+      const wait = Math.max(1, Math.ceil((6e4 - (t - q[0])) / 1e3));
+      throw new PolicyError("rate_limited", `${tool}: the custom policy allows ${max} call(s) per minute; retry in about ${wait}s`);
+    }
+    q.push(t);
+    this.hits.set(tool, q);
+  }
+};
+var limiters = /* @__PURE__ */ new WeakMap();
+var NO_LIMITS = new ToolLimiter({});
+function limiterFor(p) {
+  const c = p.custom;
+  if (!c) return NO_LIMITS;
+  let l = limiters.get(c);
+  if (!l) {
+    l = new ToolLimiter(c.tools);
+    limiters.set(c, l);
+  }
+  return l;
+}
+function narrowAllowCommands(operator, user) {
+  if (!operator.length) return user;
+  const kept = user.filter((c) => operator.includes(c));
+  return kept.length ? kept : operator;
+}
+function narrowAllowDomains(operator, user) {
+  if (!operator.length) return user;
+  if (operator.includes("*")) return user;
+  const covered = (d) => !/[*?]/.test(d) && operator.some((o) => d === o || d.endsWith("." + o));
+  const kept = user.filter(covered);
+  return kept.length ? kept : operator;
+}
+function lintPolicy(p) {
+  const out = [];
+  const add = (cond, id, level, message) => {
+    if (cond) out.push({ id, level, message });
+  };
+  const sh = p.shell, fs23 = p.fs, net3 = p.net;
+  add(
+    net3.enabled && net3.allowDomains.length === 0 && !net3.requireAllowDomains,
+    "net-open-egress",
+    "warn",
+    "net.allowDomains bo\u015F: model bir URL'nin sorgu dizesiyle veri d\u0131\u015Far\u0131 ta\u015F\u0131yabilir. Bir izin listesi ver veya requireAllowDomains a\xE7."
+  );
+  add(
+    net3.enabled && !net3.denyDomains.some((d) => d.includes("metadata")),
+    "net-metadata",
+    "warn",
+    "net.denyDomains bulut metadata adresini i\xE7ermiyor (SSRF ile kimlik bilgisi okunabilir)."
+  );
+  add(net3.schemes.includes("http"), "net-http", "info", "net.schemes d\xFCz http'ye izin veriyor.");
+  add(net3.loopbackPorts.length > 0, "net-loopback", "info", "net.loopbackPorts yerel servislere eri\u015Fim a\xE7\u0131yor.");
+  add(
+    sh.enabled && sh.allowShellSyntax && sh.denyCommands.length === 0 && sh.allowCommands.length === 0,
+    "shell-unrestricted",
+    "warn",
+    "Kabuk s\xF6zdizimi a\xE7\u0131k ve ne denyCommands ne allowCommands var: boru, y\xF6nlendirme ve komut zincirleri serbest."
+  );
+  add(
+    sh.enabled && sh.envAllow.includes("*"),
+    "shell-env-all",
+    "warn",
+    'shell.envAllow "*" i\xE7eriyor: ad\u0131 TOKEN/SECRET/PASSWORD/API_KEY gibi g\xF6r\xFCnenler hari\xE7 t\xFCm ortam de\u011Fi\u015Fkenleri komutlara ge\xE7er; farkl\u0131 adland\u0131r\u0131lm\u0131\u015F s\u0131rlar s\u0131zabilir.'
+  );
+  add(sh.enabled && !sh.confineArgPaths, "shell-unconfined", "warn", "shell.confineArgPaths kapal\u0131: arg\xFCman yollar\u0131 k\xF6klerle s\u0131n\u0131rlanmaz.");
+  add(sh.enabled && sh.allowRelativeExecutables, "shell-relative-exec", "warn", "shell.allowRelativeExecutables a\xE7\u0131k: \xE7al\u0131\u015Fma alan\u0131ndaki ikililer \xE7al\u0131\u015Ft\u0131r\u0131labilir.");
+  add(sh.enabled && !sh.sanitizePath, "shell-path", "info", "shell.sanitizePath kapal\u0131: PATH oldu\u011Fu gibi kullan\u0131l\u0131r.");
+  add(sh.maxTimeoutMs > 6e5, "shell-long-timeout", "info", "shell.maxTimeoutMs 10 dakikadan uzun.");
+  add(fs23.secretScan === "off", "fs-secret-scan-off", "warn", "fs.secretScan kapal\u0131: gizli anahtarlar dosyalara yaz\u0131l\u0131rken taranmaz.");
+  add(fs23.secretScan === "warn", "fs-secret-scan-warn", "info", "fs.secretScan yaln\u0131zca uyar\u0131yor, engellemiyor.");
+  add(fs23.denyRead.length === 0, "fs-deny-read-empty", "warn", "fs.denyRead bo\u015F: .env, anahtar ve kimlik bilgisi dosyalar\u0131 okunabilir.");
+  add(
+    fs23.writeEnabled && !fs23.denyWrite.some((g) => g === ".git" || g.startsWith(".git/")),
+    "fs-git-writable",
+    "warn",
+    ".git yazmaya kapal\u0131 de\u011Fil: git hook'lar\u0131 arac\u0131l\u0131\u011F\u0131yla kod \xE7al\u0131\u015Ft\u0131r\u0131labilir."
+  );
+  add(
+    fs23.writeEnabled && !fs23.denyWrite.some((g) => g.includes(".github/workflows")),
+    "fs-workflows-writable",
+    "info",
+    "CI i\u015F ak\u0131\u015Flar\u0131 (.github/workflows) yazmaya a\xE7\u0131k."
+  );
+  add(fs23.writeEnabled && !fs23.requireHashForOverwrite, "fs-overwrite-unchecked", "info", "fs.requireHashForOverwrite kapal\u0131: \xFCzerine yazma if_hash istemez.");
+  add(!p.audit.failClosed, "audit-fail-open", "info", "audit.failClosed kapal\u0131: g\xFCnl\xFCk yaz\u0131lamazsa i\u015Flem yine de s\xFCrer.");
+  add(p.audit.maxSegmentBytes === 0, "audit-no-rotation", "info", "audit.maxSegmentBytes 0: g\xFCnl\xFCk hi\xE7 b\xF6l\xFCnmez, tek dosya b\xFCy\xFCr.");
+  add(p.audit.keepSegments > 0, "audit-retention", "info", `audit.keepSegments=${p.audit.keepSegments}: daha eski g\xFCnl\xFCk segmentleri silinir.`);
+  add(
+    p.profile === "custom" && !p.custom?.lock,
+    "policy-unlocked",
+    "info",
+    "custom.lock kapal\u0131: y\xF6netici paneli politika dosyas\u0131n\u0131 de\u011Fi\u015Ftirebilir. Yaln\u0131zca terminalden y\xF6netmek i\xE7in custom.lock a\xE7."
+  );
+  return out;
+}
+function loosening(before, after) {
+  const out = [];
+  const bool = (name, b, a, looseWhen) => {
+    if (b !== a && a === looseWhen) out.push(`${name}: ${b} \u2192 ${a}`);
+  };
+  const num = (name, b, a) => {
+    if (a > b) out.push(`${name}: ${b} \u2192 ${a}`);
+  };
+  const removed = (name, b, a) => {
+    for (const x of b) if (!a.includes(x)) out.push(`${name}: "${x}" kald\u0131r\u0131ld\u0131`);
+  };
+  const added = (name, b, a) => {
+    for (const x of a) if (!b.includes(x)) out.push(`${name}: "${x}" eklendi`);
+  };
+  const allow = (name, b, a) => {
+    if (b.length > 0 && a.length === 0) out.push(`${name}: izin listesi kald\u0131r\u0131ld\u0131 (k\u0131s\u0131t yok)`);
+    else if (b.length > 0) added(name, b, a);
+  };
+  for (const k of ["enabled", "allowShellSyntax", "allowRelativeExecutables"]) bool(`shell.${k}`, before.shell[k], after.shell[k], true);
+  for (const k of ["confineArgPaths", "sanitizePath"]) bool(`shell.${k}`, before.shell[k], after.shell[k], false);
+  bool("net.enabled", before.net.enabled, after.net.enabled, true);
+  bool("net.requireAllowDomains", before.net.requireAllowDomains, after.net.requireAllowDomains, false);
+  bool("fs.writeEnabled", before.fs.writeEnabled, after.fs.writeEnabled, true);
+  bool("fs.requireHashForOverwrite", before.fs.requireHashForOverwrite, after.fs.requireHashForOverwrite, false);
+  bool("audit.failClosed", before.audit.failClosed, after.audit.failClosed, false);
+  const rank = { block: 2, warn: 1, off: 0 };
+  if (rank[after.fs.secretScan] < rank[before.fs.secretScan]) out.push(`fs.secretScan: ${before.fs.secretScan} \u2192 ${after.fs.secretScan}`);
+  for (const k of ["timeoutMs", "maxTimeoutMs", "maxOutputBytes", "maxConcurrent"]) num(`shell.${k}`, before.shell[k], after.shell[k]);
+  for (const k of ["maxReadBytes", "maxWriteBytes", "maxEditFiles"]) num(`fs.${k}`, before.fs[k], after.fs[k]);
+  for (const k of ["maxBytes", "timeoutMs", "maxRedirects"]) num(`net.${k}`, before.net[k], after.net[k]);
+  for (const k of ["denyRead", "denyWrite"]) removed(`fs.${k}`, before.fs[k], after.fs[k]);
+  added("fs.allowRead", before.fs.allowRead, after.fs.allowRead);
+  for (const k of ["denyCommands", "denyArgs", "shellDenyPatterns"]) removed(`shell.${k}`, before.shell[k], after.shell[k]);
+  allow("shell.allowCommands", before.shell.allowCommands, after.shell.allowCommands);
+  added("shell.envAllow", before.shell.envAllow, after.shell.envAllow);
+  removed("net.denyDomains", before.net.denyDomains, after.net.denyDomains);
+  allow("net.allowDomains", before.net.allowDomains, after.net.allowDomains);
+  allow("net.ports", before.net.ports, after.net.ports);
+  added("net.schemes", before.net.schemes, after.net.schemes);
+  added("net.loopbackPorts", before.net.loopbackPorts, after.net.loopbackPorts);
+  const kb2 = before.audit.keepSegments, ka = after.audit.keepSegments;
+  if (kb2 === 0 && ka > 0 || kb2 > 0 && ka > 0 && ka < kb2) out.push(`audit.keepSegments: ${kb2} \u2192 ${ka} (eski kan\u0131t silinir)`);
+  const cb = before.custom, ca = after.custom;
+  if (cb?.lock && ca && !ca.lock) out.push("custom.lock: true \u2192 false");
+  for (const [tool, rule] of Object.entries(ca?.tools ?? {})) {
+    const prev = cb?.tools[tool];
+    if (prev?.enabled === false && rule.enabled !== false) out.push(`custom.tools.${tool}: yeniden etkin`);
+    if (prev?.maxCallsPerMinute && (!rule.maxCallsPerMinute || rule.maxCallsPerMinute > prev.maxCallsPerMinute)) out.push(`custom.tools.${tool}.maxCallsPerMinute: gev\u015Fetildi`);
+  }
+  for (const [tool, prev] of Object.entries(cb?.tools ?? {})) {
+    if (!ca?.tools[tool]) {
+      if (prev.enabled === false) out.push(`custom.tools.${tool}: yeniden etkin`);
+      if (prev.maxCallsPerMinute) out.push(`custom.tools.${tool}.maxCallsPerMinute: kald\u0131r\u0131ld\u0131`);
+    }
+  }
+  return [...new Set(out)];
+}
+function diffOverrides(a, b) {
+  const flat = (v, pre = "", out = /* @__PURE__ */ new Map()) => {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const entries = Object.entries(v);
+      if (!entries.length && pre) out.set(pre, {});
+      for (const [k, x] of entries) flat(x, pre ? `${pre}.${k}` : k, out);
+    } else if (pre) out.set(pre, v);
+    return out;
+  };
+  const fa = flat(a), fb = flat(b), changes = [];
+  for (const k of [.../* @__PURE__ */ new Set([...fa.keys(), ...fb.keys()])].sort()) {
+    if (JSON.stringify(fa.get(k)) !== JSON.stringify(fb.get(k))) changes.push({ path: k, from: fa.get(k), to: fb.get(k) });
+  }
+  return changes;
+}
+
+// src/policy-cli.ts
+import fs5 from "node:fs";
+import os2 from "node:os";
+
+// src/policy-store.ts
+import fs4 from "node:fs";
+import path4 from "node:path";
+import crypto4 from "node:crypto";
+
 // src/config.ts
+import crypto3 from "node:crypto";
 import fs3 from "node:fs";
 import os from "node:os";
 import path3 from "node:path";
@@ -16643,16 +16987,21 @@ var SearchSchema = object({
 }).strict();
 var AuditSchema = object({
   dir: string2().nullable(),
-  failClosed: boolean2()
+  failClosed: boolean2(),
+  /** Start a new hash-linked segment once the log file reaches this many bytes. 0 = never rotate. */
+  maxSegmentBytes: number2().int().nonnegative(),
+  /** Keep only the newest N segments of a log chain (deletes older files). 0 = keep everything. */
+  keepSegments: number2().int().nonnegative()
 }).strict();
 var OverrideSchema = object({
-  profile: _enum(["strict", "balanced", "open"]),
+  profile: _enum(["strict", "balanced", "open", "custom"]),
   roots: array(string2()),
   fs: FsSchema.partial(),
   shell: ShellSchema.partial(),
   net: NetSchema.partial(),
   search: SearchSchema.partial(),
-  audit: AuditSchema.partial()
+  audit: AuditSchema.partial(),
+  custom: CustomSchema
 }).strict().partial();
 var SENSITIVE = [
   ".env",
@@ -16684,7 +17033,7 @@ var DENY_GIT = [];
 var DENY_NET = [];
 var BASE = {
   search: { maxFileBytes: 2 * 1024 * 1024, maxResults: 200, timeBudgetMs: 1e4 },
-  audit: { dir: null, failClosed: false }
+  audit: { dir: null, failClosed: false, maxSegmentBytes: 64 << 20, keepSegments: 0 }
 };
 var PROFILES = {
   strict: {
@@ -16834,16 +17183,30 @@ var PROFILES = {
 function defaultConfigPath() {
   return process.env.HARDTOOLS_CONFIG ?? path3.join(os.homedir(), ".hardtools", "config.json");
 }
+var CUSTOM_BASE = {
+  ...PROFILES.balanced,
+  fs: { ...PROFILES.balanced.fs, denyWrite: [...PROFILES.strict.fs.denyWrite] },
+  audit: { ...PROFILES.balanced.audit, failClosed: true }
+};
+function textVersion(text) {
+  return crypto3.createHash("sha256").update(text).digest("hex").slice(0, 16);
+}
+function checkOverride(data) {
+  const r = OverrideSchema.safeParse(data);
+  return r.success ? [] : r.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);
+}
 function loadPolicy(opts = {}) {
   let file = {};
   const cfgPath = opts.configPath === void 0 ? defaultConfigPath() : opts.configPath;
-  let usedConfig = null;
+  let usedConfig = null, usedVersion = null;
   if (opts.override !== void 0) {
     file = opts.override;
   } else if (cfgPath && fs3.existsSync(cfgPath)) {
     try {
-      file = JSON.parse(fs3.readFileSync(cfgPath, "utf8"));
+      const text = fs3.readFileSync(cfgPath, "utf8");
+      file = JSON.parse(text);
       usedConfig = fs3.realpathSync(cfgPath);
+      usedVersion = textVersion(text);
     } catch (e) {
       throw new Error(`hardtools: cannot parse config ${cfgPath}: ${e.message}`);
     }
@@ -16854,15 +17217,24 @@ function loadPolicy(opts = {}) {
   }
   const o = parsed.data;
   const profile = opts.profile ?? process.env.HARDTOOLS_PROFILE ?? o.profile ?? "balanced";
-  if (!(profile in PROFILES)) throw new Error(`hardtools: unknown profile "${profile}"`);
-  const base = PROFILES[profile];
+  if (profile !== "custom" && !Object.hasOwn(PROFILES, profile)) throw new Error(`hardtools: unknown profile "${profile}"`);
+  if (o.custom && profile !== "custom") {
+    throw new Error(`hardtools: the config has a "custom" block but the active profile is "${profile}". Set "profile": "custom" (or remove the block).`);
+  }
+  const custom2 = profile === "custom" ? resolveCustom(o.custom) : void 0;
+  const baseProfile = custom2 ? custom2.extends ?? "balanced" : profile;
+  const base = custom2 ? custom2.extends ? PROFILES[custom2.extends] : CUSTOM_BASE : PROFILES[profile];
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path3.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
-  const roots = validateRoots(rootsIn, profile);
+  const roots = validateRoots(rootsIn, profile === "custom" ? "strict" : profile);
   const auditDir = path3.resolve(o.audit?.dir ?? base.audit.dir ?? path3.join(os.homedir(), ".hardtools", "audit"));
   const protectedDirs = [auditDir, path3.join(os.homedir(), ".hardtools")];
   if (usedConfig) protectedDirs.push(path3.dirname(usedConfig));
+  if (cfgPath) protectedDirs.push(path3.dirname(path3.resolve(cfgPath)));
   const policy = {
     profile,
+    baseProfile,
+    ...custom2 ? { custom: custom2 } : {},
+    source: { file: usedConfig, version: usedVersion },
     roots,
     protectedDirs: [...new Set(protectedDirs.map((d) => safeReal(d)))],
     fs: { ...base.fs, ...o.fs ?? {} },
@@ -16920,71 +17292,566 @@ function validateRoots(input, profile) {
   return [...new Set(out)];
 }
 
-// src/oauth.ts
-import crypto3 from "node:crypto";
+// src/policy-store.ts
+var PolicyStoreError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+  code;
+};
+var NONE2 = "none";
+var BACKUPS_KEPT = 10;
+function readPolicyFile(file) {
+  let text = "", exists = false;
+  try {
+    const st = fs4.lstatSync(file);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    text = fs4.readFileSync(file, "utf8");
+    exists = true;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  const version2 = exists ? textVersion(text) : NONE2;
+  if (!exists || !text.trim()) return { path: file, exists, text, version: version2, data: {} };
+  const parsed = parseText(text);
+  if (!parsed.ok) throw new PolicyStoreError("invalid", `${file}: ${parsed.errors.join("; ")}`);
+  return { path: file, exists, text, version: version2, data: parsed.data };
+}
+function parseText(text) {
+  let v;
+  try {
+    v = JSON.parse(text);
+  } catch (e) {
+    return { ok: false, errors: [`not valid JSON: ${e.message}`] };
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { ok: false, errors: ["the policy file must be a JSON object"] };
+  return { ok: true, data: v };
+}
+var REGEX_LISTS = [["shell", "denyCommands"], ["shell", "denyArgs"], ["shell", "shellDenyPatterns"]];
+function validateData(data, knownTools) {
+  const errors = checkOverride(data);
+  if (!errors.length) {
+    for (const [section, key] of REGEX_LISTS) {
+      const list = data[section]?.[key];
+      if (!Array.isArray(list)) continue;
+      list.forEach((rx, i) => {
+        try {
+          new RegExp(String(rx), "i");
+        } catch (e) {
+          errors.push(`${section}.${key}[${i}]: not a valid regular expression (${e.message.replace(/^Invalid regular expression: /, "")})`);
+        }
+      });
+    }
+  }
+  if (data.custom !== void 0 && data.profile !== "custom") errors.push(`custom: a "custom" block requires "profile": "custom"`);
+  if (!errors.length && knownTools) {
+    try {
+      assertKnownTools({ custom: { extends: null, lock: false, tools: data.custom?.tools ?? {} } }, knownTools);
+    } catch (e) {
+      errors.push(e.message.replace(/^hardtools: /, ""));
+    }
+  }
+  return errors;
+}
+function previewEffective(data, roots) {
+  return loadPolicy({ override: data, configPath: null, roots, profile: data.profile ?? "balanced" });
+}
+function serialize(data) {
+  return JSON.stringify(data, null, 2) + "\n";
+}
+var BAD_SEGMENTS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
+function segments(p) {
+  const parts = p.split(".");
+  if (!p || parts.some((s) => !s || BAD_SEGMENTS.has(s) || !/^[A-Za-z0-9_-]+$/.test(s))) throw new PolicyStoreError("invalid", `bad key path: ${JSON.stringify(p)}`);
+  return parts;
+}
+var clone2 = (v) => JSON.parse(JSON.stringify(v));
+function getByPath(data, p) {
+  let cur = data;
+  for (const s of segments(p)) {
+    if (!cur || typeof cur !== "object" || !Object.hasOwn(cur, s)) return void 0;
+    cur = cur[s];
+  }
+  return cur;
+}
+function setByPath(data, p, value) {
+  const out = clone2(data), parts = segments(p);
+  let cur = out;
+  for (const s of parts.slice(0, -1)) {
+    const next = cur[s];
+    if (next === void 0) cur[s] = {};
+    else if (!next || typeof next !== "object" || Array.isArray(next)) throw new PolicyStoreError("invalid", `${s} is not an object, cannot set ${p}`);
+    cur = cur[s];
+  }
+  cur[parts.at(-1)] = value;
+  return out;
+}
+function unsetByPath(data, p) {
+  const out = clone2(data), parts = segments(p), chain = [out];
+  for (const s of parts.slice(0, -1)) {
+    const next = chain.at(-1)[s];
+    if (!next || typeof next !== "object" || Array.isArray(next)) return out;
+    chain.push(next);
+  }
+  delete chain.at(-1)[parts.at(-1)];
+  for (let i = parts.length - 1; i > 0; i--) {
+    if (Object.keys(chain[i]).length === 0) delete chain[i - 1][parts[i - 1]];
+    else break;
+  }
+  return out;
+}
+function writePolicyFile(file, text, expectedVersion) {
+  const dir = path4.dirname(file);
+  fs4.mkdirSync(dir, { recursive: true, mode: 448 });
+  let current = "", exists = false;
+  try {
+    const st = fs4.lstatSync(file);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    current = fs4.readFileSync(file, "utf8");
+    exists = true;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  const have = exists ? textVersion(current) : NONE2;
+  if (expectedVersion !== void 0 && expectedVersion !== have) {
+    throw new PolicyStoreError("conflict", "the policy file changed on disk since it was read; reload and apply your change again");
+  }
+  let backup = null;
+  if (exists) {
+    const stamp2 = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
+    for (let n = 0; ; n++) {
+      if (n > 999) throw new Error("could not pick a free backup name");
+      const candidate = `${file}.bak-${stamp2}${n ? "-" + String(n).padStart(3, "0") : ""}`;
+      try {
+        fs4.copyFileSync(file, candidate, fs4.constants.COPYFILE_EXCL);
+        backup = candidate;
+        break;
+      } catch (e) {
+        if (e.code !== "EEXIST") throw e;
+      }
+    }
+    fs4.chmodSync(backup, 384);
+    pruneBackups(file);
+  }
+  const tmp = `${file}.tmp-${process.pid}-${crypto4.randomBytes(6).toString("hex")}`;
+  const fd = fs4.openSync(tmp, "wx", 384);
+  try {
+    fs4.writeFileSync(fd, text);
+    fs4.fsyncSync(fd);
+  } finally {
+    fs4.closeSync(fd);
+  }
+  try {
+    fs4.renameSync(tmp, file);
+  } catch (e) {
+    try {
+      fs4.unlinkSync(tmp);
+    } catch {
+    }
+    throw e;
+  }
+  return { version: textVersion(text), backup };
+}
+function listBackups(file) {
+  const dir = path4.dirname(file), prefix = path4.basename(file) + ".bak-";
+  try {
+    return fs4.readdirSync(dir).filter((n) => n.startsWith(prefix)).sort().reverse().map((n) => path4.join(dir, n));
+  } catch {
+    return [];
+  }
+}
+function pruneBackups(file) {
+  for (const old of listBackups(file).slice(BACKUPS_KEPT)) {
+    try {
+      fs4.unlinkSync(old);
+    } catch {
+    }
+  }
+}
+
+// src/policy-cli.ts
+var USAGE = `hardtools --policy <komut>
+
+  show                       Politika dosyas\u0131n\u0131 oldu\u011Fu gibi yazd\u0131r
+  explain                    Etkin ayarlar ve nereden geldikleri (dosya | taban)
+  get <yol>                  Etkin de\u011Feri yazd\u0131r, \xF6rn. shell.timeoutMs
+  set <yol> <de\u011Fer>          De\u011Fer ata (JSON veya d\xFCz metin)
+  unset <yol>                Dosyadan kald\u0131r (taban de\u011Fere d\xF6ner)
+  add <yol> <de\u011Fer>          Diziye ekle (etkin diziden ba\u015Flar, tamam\u0131n\u0131 yazar)
+  remove <yol> <de\u011Fer>       Diziden \xE7\u0131kar (etkin diziden ba\u015Flar, tamam\u0131n\u0131 yazar)
+  validate                   Do\u011Frula ve lint \xE7al\u0131\u015Ft\u0131r
+  diff [yedek-dosyas\u0131]       Dosyay\u0131 son yedekle kar\u015F\u0131la\u015Ft\u0131r
+  init [--extends strict|balanced|open] [--force]
+                             Ba\u015Flang\u0131\xE7 "custom" politikas\u0131 yaz
+  lock | unlock              custom.lock: y\xF6netici paneli politikay\u0131 de\u011Fi\u015Ftiremesin
+
+Bayrak: --allow-loosen  politikay\u0131 gev\u015Feten de\u011Fi\u015Fikli\u011Fi onayla (aksi halde reddedilir)
+De\u011Fi\u015Fiklikler sunucu yeniden ba\u015Flay\u0131nca ge\xE7erli olur. Her yaz\u0131mdan \xF6nce yedek al\u0131n\u0131r (<dosya>.bak-*).`;
+var previewRoots = () => [fs5.realpathSync(os2.tmpdir())];
+function runPolicyCli(argv, o) {
+  const out = o.io?.out ?? ((s) => console.log(s));
+  const err = o.io?.err ?? ((s) => console.error(s));
+  const flags = /* @__PURE__ */ new Set(), pos = [];
+  let extendsArg;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--extends") extendsArg = argv[++i];
+    else if (a.startsWith("--")) flags.add(a);
+    else pos.push(a);
+  }
+  const [cmd, ...rest] = pos;
+  const knownFlags = /* @__PURE__ */ new Set(["--allow-loosen", "--force"]);
+  const bad = [...flags].find((f) => !knownFlags.has(f));
+  if (!cmd || cmd === "help" || bad) {
+    (bad ? err : out)(bad ? `bilinmeyen bayrak: ${bad}
+
+${USAGE}` : USAGE);
+    return bad ? 2 : cmd ? 0 : 2;
+  }
+  const effective = (data) => previewEffective(data, previewRoots());
+  const printLint = (fs_) => {
+    for (const f of fs_) out(`  ${f.level === "warn" ? "UYARI" : "bilgi "}  ${f.message}`);
+  };
+  const apply = (before, next, what) => {
+    const errors = validateData(next, o.knownTools);
+    if (errors.length) {
+      err("Ge\xE7ersiz politika, hi\xE7bir \u015Fey yaz\u0131lmad\u0131:\n" + errors.map((e) => "  - " + e).join("\n"));
+      return 1;
+    }
+    let eb = null, ea;
+    try {
+      ea = effective(next);
+    } catch (e) {
+      err(`Politika y\xFCklenemedi: ${e.message}`);
+      return 1;
+    }
+    try {
+      eb = effective(before.data);
+    } catch {
+      out("NOT: \xF6nceki dosya ge\xE7ersizdi; gev\u015Fetme kar\u015F\u0131la\u015Ft\u0131rmas\u0131 yap\u0131lmad\u0131.");
+    }
+    const loose = eb ? loosening(eb, ea) : [];
+    if (loose.length && !flags.has("--allow-loosen")) {
+      err("Bu de\u011Fi\u015Fiklik politikay\u0131 GEV\u015EET\u0130YOR, hi\xE7bir \u015Fey yaz\u0131lmad\u0131:\n" + loose.map((l) => "  - " + l).join("\n") + "\nOnayl\u0131yorsan ayn\u0131 komutu --allow-loosen ile tekrarla.");
+      return 3;
+    }
+    try {
+      const w = writePolicyFile(o.configPath, serialize(next), before.version);
+      out(`${what}
+  dosya: ${o.configPath}${w.backup ? `
+  yedek: ${w.backup}` : ""}`);
+    } catch (e) {
+      err(`Yaz\u0131lamad\u0131: ${e.message}`);
+      return 1;
+    }
+    if (loose.length) {
+      out("Gev\u015Fetilenler (onayland\u0131):");
+      for (const l of loose) out("  - " + l);
+    }
+    const had = new Set(eb ? lintPolicy(eb).map((f) => f.id) : []);
+    const fresh = lintPolicy(ea).filter((f) => !had.has(f.id));
+    if (fresh.length) {
+      out("Yeni uyar\u0131lar:");
+      printLint(fresh);
+    }
+    out("Sunucu yeniden ba\u015Flay\u0131nca ge\xE7erli olur.");
+    return 0;
+  };
+  try {
+    const file = readPolicyFile(o.configPath);
+    switch (cmd) {
+      case "show":
+        out(file.exists ? file.text.trimEnd() : `(${o.configPath} yok; t\xFCm de\u011Ferler profilin taban\u0131ndan gelir)`);
+        return 0;
+      case "validate": {
+        const errors = validateData(file.data, o.knownTools);
+        if (errors.length) {
+          err("Ge\xE7ersiz:\n" + errors.map((e) => "  - " + e).join("\n"));
+          return 1;
+        }
+        const eff = effective(file.data);
+        out(`Ge\xE7erli (profil: ${eff.profile}${eff.custom?.extends ? `, taban: ${eff.custom.extends}` : ""}).`);
+        const lint = lintPolicy(eff);
+        if (lint.length) {
+          out("Bulgular:");
+          printLint(lint);
+        } else out("Lint bulgusu yok.");
+        return 0;
+      }
+      case "explain": {
+        const errors = validateData(file.data, o.knownTools);
+        if (errors.length) {
+          err("Ge\xE7ersiz:\n" + errors.map((e) => "  - " + e).join("\n"));
+          return 1;
+        }
+        const eff = effective(file.data);
+        if (process.env.HARDTOOLS_PROFILE) out(`NOT: ortamda HARDTOOLS_PROFILE=${process.env.HARDTOOLS_PROFILE} var; sunucuda dosyadaki profilin \xFCst\xFCne ge\xE7er.`);
+        out(`profil: ${eff.profile}${eff.custom ? ` (taban: ${eff.custom.extends ?? "custom geli\u015Ftirici taban\u0131"})` : ""}   [${file.data.profile !== void 0 ? "dosya" : "varsay\u0131lan"}]`);
+        const view = { fs: eff.fs, shell: eff.shell, net: eff.net, search: eff.search, audit: eff.audit, ...eff.custom ? { custom: eff.custom } : {} };
+        const walk = (v, p) => {
+          if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length) {
+            for (const [k, x] of Object.entries(v)) walk(x, p ? `${p}.${k}` : k);
+            return;
+          }
+          const src = getByPath(file.data, p) !== void 0 ? "dosya" : "taban";
+          const text = JSON.stringify(v);
+          out(`  ${p} = ${text.length > 110 ? text.slice(0, 107) + "..." : text}   [${src}]`);
+        };
+        walk(view, "");
+        out("(k\xF6kler \xE7al\u0131\u015Fma zaman\u0131nda verilir ve burada g\xF6sterilmez)");
+        return 0;
+      }
+      case "get": {
+        if (rest.length !== 1) {
+          err("kullan\u0131m: --policy get <yol>");
+          return 2;
+        }
+        const eff = effective(file.data);
+        const v = getByPath({ fs: eff.fs, shell: eff.shell, net: eff.net, search: eff.search, audit: eff.audit, custom: eff.custom }, rest[0]);
+        if (v === void 0) {
+          err(`yol bulunamad\u0131: ${rest[0]}`);
+          return 1;
+        }
+        out(JSON.stringify(v, null, 2));
+        out(`# kaynak: ${getByPath(file.data, rest[0]) !== void 0 ? "dosya" : "taban"}`);
+        return 0;
+      }
+      case "set": {
+        if (rest.length < 2) {
+          err("kullan\u0131m: --policy set <yol> <de\u011Fer>");
+          return 2;
+        }
+        const raw = rest.slice(1).join(" ");
+        let value;
+        try {
+          value = JSON.parse(raw);
+        } catch {
+          value = raw;
+        }
+        return apply(file, setByPath(file.data, rest[0], value), `${rest[0]} = ${JSON.stringify(value)}`);
+      }
+      case "unset":
+        if (rest.length !== 1) {
+          err("kullan\u0131m: --policy unset <yol>");
+          return 2;
+        }
+        return apply(file, unsetByPath(file.data, rest[0]), `${rest[0]} dosyadan kald\u0131r\u0131ld\u0131`);
+      case "add":
+      case "remove": {
+        if (rest.length < 2) {
+          err(`kullan\u0131m: --policy ${cmd} <yol> <de\u011Fer>`);
+          return 2;
+        }
+        const raw = rest.slice(1).join(" ");
+        let item;
+        try {
+          item = JSON.parse(raw);
+        } catch {
+          item = raw;
+        }
+        const eff = effective(file.data);
+        const current = getByPath({ fs: eff.fs, shell: eff.shell, net: eff.net, audit: eff.audit, search: eff.search }, rest[0]);
+        if (!Array.isArray(current)) {
+          err(`${rest[0]} bir dizi de\u011Fil (ya da yok)`);
+          return 1;
+        }
+        const has = current.some((x) => JSON.stringify(x) === JSON.stringify(item));
+        if (cmd === "add" && has) {
+          out("zaten var, de\u011Fi\u015Fiklik yok");
+          return 0;
+        }
+        if (cmd === "remove" && !has) {
+          err("dizide yok, de\u011Fi\u015Fiklik yok");
+          return 1;
+        }
+        const next = cmd === "add" ? [...current, item] : current.filter((x) => JSON.stringify(x) !== JSON.stringify(item));
+        return apply(file, setByPath(file.data, rest[0], next), `${rest[0]}: ${JSON.stringify(item)} ${cmd === "add" ? "eklendi" : "\xE7\u0131kar\u0131ld\u0131"} (dizinin tamam\u0131 dosyaya yaz\u0131ld\u0131)`);
+      }
+      case "lock":
+      case "unlock": {
+        if (file.data.profile !== "custom") {
+          err('custom.lock yaln\u0131zca "profile": "custom" ile kullan\u0131l\u0131r (\xF6nce: --policy init)');
+          return 1;
+        }
+        return apply(file, setByPath(file.data, "custom.lock", cmd === "lock"), cmd === "lock" ? "kilitlendi: y\xF6netici paneli politikay\u0131 de\u011Fi\u015Ftiremez" : "kilit kald\u0131r\u0131ld\u0131: y\xF6netici paneli politikay\u0131 de\u011Fi\u015Ftirebilir");
+      }
+      case "diff": {
+        const target = rest[0] ?? listBackups(o.configPath)[0];
+        if (!target) {
+          err("kar\u015F\u0131la\u015Ft\u0131r\u0131lacak yedek yok");
+          return 1;
+        }
+        const old = parseText(fs5.readFileSync(target, "utf8"));
+        if (!old.ok) {
+          err(`${target}: ${old.errors.join("; ")}`);
+          return 1;
+        }
+        const ch = diffOverrides(old.data, file.data);
+        out(`${target}  \u2192  ${o.configPath}`);
+        if (!ch.length) out("fark yok");
+        for (const c of ch) out(`  ${c.path}: ${JSON.stringify(c.from) ?? "(yok)"} \u2192 ${JSON.stringify(c.to) ?? "(yok)"}`);
+        return 0;
+      }
+      case "init": {
+        if (file.exists && !flags.has("--force")) {
+          err(`${o.configPath} zaten var; \xFCzerine yazmak i\xE7in --force ver (eski dosya yedeklenir)`);
+          return 1;
+        }
+        if (extendsArg !== void 0 && !["strict", "balanced", "open"].includes(extendsArg)) {
+          err("--extends strict, balanced veya open olmal\u0131");
+          return 2;
+        }
+        const data = { profile: "custom", custom: { ...extendsArg ? { extends: extendsArg } : {}, lock: false } };
+        const code = apply({ ...file, data: file.exists ? file.data : {} }, data, "custom profil yaz\u0131ld\u0131");
+        if (code === 0) out('\u0130pucu: y\xF6netici panelinden de\u011Fi\u015Fikli\u011Fi kapatmak i\xE7in "--policy lock".');
+        return code;
+      }
+      default:
+        err(`bilinmeyen komut: ${cmd}
+
+${USAGE}`);
+        return 2;
+    }
+  } catch (e) {
+    err(e instanceof PolicyStoreError || e instanceof Error ? `Hata: ${e.message}` : String(e));
+    return 1;
+  }
+}
+
+// src/panel-policy.ts
+import path5 from "node:path";
 
 // src/ui.ts
 var esc2 = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 var CSS = `
-:root{--w:34rem;color-scheme:dark}
-:root[data-theme="dark"]{--bg:#14171c;--panel:#1c212a;--panel2:#232936;--fg:#e7ebf2;--muted:#9aa4b6;--line:#2f3644;--accent:#7aa7ff;--accent-fg:#0e1420;--ok:#57c08a;--err:#ff8b8b;--warn:#e8c07d}
-:root[data-theme="light"]{--bg:#e7e2d6;--panel:#f2eee3;--panel2:#e9e4d7;--fg:#241f18;--muted:#5e574b;--line:#cfc7b6;--accent:#2f4f7a;--accent-fg:#f6f2e8;--ok:#1f6b45;--err:#9c2b2b;--warn:#7a5a13}
+/* AI-redesign (Claude, Anthropic), 2026-12-16. Tasar\u0131m: k\xE2\u011F\u0131t/m\xFCrekkep jetonlar\u0131, tek vurgu, d\xFCz y\xFCzeyler, diff g\xF6r\xFCn\xFCm\xFC.
+   Renk \xE7iftlerinin kontrast\u0131 test/ui-contrast.test.mjs ile \xF6l\xE7\xFCl\xFCr. */
+:root{color-scheme:dark;--w:40rem;--mono:ui-monospace,"Cascadia Code","Source Code Pro",Menlo,Consolas,"DejaVu Sans Mono",monospace;--sans:"Segoe UI Variable Text","Segoe UI",Seravek,"Gill Sans Nova",Ubuntu,Cantarell,"Helvetica Neue",Arial,sans-serif;--r:6px}
+:root[data-theme="dark"]{--bg:#0f1512;--sheet:#161e19;--sheet2:#1d2721;--fg:#e3ebe5;--muted:#9bada2;--rule:#2a372f;--ctl:#5f7567;--accent:#93adff;--accent-fg:#0b1226;--ok:#62d391;--err:#ff9087;--warn:#e3b560;--add:#123221;--del:#3c1c19;--chg:#2f2a14}
+:root[data-theme="light"]{color-scheme:light;--bg:#eff2ef;--sheet:#fafcfa;--sheet2:#e6ebe7;--fg:#18231d;--muted:#4a5a50;--rule:#ccd5cf;--ctl:#76887c;--accent:#1f43b3;--accent-fg:#ffffff;--ok:#14683b;--err:#b0261c;--warn:#7f5200;--add:#ddf1e4;--del:#fbe2df;--chg:#f8efcf}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
-a{color:var(--accent)}
-.top{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
-.brand{font-weight:700;letter-spacing:.02em}
-.brand small{font-weight:400;color:var(--muted);margin-left:.4rem}
+html{scroll-padding-top:4rem}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);min-height:100vh;-webkit-text-size-adjust:100%}
+a{color:var(--accent);text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.skip{position:absolute;left:.5rem;top:-3rem;background:var(--accent);color:var(--accent-fg);padding:.5rem .8rem;border-radius:var(--r);z-index:20}
+.skip:focus{top:.5rem}
+.top{display:flex;align-items:center;gap:.7rem;min-height:3rem;padding:.35rem 1rem;border-bottom:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5}
+.brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:650;letter-spacing:-.005em}
+.brand svg{flex:none}
+.brand .crumb{font-weight:400;color:var(--muted)}
+.brand .crumb::before{content:"/";margin-right:.55rem;color:var(--ctl)}
 .spacer{flex:1}
-main{max-width:var(--w);margin:2.2rem auto 4rem;padding:0 1rem}
-h1{font-size:1.45rem;margin:0 0 1rem}
-h2{font-size:1.05rem;margin:1.8rem 0 .6rem;color:var(--fg)}
-p{margin:.6rem 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:1rem 1.1rem;margin:1rem 0;overflow-x:auto}
-main.wide{max-width:58rem}
+.theme{display:inline-flex;border:1px solid var(--ctl);border-radius:var(--r);overflow:hidden}
+.theme button{border:0;border-radius:0;padding:.3rem .5rem;display:inline-flex;background:transparent;color:var(--muted)}
+.theme button+button{border-left:1px solid var(--ctl)}
+.theme button[aria-pressed="true"],.theme button[aria-pressed="true"]:hover{background:var(--fg);color:var(--bg);border-color:transparent}
+.theme button:hover:not([aria-pressed="true"]){background:var(--sheet2);color:var(--fg);border-color:transparent}
+.shell{display:block;max-width:var(--w);margin:2rem auto 3rem;padding:0 1rem}
+.shell.wide{max-width:64rem}
+main{min-width:0}
+h1{font-size:1.55rem;line-height:1.2;font-weight:650;letter-spacing:-.012em;margin:0 0 .35rem}
+h1+.muted{margin-top:0;margin-bottom:1.4rem;max-width:60ch}
+h2{font-size:1.1rem;line-height:1.3;font-weight:650;letter-spacing:-.005em;margin:2rem 0 .6rem}
+h3{font-size:.95rem;font-weight:650;margin:1.2rem 0 .4rem}
+p{margin:.6rem 0;max-width:68ch}
+.flush{margin:0}.flush-top{margin-top:0}.flush-bottom{margin-bottom:0}
+.mt{margin-top:.7rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+form.inline{display:inline;margin:0}
+tr.current td{font-weight:650}
+/* B\xF6l\xFCm = \xFCstten \xE7izgili d\xFCz alan (belge gibi). Kutu yaln\u0131zca ger\xE7ekten ayr\u0131 nesnelerde: .diff, .tiles, .chip, .notice. */
+.card{border-top:1px solid var(--rule);padding:1.1rem 3px .2rem;margin:1.7rem -3px;overflow-x:auto}
+.card>:first-child,form>:first-child{margin-top:0}.card>:last-child{margin-bottom:0}
+h2+.card{border-top:0;margin-top:.5rem;padding-top:0}
+button.ghost{padding-left:.25rem;padding-right:.5rem}
+.notice{margin:1rem 0;padding:.6rem .85rem;border:1px solid var(--rule);border-left-width:4px;border-radius:var(--r);background:var(--sheet)}
+.notice.ok{border-left-color:var(--ok)}.notice.e{border-left-color:var(--err)}.notice.warn{border-left-color:var(--warn)}
+.notice b{font-weight:650}
 .tablewrap{overflow-x:auto;margin:0 -.2rem}
 td form,th form{margin:0}
-td button,th button{padding:.35rem .8rem;white-space:nowrap}
+td button,th button{padding:.3rem .7rem;white-space:nowrap}
 table th:last-child,table td:last-child{text-align:right;white-space:nowrap}
 .copybox{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-.copybox input{flex:1 1 14rem;min-width:10rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92rem}
-.copybox .pill{min-width:5.2rem;text-align:center}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.7rem;margin:1rem 0}
-.tile{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1rem}
-.tile:hover{border-color:var(--accent)}
-.tile b{display:block;margin-bottom:.25rem}
+.copybox input{flex:1 1 14rem;min-width:10rem;font-family:var(--mono);font-size:.9rem}
+.copybox .pill{min-width:5.2rem;justify-content:center}
+.tiles{display:grid;grid-template-columns:1fr;gap:0;margin:1rem 0;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);overflow:hidden}
+@media(min-width:44rem){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:nth-child(odd){border-right:1px solid var(--rule)}}
+.tile{display:block;text-decoration:none;color:inherit;padding:.85rem 1.05rem;border-top:1px solid var(--rule)}
+.tile:first-child{border-top:0}
+@media(min-width:44rem){.tile:nth-child(2){border-top:0}}
+.tile:hover{background:var(--sheet2)}
+.tile b{display:block;margin-bottom:.15rem;color:var(--accent);font-weight:650}
 .tile span{color:var(--muted);font-size:.9rem}
-label{display:block;margin:.7rem 0 .3rem;font-size:.92rem;color:var(--muted)}
-input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:.6rem .7rem;border-radius:.5rem;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit}
-textarea{min-height:6rem;resize:vertical}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-button,.btn{font:inherit;padding:.55rem 1rem;border-radius:.5rem;border:1px solid var(--line);background:var(--panel2);color:var(--fg);cursor:pointer}
-button:hover:not(:disabled){border-color:var(--accent)}
-button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
-button.ghost{background:transparent}
+label{display:block;margin:.85rem 0 .3rem;font-size:.9rem;font-weight:550}
+label.check,label:has(>input[type=checkbox]){display:flex;gap:.55rem;align-items:flex-start;font-weight:400}
+input[type=text],input[type=password],input[type=number],input[type=email],textarea,select{width:100%;min-height:2.5rem;padding:.5rem .7rem;border-radius:var(--r);border:1px solid var(--ctl);background:var(--sheet);color:var(--fg);font:inherit}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin-top:.28rem}
+textarea{min-height:6rem;resize:vertical;line-height:1.5}
+textarea.code,textarea.mono{font-family:var(--mono);font-size:.86rem}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+button,.btn{font:inherit;font-weight:550;padding:.5rem .95rem;border-radius:var(--r);border:1px solid var(--ctl);background:var(--sheet);color:var(--fg);cursor:pointer;min-height:2.25rem}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.primary:hover:not(:disabled){filter:brightness(1.08);color:var(--accent-fg)}
+button.ghost{background:transparent;border-color:transparent}
 button:disabled{opacity:.55;cursor:progress}
-button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
 .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem}
-.chip{display:flex;align-items:center;gap:.5rem;background:var(--panel2);border:1px solid var(--line);border-radius:.6rem;padding:.45rem .6rem;font-size:.92rem}
+.chip{display:flex;align-items:center;gap:.5rem;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:.4rem .6rem;font-size:.92rem}
 .chip input{accent-color:var(--accent)}
-code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em;background:var(--panel2);border:1px solid var(--line);border-radius:.35rem;padding:.05rem .35rem}
+code,kbd{font-family:var(--mono);font-size:.88em;background:var(--sheet2);border-radius:4px;padding:.08rem .35rem;overflow-wrap:anywhere}
 .code{font-size:1.35em;letter-spacing:.16em}
 .muted{color:var(--muted)}
-.e{color:var(--err)}
-.ok{color:var(--ok)}
-.warn{color:var(--warn)}
+.e{color:var(--err)}.ok{color:var(--ok)}.warn{color:var(--warn)}
 ul.clean{list-style:none;padding:0;margin:.4rem 0}
-ul.clean li{display:flex;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid var(--line)}
+ul.clean li{display:flex;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid var(--rule)}
 ul.clean li:last-child{border-bottom:0}
-table{width:100%;border-collapse:collapse;font-size:.93rem}
-th,td{text-align:left;padding:.45rem .3rem;border-bottom:1px solid var(--line);vertical-align:top}
-.foot{max-width:var(--w);margin:0 auto 3rem;padding:0 1rem;color:var(--muted);font-size:.85rem}
-.pill{font-size:.78rem;padding:.1rem .5rem;border-radius:1rem;border:1px solid var(--line);color:var(--muted)}
+ul.clean .tag{margin:0;flex:none;min-width:3.6rem;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+th{font-size:.82rem;font-weight:650;color:var(--muted)}
+th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--rule);vertical-align:top}
+.foot{max-width:var(--w);margin:0 auto 2.5rem;padding:0 1rem;color:var(--muted);font-size:.84rem}
+.shell.wide~.foot{max-width:64rem}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--fg)}
+a.btn:hover{border-color:var(--accent);color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;padding:.08rem .55rem;border-radius:1rem;border:1px solid var(--ctl);color:var(--muted)}
 .pill.on{color:var(--ok);border-color:var(--ok)}
 .pill.off{color:var(--err);border-color:var(--err)}
+.pill.on::before,.pill.off::before{content:"";width:.5em;height:.5em;background:currentColor}
+.pill.on::before{border-radius:50%}
+.pill.off::before{transform:rotate(45deg)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1.1rem;margin:.2rem 0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:.78rem;font-weight:650;padding:.02rem .45rem;border-radius:3px;border:1px solid currentColor;margin-left:.5rem;vertical-align:.08em;font-family:var(--sans)}
+.tag.loosen{color:var(--err)}.tag.tighten{color:var(--ok)}
+.diff{margin:.7rem 0;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;font:.84rem/1.5 var(--mono)}
+.diff-row{display:grid;grid-template-columns:2.1rem minmax(0,1fr);border-top:1px solid var(--rule)}
+.diff-row:first-child{border-top:0}
+.diff-sign{padding:.3rem 0;text-align:center;color:var(--muted);user-select:none}
+.diff-body{padding:.3rem .75rem .3rem 0;overflow-wrap:anywhere}
+.diff-row.add{background:var(--add)}.diff-row.del{background:var(--del)}
+.diff-row.add .diff-sign{color:var(--ok)}.diff-row.del .diff-sign{color:var(--err)}
+.diff-body b{font-weight:650}
+.toc{display:flex;gap:.4rem 1rem;flex-wrap:wrap;margin:0 0 1.4rem;padding:0 0 .7rem;border-bottom:1px solid var(--rule);font-size:.9rem}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.toc b{display:none}
+@media(min-width:64rem){
+  .shell.has-toc{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:0 2.2rem;max-width:68rem}
+  .shell.has-toc .toc{position:sticky;top:4.2rem;align-self:start;flex-direction:column;flex-wrap:nowrap;gap:.1rem;margin:0;padding:0;border:0}
+  .shell.has-toc .toc b{display:block;color:var(--muted);font-size:.82rem;font-weight:650;margin-bottom:.3rem}
+  .shell.has-toc .toc a{display:block;padding:.3rem .6rem;border-left:2px solid var(--rule);color:var(--fg)}
+  .shell.has-toc .toc a:hover{border-left-color:var(--accent);color:var(--accent)}
+  .shell.has-toc~.foot{max-width:68rem}
+}
+@media(max-width:34rem){.top{padding:.35rem .75rem}.shell{margin-top:1.4rem}.card{padding:.85rem .9rem}.kv{grid-template-columns:1fr;gap:0}.kv dt{margin-top:.5rem}}
+@media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,border-color .12s,color .12s}}
 `;
 var THEME_JS = `
 (function(){
@@ -17060,7 +17927,11 @@ var GUARD_JS = `
     });
   });
 })();`;
+var MARK = `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="6.5" width="11" height="9" rx="4.5"/><rect x="9.5" y="6.5" width="11" height="9" rx="4.5"/></svg>`;
+var ICON_MOON = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1Z"/></svg>`;
+var ICON_SUN = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>`;
 function page(o) {
+  const toc = o.toc?.length ? `<nav class="toc" aria-label="Bu sayfada"><b>Bu sayfada</b>${o.toc.map((t) => `<a href="#${esc2(t.id)}">${esc2(t.label)}</a>`).join("")}</nav>` : "";
   return `<!doctype html>
 <html lang="tr" data-theme="dark">
 <head>
@@ -17072,15 +17943,18 @@ function page(o) {
 <style>${CSS}${o.css ?? ""}</style>
 </head>
 <body>
-<div class="top">
-  <span class="brand">hardtools${o.subtitle ? `<small>${esc2(o.subtitle)}</small>` : ""}</span>
+<a class="skip" href="#main">\u0130\xE7eri\u011Fe ge\xE7</a>
+<header class="top">
+  <span class="brand">${MARK}<span>hardtools</span>${o.subtitle ? `<span class="crumb">${esc2(o.subtitle)}</span>` : ""}</span>
   <span class="spacer"></span>
   ${o.actions ?? ""}
-  <button type="button" class="ghost" id="b-dark" data-theme-set="dark" title="Koyu tema">Koyu tema</button>
-  <button type="button" class="ghost" id="b-light" data-theme-set="light" title="A\xE7\u0131k tema: s\u0131cak, a\u015F\u0131r\u0131 beyaz olmayan k\u0131r\u0131k beyaz">A\xE7\u0131k tema</button>
-</div>
-<main${o.wide ? ' class="wide"' : ""}>${o.body}</main>
-<div class="foot">hardtools \xB7 sayfa verisi \xE7erezde tutulmaz; kimlik bilgileri yaln\u0131zca sunucuda do\u011Frulan\u0131r.</div>
+  <span class="theme" role="group" aria-label="Tema">
+    <button type="button" class="ghost" id="b-dark" data-theme-set="dark" title="Koyu tema" aria-label="Koyu tema">${ICON_MOON}</button>
+    <button type="button" class="ghost" id="b-light" data-theme-set="light" title="A\xE7\u0131k tema" aria-label="A\xE7\u0131k tema">${ICON_SUN}</button>
+  </span>
+</header>
+<div class="shell${o.wide ? " wide" : ""}${toc ? " has-toc" : ""}">${toc}<main id="main">${o.body}</main></div>
+<div class="foot">Sayfa verisi \xE7erezde tutulmaz; kimlik bilgileri yaln\u0131zca sunucuda do\u011Frulan\u0131r.</div>
 <script>${THEME_JS}</script>
 <script>${GUARD_JS}</script>
 <script>${COPY_JS}</script>
@@ -17092,9 +17966,200 @@ function heading(title, note) {
   return `<h1>${esc2(title)}</h1>${note ? `<p class="muted">${esc2(note)}</p>` : ""}`;
 }
 
+// src/panel-policy.ts
+var MAX_POLICY_TEXT = 4e4;
+var PolicyAdmin = class {
+  constructor(o) {
+    this.o = o;
+  }
+  o;
+  get enabled() {
+    return this.o.running.profile === "custom";
+  }
+  current() {
+    try {
+      return { file: readPolicyFile(this.o.configPath) };
+    } catch (e) {
+      return { file: null, error: e.message };
+    }
+  }
+  view() {
+    const { file, error: error2 } = this.current();
+    const data = file?.data ?? {};
+    const effective = (() => {
+      try {
+        return previewEffective(data, this.o.running.roots);
+      } catch {
+        return null;
+      }
+    })();
+    const fileLocked = data.custom?.lock === true;
+    return {
+      enabled: this.enabled,
+      path: this.o.configPath,
+      exists: file?.exists ?? false,
+      version: file?.version ?? "none",
+      text: file ? file.exists ? file.text : serialize({ profile: "custom", custom: { lock: false } }) : "",
+      locked: fileLocked || this.o.running.custom?.lock === true,
+      runningProfile: this.o.running.profile,
+      fileProfile: typeof data.profile === "string" ? data.profile : null,
+      restartNeeded: (this.o.running.source?.version ?? null) !== (file?.exists ? file.version : null),
+      lint: effective ? lintPolicy(effective) : [],
+      ...error2 ? { error: error2 } : {}
+    };
+  }
+  /** Validate a submitted text and describe what saving it would do. Writes nothing. */
+  preview(text) {
+    const bad = (errors2) => ({ ok: false, errors: errors2, changes: [], loosens: [], newWarnings: [], text });
+    if (text.length > MAX_POLICY_TEXT) return bad([`politika en fazla ${MAX_POLICY_TEXT} karakter olabilir`]);
+    const parsed = parseText(text);
+    if (!parsed.ok) return bad(parsed.errors);
+    const errors = validateData(parsed.data, this.o.knownTools);
+    if (errors.length) return bad(errors);
+    let after;
+    try {
+      after = previewEffective(parsed.data, this.o.running.roots);
+    } catch (e) {
+      return bad([e.message.replace(/^hardtools: /, "")]);
+    }
+    const { file } = this.current();
+    let before = null;
+    try {
+      before = file ? previewEffective(file.data, this.o.running.roots) : null;
+    } catch {
+      before = null;
+    }
+    const had = new Set(before ? lintPolicy(before).map((f) => f.id) : []);
+    return {
+      ok: true,
+      errors: [],
+      changes: diffOverrides(file?.data ?? {}, parsed.data),
+      loosens: before ? loosening(before, after) : [],
+      newWarnings: lintPolicy(after).filter((f) => !had.has(f.id)),
+      text: serialize(parsed.data)
+    };
+  }
+  /** `base` is the file version the editor was loaded with. */
+  save(text, base, confirmLoosen) {
+    const deny2 = (reason, error2, extra = {}) => {
+      this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason, ...extra });
+      return { ok: false, error: error2 };
+    };
+    if (!this.enabled) return deny2("not_custom", "Politika d\xFCzenleme yaln\u0131zca custom profilde a\xE7\u0131kt\u0131r.");
+    const view = this.view();
+    if (view.locked) return deny2("locked", "Politika kilitli (custom.lock). Yaln\u0131zca terminalden de\u011Fi\u015Ftirilebilir: hardtools --policy unlock");
+    if (view.version !== base) return deny2("conflict", "Dosya sen d\xFCzenlerken de\u011Fi\u015Fti. Sayfay\u0131 yenile ve de\u011Fi\u015Fikli\u011Fini yeniden uygula.");
+    const pv = this.preview(text);
+    if (!pv.ok) return deny2("invalid", `Ge\xE7ersiz politika: ${pv.errors.join("; ")}`);
+    if (pv.loosens.length && !confirmLoosen) {
+      this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason: "loosening_unconfirmed", loosens: pv.loosens.length });
+      return { ok: false, error: "Bu de\u011Fi\u015Fiklik politikay\u0131 gev\u015Fetiyor; onay kutusunu i\u015Faretlemeden kaydedilmez.", loosens: pv.loosens };
+    }
+    try {
+      const w = writePolicyFile(this.o.configPath, pv.text, base);
+      this.o.audit?.({
+        ev: "policy_changed",
+        via: "operator_panel",
+        from_version: base,
+        to_version: w.version,
+        backup: w.backup ? path5.basename(w.backup) : null,
+        changed_paths: pv.changes.map((c) => c.path),
+        loosened: pv.loosens.length,
+        loosens_confirmed: pv.loosens.length > 0
+      });
+      return { ok: true, version: w.version, backup: w.backup, changes: pv.changes, loosens: pv.loosens };
+    } catch (e) {
+      if (e instanceof PolicyStoreError && e.code === "conflict") return deny2("conflict", "Dosya sen d\xFCzenlerken de\u011Fi\u015Fti. Sayfay\u0131 yenile ve de\u011Fi\u015Fikli\u011Fini yeniden uygula.");
+      return deny2("write_failed", `Yaz\u0131lamad\u0131: ${e.message}`);
+    }
+  }
+};
+var fmt = (v) => {
+  if (v === void 0) return "(yok)";
+  const t = JSON.stringify(v);
+  return t.length > 90 ? t.slice(0, 87) + "..." : t;
+};
+function policyToc(s) {
+  if (!s.view.enabled) return [];
+  return [
+    { id: "durum", label: "Durum" },
+    ...s.view.lint.length ? [{ id: "bulgular", label: "Bulgular" }] : [],
+    { id: "politika", label: "Politika dosyas\u0131" },
+    ...s.preview ? [{ id: "onizleme", label: "\xD6nizleme" }] : []
+  ];
+}
+function diffRows(changes, loosens) {
+  const loosening2 = (path25) => loosens.some((l) => {
+    const lp = l.split(/[:\s]/)[0];
+    return lp === path25 || path25.startsWith(lp + ".") || lp.startsWith(path25 + ".");
+  });
+  const row = (cls, c, value, tag) => `<div class="diff-row ${cls}"><span class="diff-sign" aria-hidden="true">${cls === "add" ? "+" : "\u2212"}</span><div class="diff-body"><span class="sr">${cls === "add" ? "eklendi" : "kald\u0131r\u0131ld\u0131"}: </span><code>${esc2(c.path)}</code> = <code>${esc2(fmt(value))}</code>${tag ? `<span class="tag loosen">gev\u015Fetir</span>` : ""}</div></div>`;
+  const rows = changes.flatMap((c) => {
+    const loose = loosening2(c.path), out = [];
+    if (c.from !== void 0) out.push(row("del", c, c.from, loose && c.to === void 0));
+    if (c.to !== void 0) out.push(row("add", c, c.to, loose));
+    return out;
+  });
+  return `<div class="diff" role="group" aria-label="De\u011Fi\u015Fiklikler">${rows.join("")}</div>`;
+}
+function renderPolicyBody(s) {
+  const v = s.view;
+  const notice = s.notice ? `<div class="notice ${s.kind === "err" ? "e" : "ok"}" role="${s.kind === "err" ? "alert" : "status"}">${esc2(s.notice)}</div>` : "";
+  const head = heading("Politika", "Sunucunun g\xFCvenlik politikas\u0131. Yaln\u0131zca y\xF6netici d\xFCzenler.");
+  const back = `<p class="muted"><a href="/operator">Y\xF6netici paneline d\xF6n</a></p>`;
+  if (!v.enabled) {
+    return `${head}${notice}<div class="card"><p>Politika d\xFCzenleme yaln\u0131zca <strong>custom</strong> profilde a\xE7\u0131kt\u0131r (\xE7al\u0131\u015Fan profil: <code>${esc2(v.runningProfile)}</code>).</p>
+<p class="muted">Terminalde <code>hardtools --policy init</code> \xE7al\u0131\u015Ft\u0131r, sonra sunucuyu <code>--profile custom</code> ile ba\u015Flat.</p></div>${back}`;
+  }
+  const status = `<section id="durum"><h2>Durum</h2><div class="card">
+<dl class="kv">
+<dt>Dosya</dt><dd><code>${esc2(v.path)}</code>${v.exists ? "" : " (hen\xFCz yok)"}</dd>
+<dt>S\xFCr\xFCm</dt><dd>${v.exists ? `<code>${esc2(v.version)}</code>` : "yok"}</dd>
+<dt>\xC7al\u0131\u015Fan profil</dt><dd><code>${esc2(v.runningProfile)}</code></dd>
+<dt>Dosyadaki profil</dt><dd><code>${esc2(v.fileProfile ?? "(yok)")}</code></dd>
+<dt>Dosya ve sunucu</dt><dd>${v.restartNeeded ? "Farkl\u0131" : "Dosya \xE7al\u0131\u015Fan politikayla ayn\u0131."}</dd>
+<dt>Kilit</dt><dd>${v.locked ? "A\xE7\u0131k" : "Kapal\u0131"}</dd>
+</dl></div>
+${v.restartNeeded ? `<div class="notice warn"><b>Yeniden ba\u015Flatma gerekli.</b> Dosya, \xE7al\u0131\u015Fan sunucunun y\xFCkledi\u011Finden farkl\u0131; de\u011Fi\u015Fiklik sunucu yeniden ba\u015Flay\u0131nca ge\xE7erli olur.</div>` : ""}
+${v.locked ? `<div class="notice warn"><b>Kilitli (custom.lock).</b> Panelden kaydedilemez. Terminalden a\xE7: <code>hardtools --policy unlock</code></div>` : ""}
+${v.error ? `<div class="notice e" role="alert"><b>Dosya okunamad\u0131.</b> ${esc2(v.error)} Terminalden onar: <code>hardtools --policy validate</code></div>` : ""}</section>`;
+  const lint = v.lint.length ? `<section id="bulgular"><h2>Bulgular</h2><div class="card"><ul class="clean">${v.lint.map((f) => `<li><span class="tag ${f.level === "warn" ? "loosen" : ""}">${f.level === "warn" ? "Uyar\u0131" : "Bilgi"}</span><span>${esc2(f.message)}</span></li>`).join("")}</ul></div></section>` : "";
+  const text = s.text ?? v.text;
+  const editor = `<section id="politika"><h2>Politika dosyas\u0131</h2>
+<form method="post" action="/operator/policy" autocomplete="off">
+<input type="hidden" name="action" value="preview"><input type="hidden" name="base" value="${esc2(v.version)}">
+<label for="policy-text">JSON</label>
+<textarea id="policy-text" class="mono" name="policy" rows="22" spellcheck="false"${v.locked ? " readonly" : ""}>${esc2("\n" + text)}</textarea>
+${v.locked ? "" : `<p class="row mt"><button${s.preview?.ok && s.preview.changes.length ? "" : ' class="primary"'} type="submit">\xD6nizle</button><span class="muted">\xD6nizleme hi\xE7bir \u015Fey yazmaz.</span></p>`}
+</form></section>`;
+  let preview = "";
+  const p = s.preview;
+  if (p) {
+    if (!p.ok) {
+      preview = `<section id="onizleme"><h2>\xD6nizleme</h2><div class="notice e" role="alert"><b>Ge\xE7ersiz politika.</b><ul>${p.errors.map((e) => `<li>${esc2(e)}</li>`).join("")}</ul></div></section>`;
+    } else {
+      preview = `<section id="onizleme"><h2>\xD6nizleme</h2>
+${p.changes.length ? diffRows(p.changes, p.loosens) : `<p class="muted">Dosyada de\u011Fi\u015Fiklik yok.</p>`}
+${p.loosens.length ? `<div class="notice e"><b>Politikay\u0131 gev\u015Fetiyor:</b><ul>${p.loosens.map((l) => `<li>${esc2(l)}</li>`).join("")}</ul></div>` : ""}
+${p.newWarnings.length ? `<div class="notice warn"><b>Yeni bulgular:</b><ul>${p.newWarnings.map((f) => `<li>${esc2(f.message)}</li>`).join("")}</ul></div>` : ""}
+${p.changes.length && !v.locked ? `<form method="post" action="/operator/policy" autocomplete="off">
+<input type="hidden" name="action" value="save"><input type="hidden" name="base" value="${esc2(v.version)}">
+<textarea name="policy" hidden>${esc2("\n" + p.text)}</textarea>
+${p.loosens.length ? `<label class="check"><input type="checkbox" name="confirm_loosen" value="1"><span>Yukar\u0131daki gev\u015Fetmeleri anlad\u0131m ve onayl\u0131yorum</span></label>` : ""}
+<label for="policy-token">Y\xF6netici anahtar\u0131 (her kay\u0131tta yeniden istenir)</label>
+<input id="policy-token" type="password" name="token" required autocomplete="off">
+<p class="row mt"><button class="primary" type="submit" data-once>Kaydet</button><span class="muted">\xD6nceki dosya yedeklenir.</span></p>
+</form>` : ""}</section>`;
+    }
+  }
+  const help = `<p class="muted">Ayn\u0131 dosya terminalden de y\xF6netilir: <code>hardtools --policy explain</code>, <code>set</code>, <code>add</code>, <code>validate</code>, <code>lock</code>. Politika hi\xE7bir MCP arac\u0131ndan de\u011Fi\u015Ftirilemez.</p>`;
+  return `${head}${notice}${status}${lint}${editor}${preview}${help}${back}`;
+}
+
 // src/oauth.ts
+import crypto5 from "node:crypto";
 var B64 = (b) => Buffer.from(b).toString("base64url");
-var pkceS256 = (verifier) => crypto3.createHash("sha256").update(verifier, "ascii").digest("base64url");
+var pkceS256 = (verifier) => crypto5.createHash("sha256").update(verifier, "ascii").digest("base64url");
 var ACCESS_TTL_S = 60 * 60;
 var REFRESH_TTL_S = (() => {
   const v = Number(process.env.HARDTOOLS_REFRESH_TTL_HOURS);
@@ -17121,7 +18186,7 @@ function redirectAllowed(uri, extra) {
 var OAuth = class {
   constructor(o) {
     this.o = o;
-    this.key = crypto3.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
+    this.key = crypto5.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
     this.extra = new Set(o.extraRedirectUris ?? []);
     this.github = o.github;
   }
@@ -17143,13 +18208,13 @@ var OAuth = class {
   // ---- signed blobs ---------------------------------------------------------------------
   sign(p) {
     const body = B64(JSON.stringify(p));
-    return `${body}.${B64(crypto3.createHmac("sha256", this.key).update(body).digest())}`;
+    return `${body}.${B64(crypto5.createHmac("sha256", this.key).update(body).digest())}`;
   }
   verify(blob, type) {
     if (typeof blob !== "string" || blob.length > 4096) return null;
     const [body, mac2, extra] = blob.split(".");
     if (!body || !mac2 || extra !== void 0) return null;
-    const want = B64(crypto3.createHmac("sha256", this.key).update(body).digest());
+    const want = B64(crypto5.createHmac("sha256", this.key).update(body).digest());
     if (!equalSecret(mac2, want)) return null;
     let p;
     try {
@@ -17167,7 +18232,7 @@ var OAuth = class {
   accessScope(bearer) {
     const at = this.verify(bearer.startsWith("hta.") ? bearer.slice(4) : "", "at");
     if (!at) return null;
-    return typeof at.grant === "string" ? `grant:${at.grant}` : `legacy:${crypto3.createHmac("sha256", this.key).update("scope\0").update(bearer).digest("base64url")}`;
+    return typeof at.grant === "string" ? `grant:${at.grant}` : `legacy:${crypto5.createHmac("sha256", this.key).update("scope\0").update(bearer).digest("base64url")}`;
   }
   isAccessToken(bearer) {
     return this.accessScope(bearer) !== null;
@@ -17178,7 +18243,7 @@ var OAuth = class {
    * Returns the one-use URL for the encrypted connection card.
    */
   mintInvite(origin) {
-    const jti = crypto3.randomBytes(12).toString("base64url");
+    const jti = crypto5.randomBytes(12).toString("base64url");
     const code = this.sign({ t: "inv", jti, exp: this.now() + INVITE_TTL_S });
     return `${origin}/invite/${encodeURIComponent(code)}`;
   }
@@ -17193,7 +18258,7 @@ var OAuth = class {
     for (const [k, e] of this.usedInvites) if (e < nowS) this.usedInvites.delete(k);
     if (this.usedInvites.has(p.jti)) return null;
     this.usedInvites.set(p.jti, p.exp);
-    const sessionId = crypto3.randomBytes(24).toString("base64url");
+    const sessionId = crypto5.randomBytes(24).toString("base64url");
     this.sessions.set(sessionId, nowS + SESSION_TTL_S);
     this.o.audit?.({ ev: "invite_redeemed" });
     return sessionId;
@@ -17273,10 +18338,10 @@ var OAuth = class {
   // ---- routing --------------------------------------------------------------------------
   /** Returns true when the request was an OAuth/discovery/invite route and has been fully handled. */
   async handle(req, res) {
-    const path23 = (req.url ?? "").split("?")[0];
+    const path25 = (req.url ?? "").split("?")[0];
     const method = req.method ?? "GET";
     const origin = this.origin(req);
-    if (path23 === "/.well-known/oauth-protected-resource" || path23 === "/.well-known/oauth-protected-resource/mcp") {
+    if (path25 === "/.well-known/oauth-protected-resource" || path25 === "/.well-known/oauth-protected-resource/mcp") {
       if (method !== "GET") {
         this.oerr(res, 405, "invalid_request", "GET only");
         return true;
@@ -17284,7 +18349,7 @@ var OAuth = class {
       this.json(res, 200, { resource: `${origin}/mcp`, authorization_servers: [origin], bearer_methods_supported: ["header"] });
       return true;
     }
-    if (path23 === "/.well-known/oauth-authorization-server" || path23 === "/.well-known/oauth-authorization-server/mcp") {
+    if (path25 === "/.well-known/oauth-authorization-server" || path25 === "/.well-known/oauth-authorization-server/mcp") {
       if (method !== "GET") {
         this.oerr(res, 405, "invalid_request", "GET only");
         return true;
@@ -17302,47 +18367,47 @@ var OAuth = class {
       });
       return true;
     }
-    if (path23 === "/register") {
+    if (path25 === "/register") {
       await this.register(req, res);
       return true;
     }
-    if (path23 === "/authorize") {
+    if (path25 === "/authorize") {
       await this.authorize(req, res, origin);
       return true;
     }
-    if (path23 === "/oauth/github/callback") {
+    if (path25 === "/oauth/github/callback") {
       await this.githubCallback(req, res, origin);
       return true;
     }
-    if (path23 === "/oauth/github/poll") {
+    if (path25 === "/oauth/github/poll") {
       await this.githubPoll(req, res, origin);
       return true;
     }
-    if (path23 === "/device/authorize") {
+    if (path25 === "/device/authorize") {
       await this.deviceAuthorize(req, res, origin);
       return true;
     }
-    if (path23 === "/device") {
+    if (path25 === "/device") {
       await this.devicePage(req, res, origin);
       return true;
     }
-    if (path23 === "/token") {
+    if (path25 === "/token") {
       await this.tokenEndpoint(req, res);
       return true;
     }
-    if (path23.startsWith("/invite/")) {
-      await this.handleInvite(req, res, path23, origin);
+    if (path25.startsWith("/invite/")) {
+      await this.handleInvite(req, res, path25, origin);
       return true;
     }
     return false;
   }
   // ---- /invite/<code> -------------------------------------------------------------------
-  async handleInvite(req, res, path23, origin) {
+  async handleInvite(req, res, path25, origin) {
     if (req.method !== "GET") {
       this.oerr(res, 405, "invalid_request", "GET only");
       return;
     }
-    const code = decodeURIComponent(path23.slice("/invite/".length));
+    const code = decodeURIComponent(path25.slice("/invite/".length));
     const sessionId = this.redeemInvite(code);
     if (!sessionId) {
       this.page(res, 410, "Bu davet kullan\u0131lm\u0131\u015F veya s\xFCresi dolmu\u015F. Daveti az \xF6nce a\xE7t\u0131ysan ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019dan devam et. Aksi halde yay\u0131n sahibiyle ileti\u015Fime ge\xE7.", null);
@@ -17402,7 +18467,7 @@ var OAuth = class {
   redirectToGithub(res, origin, q) {
     const state = this.sign({
       t: "idp",
-      jti: crypto3.randomBytes(12).toString("base64url"),
+      jti: crypto5.randomBytes(12).toString("base64url"),
       cid: q.client_id,
       ru: q.redirect_uri,
       cc: q.code_challenge,
@@ -17469,7 +18534,7 @@ var OAuth = class {
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "device_code" });
       return this.infoPage(res, 502, "GitHub'dan giri\u015F kodu al\u0131namad\u0131. Birka\xE7 saniye sonra Claude'dan tekrar dene.", null);
     }
-    const ticket = crypto3.randomBytes(18).toString("base64url");
+    const ticket = crypto5.randomBytes(18).toString("base64url");
     const p = {
       deviceCode: dc.device_code,
       userCode: String(dc.user_code),
@@ -17554,10 +18619,10 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
 </div>
 <p class="muted">Devam etmiyorsa <a href="${esc4(next)}">buraya dokun</a>.</p>
 <div class="card">
-<h2 style="margin-top:0">GitHub hesab\u0131n yok mu?</h2>
+<h2 class="flush-top">GitHub hesab\u0131n yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub giri\u015Fi \xE7al\u0131\u015Fmad\u0131\u011F\u0131nda da bu yol a\xE7\u0131kt\u0131r.</p>
 <p class="row"><a class="btn" href="/local?next=${encodeURIComponent(p.returnTo ?? "/")}">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted" style="margin-bottom:0">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
 </div>
 <meta http-equiv="refresh" content="5;url=${esc4(next)}">`;
     return this.html(resOut, code, body, {});
@@ -17567,7 +18632,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
   // Durum imzalı token içinde taşınır: sunucu belleğine bağlı değildir, yeniden başlatma bozmaz.
   /** Giriş onaylandı: kodu üret, kullanıcıyı istemcinin redirect_uri'sine geri gönder. */
   finishLogin(resOut, ctx, login, via) {
-    const jti = crypto3.randomBytes(12).toString("base64url");
+    const jti = crypto5.randomBytes(12).toString("base64url");
     if (login) this.o.onGrant?.(jti, login);
     const code = this.sign({ t: "code", jti, cid: ctx.cid, ru: ctx.ru, cc: ctx.cc, exp: this.now() + CODE_TTL_S });
     this.o.audit?.({ ev: "oauth_authorize", ok: true, via, login: String(login ?? "").slice(0, 64) });
@@ -17637,14 +18702,14 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (req.method === "GET") {
       if (this.hasValidSession(req)) {
         this.consumeSession(req);
-        const jti2 = crypto3.randomBytes(12).toString("base64url");
+        const jti2 = crypto5.randomBytes(12).toString("base64url");
         const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "invite_session" });
         return back({ code: code2 });
       }
       const localUser = this.o.localUser?.(req) ?? null;
       if (localUser) {
-        const jti2 = crypto3.randomBytes(12).toString("base64url");
+        const jti2 = crypto5.randomBytes(12).toString("base64url");
         this.o.onGrant?.(jti2, localUser);
         const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "local_account", login: localUser.slice(0, 64) });
@@ -17665,7 +18730,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
       const ciphertext = typeof q.access_token === "string" && /^(?:YWdlLWVuY3J5|-----BEGIN AGE ENCRYPTED FILE-----)/.test(q.access_token.trim());
       return this.page(res, 401, ciphertext ? "Bu \u015Fifreli ba\u011Flant\u0131 metni, access token de\u011Fil. Genel BAGLAN.html dosyas\u0131nda eski paketi a\xE7\u0131p yal\u0131n token\u2019\u0131 kopyala." : "Wrong access token.", q);
     }
-    const jti = crypto3.randomBytes(12).toString("base64url");
+    const jti = crypto5.randomBytes(12).toString("base64url");
     const code = this.sign({ t: "code", jti, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
     this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "direct_token" });
     back({ code });
@@ -17676,7 +18741,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     const body = `${heading("Ba\u011Flant\u0131 tamamlan\u0131yor")}
 <p class="muted">\u0130stemciye d\xF6n\xFCl\xFCyor; bu pencere kendili\u011Finden devam eder.</p>
 <div class="card"><p><a class="btn" href="${esc2(to)}" data-once>Devam et</a></p>
-<p class="muted" style="margin-bottom:0"><code>${esc2(to)}</code></p></div>
+<p class="muted flush-bottom"><code>${esc2(to)}</code></p></div>
 <meta http-equiv="refresh" content="0;url=${esc2(to)}">`;
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
@@ -17717,9 +18782,9 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (!p) return this.oerr(res, 400, "invalid_request", "malformed or oversized body");
     const cid = String(p.client_id ?? "device-client").slice(0, 200);
     const alphabet = "BCDFGHJKLMNPQRSTVWXZ";
-    const pick2 = (n) => Array.from(crypto3.randomBytes(n)).map((b) => alphabet[b % alphabet.length]).join("");
+    const pick2 = (n) => Array.from(crypto5.randomBytes(n)).map((b) => alphabet[b % alphabet.length]).join("");
     const userCode = `${pick2(4)}-${pick2(4)}`;
-    const deviceCode = crypto3.randomBytes(32).toString("base64url");
+    const deviceCode = crypto5.randomBytes(32).toString("base64url");
     const nowS = this.now();
     for (const [k, d] of this.devices) if (d.exp < nowS) this.devices.delete(k);
     if (this.devices.size >= 200) return this.oerr(res, 429, "slow_down", "too many pending device codes");
@@ -17759,7 +18824,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
           cls = "e";
         } else {
           d.approved = true;
-          d.grant = crypto3.randomBytes(12).toString("base64url");
+          d.grant = crypto5.randomBytes(12).toString("base64url");
           this.o.onGrant?.(d.grant, "device");
           this.o.audit?.({ ev: "oauth_device_approve", ok: true, code: code.slice(0, 9) });
           msg = `Onayland\u0131. \u0130stemci birka\xE7 saniye i\xE7inde ba\u011Flanacak (${d.cid.slice(0, 30)}). Bu sekmeyi kapatabilirsin.`;
@@ -17775,13 +18840,13 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
 <input id="user_code" name="user_code" value="${escH(prefill)}" placeholder="XXXX-XXXX" required autocomplete="off" autocapitalize="characters">
 <label for="access_token">Eri\u015Fim anahtar\u0131</label>
 <input id="access_token" name="access_token" type="password" required autocomplete="off" placeholder="Bearer olmadan">
-<p class="row" style="margin-top:.8rem"><button class="primary" type="submit" data-once>Onayla</button></p>
+<p class="row mt"><button class="primary" type="submit" data-once>Onayla</button></p>
 </form></div>
 <div class="card">
-<h2 style="margin-top:0">GitHub hesab\u0131n yok mu?</h2>
+<h2 class="flush-top">GitHub hesab\u0131n yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin; GitHub giri\u015Fi \xE7al\u0131\u015Fmad\u0131\u011F\u0131nda da bu yol a\xE7\u0131kt\u0131r.</p>
 <p class="row"><a class="btn" href="/local">Yerel hesapla gir</a> <a class="btn ghost" href="/">Panel</a></p>
-<p class="muted" style="margin-bottom:0">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
+<p class="muted flush-bottom">Yerel hesapla girdikten sonra paneldeki ki\u015Fisel ba\u011Flant\u0131 adresini (<code>/lc/\u2026</code>) Claude'a ekle.</p>
 </div>`;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "referrer-policy": "same-origin", "content-security-policy": PAGE_CSP });
     res.end(page({ title: "hardtools \xB7 cihaz onay\u0131", subtitle: "OAuth device", referrer: "same-origin", body }));
@@ -17830,7 +18895,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
         return this.oerr(res, 400, "authorization_pending", "the user has not approved the device yet");
       }
       this.devices.delete(String(p.device_code));
-      const grant = d.grant ?? crypto3.randomBytes(12).toString("base64url");
+      const grant = d.grant ?? crypto5.randomBytes(12).toString("base64url");
       this.o.audit?.({ ev: "oauth_token", grant: "device_code", user: String(d.grant ?? "-").slice(0, 8) });
       return this.json(res, 200, mint(d.cid, grant));
     }
@@ -17839,7 +18904,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
       if (!r || p.client_id && p.client_id !== r.cid) return this.oerr(res, 400, "invalid_grant", "invalid or expired refresh token");
       if (this.o.grantRevoked?.(String(r.grant))) return this.oerr(res, 400, "invalid_grant", "grant was revoked (signed out)");
       this.o.audit?.({ ev: "oauth_token", grant: "refresh_token" });
-      return this.json(res, 200, mint(r.cid, r.grant ?? crypto3.randomUUID()));
+      return this.json(res, 200, mint(r.cid, r.grant ?? crypto5.randomUUID()));
     }
     this.oerr(res, 400, "unsupported_grant_type", "authorization_code or refresh_token only");
   }
@@ -18219,8 +19284,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path23, errorMaps, issueData } = params;
-  const fullPath = [...path23, ...issueData.path || []];
+  const { data, path: path25, errorMaps, issueData } = params;
+  const fullPath = [...path25, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -18335,11 +19400,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path23, key) {
+  constructor(parent, value, path25, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path23;
+    this._path = path25;
     this._key = key;
   }
   get path() {
@@ -21890,11 +22955,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path23) {
-  if (path23.length === 0) {
+function getDotPath(path25) {
+  if (path25.length === 0) {
     return "object root";
   }
-  return path23.reduce((acc, seg, index) => {
+  return path25.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -25890,39 +26955,39 @@ var EMPTY_COMPLETION_RESULT = {
 };
 
 // src/fs-extra.ts
+import crypto8 from "node:crypto";
+import fs8 from "node:fs";
+import path8 from "node:path";
+
+// src/trash-index.ts
+import crypto7 from "node:crypto";
+import fs7 from "node:fs";
+import path7 from "node:path";
+
+// src/fs-tools.ts
 import crypto6 from "node:crypto";
 import fs6 from "node:fs";
 import path6 from "node:path";
-
-// src/trash-index.ts
-import crypto5 from "node:crypto";
-import fs5 from "node:fs";
-import path5 from "node:path";
-
-// src/fs-tools.ts
-import crypto4 from "node:crypto";
-import fs4 from "node:fs";
-import path4 from "node:path";
 var testHooks = { failAfterWrites: null, beforeCommit: null };
-var sha2 = (b) => crypto4.createHash("sha256").update(b).digest("hex");
-var O_NOFOLLOW = fs4.constants.O_NOFOLLOW ?? 0;
+var sha2 = (b) => crypto6.createHash("sha256").update(b).digest("hex");
+var O_NOFOLLOW = fs6.constants.O_NOFOLLOW ?? 0;
 function readBytesNoFollow(abs, max, singleLink = false) {
-  const fd = fs4.openSync(abs, fs4.constants.O_RDONLY | O_NOFOLLOW | (fs4.constants.O_NONBLOCK ?? 0));
+  const fd = fs6.openSync(abs, fs6.constants.O_RDONLY | O_NOFOLLOW | (fs6.constants.O_NONBLOCK ?? 0));
   try {
-    const st = fs4.fstatSync(fd);
+    const st = fs6.fstatSync(fd);
     if (!st.isFile()) throw new PolicyError("not_a_file", "not a regular file");
     if (singleLink && st.nlink !== 1) throw new PolicyError("linked_file", "operation requires a regular file with one link");
     if (st.size > max) throw new PolicyError("too_large", `file is ${st.size} bytes; limit is ${max}. Use ht_search or read a smaller file.`);
     const buf = Buffer.alloc(st.size);
     let off = 0;
     while (off < st.size) {
-      const n = fs4.readSync(fd, buf, off, st.size - off, off);
+      const n = fs6.readSync(fd, buf, off, st.size - off, off);
       if (n <= 0) break;
       off += n;
     }
     return buf.subarray(0, off);
   } finally {
-    fs4.closeSync(fd);
+    fs6.closeSync(fd);
   }
 }
 var looksBinary = (b) => b.subarray(0, 8e3).includes(0);
@@ -25933,13 +26998,13 @@ var detectEol = (s) => {
 };
 function htRead(policy, a) {
   const r = resolveSafe(policy, a.path, "read");
-  const lst = fs4.lstatSync(r.abs);
+  const lst = fs6.lstatSync(r.abs);
   if (lst.isDirectory()) {
-    const names = fs4.readdirSync(r.abs, { withFileTypes: true });
+    const names = fs6.readdirSync(r.abs, { withFileTypes: true });
     let hidden = 0;
     const rows = [];
     for (const d of names.sort((x, y) => x.name.localeCompare(y.name))) {
-      const child = path4.join(r.abs, d.name);
+      const child = path6.join(r.abs, d.name);
       if (isDeniedRead(policy, child)) {
         hidden++;
         continue;
@@ -25948,9 +27013,9 @@ function htRead(policy, a) {
         rows.push("\u2026 (truncated at 300 entries)");
         break;
       }
-      rows.push(d.isDirectory() ? `${d.name}/` : d.isSymbolicLink() ? `${d.name}@ (symlink)` : `${d.name}	${fs4.statSync(child).size} B`);
+      rows.push(d.isDirectory() ? `${d.name}/` : d.isSymbolicLink() ? `${d.name}@ (symlink)` : `${d.name}	${fs6.statSync(child).size} B`);
     }
-    return `DIR ${path4.relative(r.root, r.abs) || "."}
+    return `DIR ${path6.relative(r.root, r.abs) || "."}
 ${rows.join("\n")}${hidden ? `
 (${hidden} protected entries hidden)` : ""}`;
   }
@@ -25967,27 +27032,27 @@ ${rows.join("\n")}${hidden ? `
   if (s > lines.length && lines.length) throw new PolicyError("range", `start_line ${s} is beyond end of file (${lines.length} lines)`);
   const numbered = a.numbered ?? true;
   const body = lines.slice(s - 1, e).map((l, i) => numbered ? `${s + i}	${l}` : l).join("\n");
-  const head = `FILE ${path4.relative(r.root, r.abs)} | lines ${lines.length ? s : 0}-${e} of ${lines.length} | eol=${detectEol(text)}${bom ? " | bom" : ""}${lossy ? " | NOT valid UTF-8 (lossy; ht_edit will refuse)" : ""} | sha256=${sha2(buf)}`;
+  const head = `FILE ${path6.relative(r.root, r.abs)} | lines ${lines.length ? s : 0}-${e} of ${lines.length} | eol=${detectEol(text)}${bom ? " | bom" : ""}${lossy ? " | NOT valid UTF-8 (lossy; ht_edit will refuse)" : ""} | sha256=${sha2(buf)}`;
   return `${head}
 ${body}${e < lines.length ? `
 \u2026 ${lines.length - e} more lines (use start_line/end_line)` : ""}`;
 }
 function atomicWrite(abs, data, mode, noClobber) {
-  const dir = path4.dirname(abs);
-  const tmp = path4.join(dir, `.${path4.basename(abs)}.ht-${crypto4.randomBytes(6).toString("hex")}.tmp`);
-  const fd = fs4.openSync(tmp, fs4.constants.O_WRONLY | fs4.constants.O_CREAT | fs4.constants.O_EXCL | O_NOFOLLOW, mode & 511);
+  const dir = path6.dirname(abs);
+  const tmp = path6.join(dir, `.${path6.basename(abs)}.ht-${crypto6.randomBytes(6).toString("hex")}.tmp`);
+  const fd = fs6.openSync(tmp, fs6.constants.O_WRONLY | fs6.constants.O_CREAT | fs6.constants.O_EXCL | O_NOFOLLOW, mode & 511);
   try {
-    fs4.writeSync(fd, data);
-    fs4.fsyncSync(fd);
+    fs6.writeSync(fd, data);
+    fs6.fsyncSync(fd);
   } finally {
-    fs4.closeSync(fd);
+    fs6.closeSync(fd);
   }
   try {
-    if (noClobber) fs4.linkSync(tmp, abs);
-    else fs4.renameSync(tmp, abs);
+    if (noClobber) fs6.linkSync(tmp, abs);
+    else fs6.renameSync(tmp, abs);
   } catch (e) {
     try {
-      fs4.unlinkSync(tmp);
+      fs6.unlinkSync(tmp);
     } catch {
     }
     if (e.code === "EEXIST") throw new PolicyError("exists", "file already exists (set overwrite=true and pass if_hash)");
@@ -25995,7 +27060,7 @@ function atomicWrite(abs, data, mode, noClobber) {
   }
   if (noClobber) {
     try {
-      fs4.unlinkSync(tmp);
+      fs6.unlinkSync(tmp);
     } catch {
     }
   }
@@ -26009,7 +27074,7 @@ function htWrite(policy, a) {
   let mode = 420;
   let existed = false;
   if (r.exists) {
-    const st = fs4.lstatSync(r.abs);
+    const st = fs6.lstatSync(r.abs);
     if (!st.isFile()) throw new PolicyError("not_a_file", "target exists and is not a regular file");
     existed = true;
     mode = st.mode;
@@ -26020,14 +27085,14 @@ function htWrite(policy, a) {
       if (cur !== a.if_hash) throw new PolicyError("hash_mismatch", "file changed since it was read (if_hash mismatch); re-read it");
     }
   } else {
-    const dir = path4.dirname(r.abs);
-    if (!fs4.existsSync(dir)) {
+    const dir = path6.dirname(r.abs);
+    if (!fs6.existsSync(dir)) {
       if (!a.mkdirp) throw new PolicyError("no_parent", "parent directory does not exist (set mkdirp=true)");
-      fs4.mkdirSync(dir, { recursive: true });
+      fs6.mkdirSync(dir, { recursive: true });
     }
   }
   atomicWrite(r.abs, data, mode, !existed);
-  return `${existed ? "OVERWROTE" : "CREATED"} ${path4.relative(r.root, r.abs)} | ${data.length} bytes | sha256=${sha2(data)}${warnings.length ? "\nWARNINGS:\n- " + warnings.join("\n- ") : ""}`;
+  return `${existed ? "OVERWROTE" : "CREATED"} ${path6.relative(r.root, r.abs)} | ${data.length} bytes | sha256=${sha2(data)}${warnings.length ? "\nWARNINGS:\n- " + warnings.join("\n- ") : ""}`;
 }
 function lineOf(text, idx) {
   let n = 1;
@@ -26081,21 +27146,21 @@ function htEdit(policy, a) {
   const staged = [];
   const warnings = [];
   for (const { r, items } of groups.values()) {
-    const st = fs4.lstatSync(r.abs);
-    if (!st.isFile()) throw new PolicyError("not_a_file", `not a regular file: ${path4.relative(r.root, r.abs)}`);
+    const st = fs6.lstatSync(r.abs);
+    if (!st.isFile()) throw new PolicyError("not_a_file", `not a regular file: ${path6.relative(r.root, r.abs)}`);
     const orig = readBytesNoFollow(r.abs, policy.fs.maxWriteBytes);
-    if (looksBinary(orig)) throw new PolicyError("binary_file", `refusing to edit binary file: ${path4.relative(r.root, r.abs)}`);
+    if (looksBinary(orig)) throw new PolicyError("binary_file", `refusing to edit binary file: ${path6.relative(r.root, r.abs)}`);
     let text;
     try {
       text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(orig);
     } catch {
-      throw new PolicyError("not_utf8", `file is not valid UTF-8; refusing to edit (would corrupt it): ${path4.relative(r.root, r.abs)}`);
+      throw new PolicyError("not_utf8", `file is not valid UTF-8; refusing to edit (would corrupt it): ${path6.relative(r.root, r.abs)}`);
     }
     const bom = text.charCodeAt(0) === 65279;
     if (bom) text = text.slice(1);
     const origSha = sha2(orig);
     const eol = detectEol(text);
-    const rel2 = path4.relative(r.root, r.abs);
+    const rel2 = path6.relative(r.root, r.abs);
     for (const it of items) if (it.if_hash && it.if_hash !== origSha) throw new PolicyError("hash_mismatch", `${rel2} changed since it was read (if_hash mismatch); re-read it`);
     const before = text;
     items.forEach((it, n) => {
@@ -26162,7 +27227,7 @@ var TRASH_DIR = ".ht-trash";
 var INDEX = "index.jsonl";
 var MAX_INDEX = 16 << 20;
 function readTrashIndex(p, root, entries) {
-  const manifest = path5.join(root, TRASH_DIR, INDEX);
+  const manifest = path7.join(root, TRASH_DIR, INDEX);
   const present = new Set(entries), active2 = /* @__PURE__ */ new Map();
   const idx = resolveSafe(p, manifest, "read");
   if (idx.abs !== manifest) throw new PolicyError("trash_invalid", "invalid trash index link");
@@ -26186,11 +27251,11 @@ function readTrashIndex(p, root, entries) {
   return { manifest, active: active2, stale: total - active2.size, untracked: entries.length - active2.size };
 }
 function withTrashLock(p, root, fn) {
-  const lockPath = path5.join(root, ".ht-trash-index.lock");
+  const lockPath = path7.join(root, ".ht-trash-index.lock");
   if (resolveSafe(p, lockPath, "write").abs !== lockPath) throw new PolicyError("trash_invalid", "invalid trash lock path");
   let lock;
   try {
-    lock = fs5.openSync(lockPath, "wx", 384);
+    lock = fs7.openSync(lockPath, "wx", 384);
   } catch (e) {
     if (e.code === "EEXIST") throw new PolicyError("trash_busy", "another operation holds the trash lock");
     throw e;
@@ -26198,32 +27263,32 @@ function withTrashLock(p, root, fn) {
   try {
     return fn();
   } finally {
-    fs5.closeSync(lock);
-    fs5.unlinkSync(lockPath);
+    fs7.closeSync(lock);
+    fs7.unlinkSync(lockPath);
   }
 }
 function updateTrashIndex(p, root, edit, move, undo) {
   withTrashLock(p, root, () => {
-    const dir = path5.join(root, TRASH_DIR);
-    if (resolveSafe(p, dir, "write").abs !== dir || !fs5.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "invalid trash directory");
-    const entries = fs5.readdirSync(dir).filter((n) => n !== INDEX);
+    const dir = path7.join(root, TRASH_DIR);
+    if (resolveSafe(p, dir, "write").abs !== dir || !fs7.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "invalid trash directory");
+    const entries = fs7.readdirSync(dir).filter((n) => n !== INDEX);
     const { manifest, active: active2 } = readTrashIndex(p, root, entries);
     resolveSafe(p, manifest, "write");
     edit(active2);
     const data = [...active2.values()].map((r) => JSON.stringify(r) + "\n").join("");
     if (Buffer.byteLength(data) > MAX_INDEX) throw new PolicyError("trash_limit", "trash index size limit reached");
-    const tmp = path5.join(root, `.ht-trash-index-${crypto5.randomUUID()}.tmp`);
-    const fd = fs5.openSync(tmp, "wx", 384);
+    const tmp = path7.join(root, `.ht-trash-index-${crypto7.randomUUID()}.tmp`);
+    const fd = fs7.openSync(tmp, "wx", 384);
     try {
       try {
-        fs5.writeFileSync(fd, data);
-        fs5.fsyncSync(fd);
+        fs7.writeFileSync(fd, data);
+        fs7.fsyncSync(fd);
       } finally {
-        fs5.closeSync(fd);
+        fs7.closeSync(fd);
       }
       move();
       try {
-        fs5.renameSync(tmp, manifest);
+        fs7.renameSync(tmp, manifest);
       } catch (e) {
         try {
           undo();
@@ -26233,7 +27298,7 @@ function updateTrashIndex(p, root, edit, move, undo) {
         throw e;
       }
     } finally {
-      fs5.rmSync(tmp, { force: true });
+      fs7.rmSync(tmp, { force: true });
     }
   });
 }
@@ -26243,7 +27308,7 @@ var SKIP_DIRS = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv"
 var SHELL_SKELETON = ".hardtools";
 var MAX_VISITED = 2e5;
 var MAX_COLLECT = 5e4;
-var relParts = (r) => path6.relative(r.root, r.abs).split(path6.sep).filter(Boolean);
+var relParts = (r) => path8.relative(r.root, r.abs).split(path8.sep).filter(Boolean);
 function assertNotProtectedTree(policy, r, what) {
   if ([...policy.roots, ...policy.protectedDirs].some((d) => isInside(r.abs, d))) throw new PolicyError("is_root", `cannot ${what} an allowed root or the parent of a protected directory`);
   const parts = relParts(r);
@@ -26254,7 +27319,7 @@ function assertNotProtectedTree(policy, r, what) {
 function refuseSymlinkSource(policy, input) {
   let st = null;
   try {
-    st = fs6.lstatSync(path6.resolve(policy.roots[0], input));
+    st = fs8.lstatSync(path8.resolve(policy.roots[0], input));
   } catch {
   }
   if (st?.isSymbolicLink()) throw new PolicyError("symlink_source", "source is a symlink; refusing (it would be resolved to its target). Operate on the real path.");
@@ -26263,7 +27328,7 @@ function htGlob(policy, a) {
   if (typeof a.pattern !== "string" || a.pattern.length < 1 || a.pattern.length > 500) throw new PolicyError("bad_pattern", "pattern must be 1\u2013500 chars");
   if (a.pattern.startsWith("/") || a.pattern.split("/").includes("..") || a.pattern.includes("\0")) throw new PolicyError("bad_pattern", "pattern must be relative and must not contain '..'");
   const base = resolveSafe(policy, a.path ?? ".", "read");
-  if (!fs6.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "path is not a directory");
+  if (!fs8.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "path is not a directory");
   const pat = a.pattern.includes("/") ? a.pattern.replace(/^\.\//, "") : "**/" + a.pattern;
   const rx = globToRegExp(pat);
   const want = a.type ?? "file";
@@ -26281,7 +27346,7 @@ function htGlob(policy, a) {
     }
     let ents;
     try {
-      ents = fs6.readdirSync(dir, { withFileTypes: true });
+      ents = fs8.readdirSync(dir, { withFileTypes: true });
     } catch {
       continue;
     }
@@ -26295,21 +27360,21 @@ function htGlob(policy, a) {
         continue;
       }
       if (!a.include_hidden && d.name.startsWith(".")) continue;
-      const abs = path6.join(dir, d.name);
+      const abs = path8.join(dir, d.name);
       if (isDeniedRead(policy, abs)) {
         hidden++;
         continue;
       }
-      const rel2 = path6.relative(base.abs, abs).split(path6.sep).join("/");
+      const rel2 = path8.relative(base.abs, abs).split(path8.sep).join("/");
       if (d.isDirectory()) {
         if (SKIP_DIRS.has(d.name)) continue;
         stack.push(abs);
         if ((want === "dir" || want === "any") && rx.test(rel2)) {
-          const s = fs6.lstatSync(abs);
+          const s = fs8.lstatSync(abs);
           hits.push({ rel: rel2 + "/", dir: true, size: 0, mtime: s.mtimeMs });
         }
       } else if (d.isFile() && (want === "file" || want === "any") && rx.test(rel2)) {
-        const s = fs6.lstatSync(abs);
+        const s = fs8.lstatSync(abs);
         hits.push({ rel: rel2, dir: false, size: s.size, mtime: s.mtimeMs });
       }
       if (hits.length >= MAX_COLLECT) {
@@ -26320,7 +27385,7 @@ function htGlob(policy, a) {
   }
   hits.sort(a.sort === "mtime" ? (x, y) => y.mtime - x.mtime || x.rel.localeCompare(y.rel) : (x, y) => x.rel.localeCompare(y.rel));
   const shown = hits.slice(0, limit);
-  const head = `GLOB ${JSON.stringify(a.pattern)} in ${path6.relative(base.root, base.abs) || "."} | ${hits.length} match(es)${hits.length > shown.length ? ` (showing ${shown.length})` : ""} | visited=${visited}${hidden ? ` | ${hidden} protected hidden` : ""}${symlinks ? ` | ${symlinks} symlinks skipped` : ""}${cut ? ` | PARTIAL: stopped at ${cut}` : ""}`;
+  const head = `GLOB ${JSON.stringify(a.pattern)} in ${path8.relative(base.root, base.abs) || "."} | ${hits.length} match(es)${hits.length > shown.length ? ` (showing ${shown.length})` : ""} | visited=${visited}${hidden ? ` | ${hidden} protected hidden` : ""}${symlinks ? ` | ${symlinks} symlinks skipped` : ""}${cut ? ` | PARTIAL: stopped at ${cut}` : ""}`;
   return `${head}
 ${shown.map((h) => h.dir ? h.rel : `${h.rel}	${h.size} B	${new Date(h.mtime).toISOString()}`).join("\n")}`;
 }
@@ -26328,25 +27393,25 @@ function htMkdir(policy, a) {
   const r = resolveSafe(policy, a.path, "write");
   assertNotProtectedTree(policy, r, "create a directory in");
   if (r.exists) {
-    if (fs6.lstatSync(r.abs).isDirectory()) return `OK ${path6.relative(r.root, r.abs) || "."} already exists (directory)`;
+    if (fs8.lstatSync(r.abs).isDirectory()) return `OK ${path8.relative(r.root, r.abs) || "."} already exists (directory)`;
     throw new PolicyError("exists", "a non-directory already exists at that path");
   }
-  fs6.mkdirSync(r.abs, { recursive: true, mode: 493 });
-  return `CREATED ${path6.relative(r.root, r.abs)}/`;
+  fs8.mkdirSync(r.abs, { recursive: true, mode: 493 });
+  return `CREATED ${path8.relative(r.root, r.abs)}/`;
 }
 function moveNoClobber(from, to, isFile) {
   try {
     if (isFile) {
-      fs6.linkSync(from, to);
+      fs8.linkSync(from, to);
       try {
-        fs6.unlinkSync(from);
+        fs8.unlinkSync(from);
       } catch (e) {
-        fs6.unlinkSync(to);
+        fs8.unlinkSync(to);
         throw e;
       }
     } else {
-      if (fs6.lstatSync(to, { throwIfNoEntry: false })) throw new PolicyError("exists", "destination already exists");
-      fs6.renameSync(from, to);
+      if (fs8.lstatSync(to, { throwIfNoEntry: false })) throw new PolicyError("exists", "destination already exists");
+      fs8.renameSync(from, to);
     }
   } catch (e) {
     if (e.code === "EEXIST") throw new PolicyError("exists", "destination already exists");
@@ -26359,7 +27424,7 @@ function htMove(policy, a) {
   const src = resolveSafe(policy, a.from, "write");
   if (!src.exists) throw new PolicyError("not_found", `source does not exist: ${a.from}`);
   assertNotProtectedTree(policy, src, "move");
-  const st = fs6.lstatSync(src.abs);
+  const st = fs8.lstatSync(src.abs);
   if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "only regular files and directories can be moved");
   const dst = resolveSafe(policy, a.to, "write");
   if (dst.exists) throw new PolicyError("exists", "destination already exists; moves never overwrite (give the full new path, not a target directory)");
@@ -26369,17 +27434,17 @@ function htMove(policy, a) {
   if (parts[0] === TRASH_DIR && parts[1] === INDEX) throw new PolicyError("trash_protected", "cannot move the trash index");
   if (relParts(dst)[0] === TRASH_DIR) throw new PolicyError("trash_protected", "use ht_trash to move an item into the trash");
   const move = () => {
-    const parent = path6.dirname(dst.abs);
-    if (!fs6.existsSync(parent)) {
+    const parent = path8.dirname(dst.abs);
+    if (!fs8.existsSync(parent)) {
       if (!a.mkdirp) throw new PolicyError("no_parent", "destination directory does not exist (set mkdirp=true)");
-      fs6.mkdirSync(parent, { recursive: true });
+      fs8.mkdirSync(parent, { recursive: true });
     }
     moveNoClobber(src.abs, dst.abs, st.isFile());
   };
   if (parts[0] === TRASH_DIR && parts.length === 2) {
     updateTrashIndex(policy, src.root, (rows) => rows.delete(parts[1]), move, () => moveNoClobber(dst.abs, src.abs, st.isFile()));
   } else move();
-  return `MOVED ${path6.relative(src.root, src.abs)} -> ${path6.relative(dst.root, dst.abs)} (${st.isDirectory() ? "directory" : `file, ${st.size} B`})`;
+  return `MOVED ${path8.relative(src.root, src.abs)} -> ${path8.relative(dst.root, dst.abs)} (${st.isDirectory() ? "directory" : `file, ${st.size} B`})`;
 }
 function htTrash(policy, a) {
   refuseSymlinkSource(policy, a.path);
@@ -26388,20 +27453,20 @@ function htTrash(policy, a) {
   assertNotProtectedTree(policy, src, "trash");
   const parts = relParts(src);
   if (parts[0] === TRASH_DIR) throw new PolicyError("already_in_trash", "item is already in the trash; use ht_empty_trash to purge the trash");
-  const st = fs6.lstatSync(src.abs);
+  const st = fs8.lstatSync(src.abs);
   if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "only regular files and directories can be trashed");
   if (st.isDirectory() && !a.recursive) throw new PolicyError("needs_recursive", "target is a directory; pass recursive=true to trash it with all its contents");
-  const trashDir = path6.join(src.root, TRASH_DIR);
+  const trashDir = path8.join(src.root, TRASH_DIR);
   try {
-    fs6.mkdirSync(trashDir, { mode: 448 });
+    fs8.mkdirSync(trashDir, { mode: 448 });
   } catch (e) {
     if (e.code !== "EEXIST") throw e;
   }
-  if (!fs6.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} exists but is not a real directory`);
-  const safeName = path6.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
-  const name = `${Date.now()}-${crypto6.randomBytes(3).toString("hex")}-${safeName}`;
-  const dst = resolveSafe(policy, path6.join(trashDir, name), "write");
-  const original = path6.relative(src.root, src.abs);
+  if (!fs8.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} exists but is not a real directory`);
+  const safeName = path8.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
+  const name = `${Date.now()}-${crypto8.randomBytes(3).toString("hex")}-${safeName}`;
+  const dst = resolveSafe(policy, path8.join(trashDir, name), "write");
+  const original = path8.relative(src.root, src.abs);
   updateTrashIndex(
     policy,
     src.root,
@@ -26416,14 +27481,14 @@ function htEmptyTrash(policy, a) {
   const mode = a.confirm === true ? "write" : "read";
   const root = resolveSafe(policy, a.root ?? ".", mode).abs;
   if (!policy.roots.includes(root)) throw new PolicyError("not_a_root", "select a configured root, not an arbitrary directory");
-  const dir = path6.join(root, TRASH_DIR);
+  const dir = path8.join(root, TRASH_DIR);
   const checked = resolveSafe(policy, dir, mode);
   if (checked.abs !== dir || [...policy.roots, ...policy.protectedDirs].some((d) => isInside(dir, d)))
     throw new PolicyError("trash_invalid", "trash is a link or overlaps a protected directory");
   if (!checked.exists) return "EMPTY: no trash directory; nothing deleted";
-  if (!fs6.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "trash is not a real directory");
+  if (!fs8.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "trash is not a real directory");
   if (a.confirm !== true) {
-    const names = fs6.readdirSync(dir).filter((n) => n !== INDEX);
+    const names = fs8.readdirSync(dir).filter((n) => n !== INDEX);
     let note;
     try {
       const { stale, untracked } = readTrashIndex(policy, root, names);
@@ -26436,27 +27501,1808 @@ function htEmptyTrash(policy, a) {
   return withTrashLock(policy, root, () => purgeTrash(policy, dir));
 }
 function purgeTrash(policy, dir) {
-  const entries = fs6.readdirSync(dir), names = entries.filter((n) => n !== INDEX);
-  const device = fs6.lstatSync(dir).dev;
-  const pending = [...names, ...entries.filter((n) => n === INDEX)].map((n) => path6.join(dir, n));
+  const entries = fs8.readdirSync(dir), names = entries.filter((n) => n !== INDEX);
+  const device = fs8.lstatSync(dir).dev;
+  const pending = [...names, ...entries.filter((n) => n === INDEX)].map((n) => path8.join(dir, n));
   const ordered = [];
   while (pending.length) {
     if (ordered.length + pending.length > 5e4) throw new PolicyError("trash_limit", "too many entries for one purge");
     const abs = pending.pop();
-    if (isDeniedWrite(policy, abs) || fs6.realpathSync.native(path6.dirname(abs)) !== path6.dirname(abs))
+    if (isDeniedWrite(policy, abs) || fs8.realpathSync.native(path8.dirname(abs)) !== path8.dirname(abs))
       throw new PolicyError("trash_protected", "trash contains a protected or changed path; nothing deleted");
-    const st = fs6.lstatSync(abs);
+    const st = fs8.lstatSync(abs);
     if (st.dev !== device) throw new PolicyError("trash_mount", "refusing to cross a filesystem boundary");
     ordered.push({ abs, dir: st.isDirectory() });
-    if (st.isDirectory()) for (const name of fs6.readdirSync(abs)) pending.push(path6.join(abs, name));
+    if (st.isDirectory()) for (const name of fs8.readdirSync(abs)) pending.push(path8.join(abs, name));
   }
   for (const item of ordered.reverse()) {
-    if (fs6.realpathSync.native(path6.dirname(item.abs)) !== path6.dirname(item.abs)) throw new PolicyError("trash_changed", "trash changed during purge");
-    if (item.dir) fs6.rmdirSync(item.abs);
-    else fs6.unlinkSync(item.abs);
+    if (fs8.realpathSync.native(path8.dirname(item.abs)) !== path8.dirname(item.abs)) throw new PolicyError("trash_changed", "trash changed during purge");
+    if (item.dir) fs8.rmdirSync(item.abs);
+    else fs8.unlinkSync(item.abs);
   }
   return `EMPTIED: ${names.length} item(s); trash directory preserved`;
 }
+
+// src/settings.ts
+import crypto11 from "node:crypto";
+import fs11 from "node:fs";
+import path11 from "node:path";
+
+// src/local-cli.ts
+import crypto10 from "node:crypto";
+import fs10 from "node:fs";
+import path10 from "node:path";
+
+// src/localauth.ts
+import crypto9 from "node:crypto";
+import fs9 from "node:fs";
+import path9 from "node:path";
+var USER_RE = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
+var MIN_PASSWORD = 10;
+var MAX_ACCOUNTS = 200;
+var MAX_FAILS = 8;
+var SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+var normUser = (v) => String(v ?? "").trim().toLowerCase();
+var normCode = (v) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function passwordProblem(user, password) {
+  const pw = String(password ?? "");
+  if (pw.length < MIN_PASSWORD) return `Parola en az ${MIN_PASSWORD} karakter olmal\u0131.`;
+  if (pw.length > 200) return "Parola \xE7ok uzun.";
+  if (pw.toLowerCase().includes(user.toLowerCase())) return "Parola kullan\u0131c\u0131 ad\u0131n\u0131 i\xE7ermemeli.";
+  const kinds = [/[a-zçğıöşü]/, /[A-ZÇĞİÖŞÜ]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(pw)).length;
+  if (kinds < 2) return "Parola en az iki t\xFCr karakter i\xE7ermeli (harf, rakam, i\u015Faret).";
+  return null;
+}
+var LocalAccounts = class {
+  /**
+   * @param opts.store  Hesap dosyası (durum dizininde, 0600). Yoksa hesaplar yalnızca bellekte tutulur.
+   * @param opts.signup "first" (varsayılan: yalnızca hiç hesap yokken kayıt), "open", "off".
+   */
+  constructor(opts = {}) {
+    this.opts = opts;
+    this.file = opts.store;
+    this.load();
+  }
+  opts;
+  items = /* @__PURE__ */ new Map();
+  invites = [];
+  fails = /* @__PURE__ */ new Map();
+  file;
+  /** Dosyanın son görülen hâli: operatör CLI'ı dosyayı değiştirdiğinde sunucu kendini tazeler. */
+  stamp = "";
+  /**
+   * Hesap dosyası dışarıdan (operatör CLI'ı) değiştiyse yeniden yükle.
+   * Sunucu bellekteki kopyayı kullanıyor; CLI ile açılan hesap/davet kodu yeniden
+   * başlatma beklemeden geçerli olmalı (canlıda tam bu yüzden "kod geçersiz" oluyordu).
+   */
+  refresh() {
+    if (!this.file) return;
+    try {
+      const st = fs9.statSync(this.file);
+      const sig = `${st.mtimeMs}:${st.size}`;
+      if (sig !== this.stamp) this.load();
+    } catch {
+    }
+  }
+  /** Operatörün panelden/araçtan seçtiği kayıt modu (dosyada); yoksa ortam değişkeni geçerlidir. */
+  signupFile;
+  get signupMode() {
+    if (this.signupFile) return this.signupFile;
+    return this.envSignup();
+  }
+  envSignup() {
+    const v = (this.opts.signup ?? "first").trim().toLowerCase();
+    return v === "open" || v === "off" ? v : "first";
+  }
+  /** Yürürlükteki kayıt modu ve kaynağı (panelde/araçta gösterilir). */
+  signupInfo() {
+    this.refresh();
+    return { mode: this.signupMode, source: this.signupFile ? "operator" : "env" };
+  }
+  /**
+   * Kayıt modunu değiştirir; `null` ortam değişkenine geri döner.
+   * "off" kaydı tamamen kapatır, "open" herkese açar, "first" yalnızca hiç hesap yokken açar.
+   */
+  setSignup(mode) {
+    this.refresh();
+    this.signupFile = mode ?? void 0;
+    this.save();
+    return this.signupInfo();
+  }
+  /** Kayıt sayfası gösterilsin mi? ("first" modunda yalnızca ilk hesap için.) */
+  canRegister() {
+    this.refresh();
+    const mode = this.signupMode;
+    if (mode === "off") return false;
+    if (mode === "open") return this.items.size < MAX_ACCOUNTS;
+    return this.items.size === 0;
+  }
+  count() {
+    this.refresh();
+    return this.items.size;
+  }
+  list() {
+    this.refresh();
+    return [...this.items.keys()].sort();
+  }
+  get(user) {
+    this.refresh();
+    return this.items.get(normUser(user));
+  }
+  /** Bu kullanıcı adı yerel bir hesap mı? (GitHub login'leriyle çakışma denetimi için.) */
+  has(user) {
+    this.refresh();
+    return this.items.has(normUser(user));
+  }
+  /** Bağlantı anahtarından kullanıcı adı (MCP /lc/<anahtar> yolu). */
+  userForConnector(token) {
+    this.refresh();
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) return null;
+    for (const a of this.items.values()) {
+      if (a.connector.length === token.length && crypto9.timingSafeEqual(Buffer.from(a.connector), Buffer.from(token))) return a.user;
+    }
+    return null;
+  }
+  connectorFor(user) {
+    this.refresh();
+    return this.items.get(normUser(user))?.connector ?? null;
+  }
+  /**
+   * Hesap oluşturur. `reserved` içindeki adlar (bilinen GitHub login'leri) reddedilir:
+   * aynı ad iki kimlik türünde birleşirse ayarlar/çalışma alanı karışırdı.
+   */
+  create(user, password, reserved = () => false) {
+    this.refresh();
+    const u = normUser(user);
+    if (!USER_RE.test(u)) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 3-32 karakter olmal\u0131; k\xFC\xE7\xFCk harf, rakam, nokta, tire, alt \xE7izgi." };
+    if (this.items.has(u)) return { ok: false, error: "Bu kullan\u0131c\u0131 ad\u0131 zaten var." };
+    if (reserved(u)) return { ok: false, error: "Bu ad GitHub hesab\u0131na ait; ba\u015Fka bir ad se\xE7." };
+    const pwProblem = passwordProblem(u, password);
+    if (pwProblem) return { ok: false, error: pwProblem };
+    if (this.items.size >= MAX_ACCOUNTS) return { ok: false, error: "Hesap s\u0131n\u0131r\u0131na ula\u015F\u0131ld\u0131." };
+    const salt = crypto9.randomBytes(16).toString("base64url");
+    const hash = crypto9.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
+    const account = {
+      user: u,
+      salt,
+      hash,
+      createdAt: Date.now(),
+      lastLogin: 0,
+      connector: crypto9.randomBytes(32).toString("base64url")
+    };
+    this.items.set(u, account);
+    this.save();
+    return { ok: true, account };
+  }
+  /** Parola doğrulama; hatalı denemeler kullanıcı başına 10 dakika kilitler. */
+  verify(user, password) {
+    this.refresh();
+    const u = normUser(user);
+    const now = Date.now();
+    const f = this.fails.get(u);
+    if (f && f.n >= MAX_FAILS && f.until > now) return { ok: false, error: "\xC7ok fazla hatal\u0131 deneme; birka\xE7 dakika sonra tekrar dene." };
+    const a = this.items.get(u);
+    if (!a) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F." };
+    const want = Buffer.from(a.hash, "base64url");
+    const got = crypto9.scryptSync(String(password ?? ""), a.salt, 64, SCRYPT);
+    const ok = want.length === got.length && crypto9.timingSafeEqual(want, got);
+    if (!ok) {
+      const n = (f && f.until > now ? f.n : 0) + 1;
+      this.fails.set(u, { n, until: n >= MAX_FAILS ? now + 10 * 6e4 : now + 6e4 });
+      return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F." };
+    }
+    this.fails.delete(u);
+    a.lastLogin = now;
+    this.save();
+    return { ok: true };
+  }
+  /** Parola değiştirme (mevcut parola doğrulanarak). */
+  changePassword(user, current, next) {
+    const u = normUser(user);
+    const v = this.verify(u, current);
+    if (!v.ok) return v;
+    const problem = passwordProblem(u, next);
+    if (problem) return { ok: false, error: problem };
+    const a = this.items.get(u);
+    a.salt = crypto9.randomBytes(16).toString("base64url");
+    a.hash = crypto9.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
+    a.pvAt = Date.now();
+    this.save();
+    return { ok: true };
+  }
+  /** Bağlantı anahtarını yeniler (sızdıysa eski URL çalışmaz). */
+  rotateConnector(user) {
+    this.refresh();
+    const a = this.items.get(normUser(user));
+    if (!a) return null;
+    a.connector = crypto9.randomBytes(32).toString("base64url");
+    this.save();
+    return a.connector;
+  }
+  /** Tek kullanımlık kayıt kodu üretir; kodu yalnızca bir kez döndürür (dosyada özeti durur). */
+  createInvite(ttlMs = 24 * 36e5) {
+    const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto9.randomInt(32)]).join("");
+    const hash = crypto9.createHash("sha256").update(normCode(code)).digest("base64url");
+    this.invites = this.invites.filter((i) => i.exp > Date.now());
+    this.invites.push({ hash, exp: Date.now() + Math.max(ttlMs, 6e4) });
+    this.save();
+    return `${code.slice(0, 4)}-${code.slice(4)}`;
+  }
+  inviteCount() {
+    this.refresh();
+    return this.invites.filter((i) => i.exp > Date.now()).length;
+  }
+  /** Kodu doğrular ve tüketir. Geçersiz/süresi dolmuşsa false. */
+  redeemInvite(code) {
+    this.refresh();
+    const hash = crypto9.createHash("sha256").update(normCode(code)).digest("base64url");
+    const now = Date.now();
+    const i = this.invites.findIndex((v) => v.exp > now && v.hash.length === hash.length && crypto9.timingSafeEqual(Buffer.from(v.hash), Buffer.from(hash)));
+    if (i === -1) return false;
+    this.invites.splice(i, 1);
+    this.save();
+    return true;
+  }
+  /** Operatörün parola sıfırlaması (mevcut parolayı bilmeden). */
+  adminSetPassword(user, next) {
+    this.refresh();
+    const u = normUser(user);
+    const a = this.items.get(u);
+    if (!a) return { ok: false, error: "B\xF6yle bir hesap yok." };
+    const problem = passwordProblem(u, next);
+    if (problem) return { ok: false, error: problem };
+    a.salt = crypto9.randomBytes(16).toString("base64url");
+    a.hash = crypto9.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
+    a.pvAt = Date.now();
+    this.fails.delete(u);
+    this.save();
+    return { ok: true };
+  }
+  /** Hesabı siler (bağlantı anahtarı da geçersiz olur). */
+  remove(user) {
+    this.refresh();
+    const ok = this.items.delete(normUser(user));
+    if (ok) this.save();
+    return ok;
+  }
+  /** Hesap hatalı denemeler yüzünden kilitli mi? (Panelde gösterilir.) */
+  isLocked(user) {
+    const f = this.fails.get(normUser(user));
+    return Boolean(f && f.n >= MAX_FAILS && f.until > Date.now());
+  }
+  /** Kilitliyse aç (hatalı deneme sayacı bellektedir; yeniden başlatma da temizler). */
+  unlock(user) {
+    return this.fails.delete(normUser(user));
+  }
+  load() {
+    if (!this.file) return;
+    this.items = /* @__PURE__ */ new Map();
+    this.invites = [];
+    this.signupFile = void 0;
+    this.fails.clear();
+    try {
+      const d = JSON.parse(fs9.readFileSync(this.file, "utf8"));
+      const su = String(d.signup ?? "").toLowerCase();
+      if (su === "first" || su === "open" || su === "off") this.signupFile = su;
+      if (Array.isArray(d.invites)) this.invites = d.invites.filter((i) => i && typeof i.hash === "string" && typeof i.exp === "number");
+      for (const a of d.items ?? []) {
+        if (a && typeof a.user === "string" && typeof a.hash === "string" && typeof a.salt === "string") {
+          this.items.set(normUser(a.user), { ...a, user: normUser(a.user), connector: a.connector ?? "" });
+        }
+      }
+    } catch {
+    }
+    try {
+      const st = fs9.statSync(this.file);
+      this.stamp = `${st.mtimeMs}:${st.size}`;
+    } catch {
+      this.stamp = "";
+    }
+  }
+  save() {
+    if (!this.file) return;
+    try {
+      const dir = path9.dirname(this.file);
+      fs9.mkdirSync(dir, { recursive: true, mode: 448 });
+      const tmp = `${this.file}.tmp`;
+      const live = this.invites.filter((i) => i.exp > Date.now());
+      fs9.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...this.items.values()], ...live.length ? { invites: live } : {}, ...this.signupFile ? { signup: this.signupFile } : {} }), { mode: 384 });
+      fs9.renameSync(tmp, this.file);
+      fs9.chmodSync(this.file, 384);
+      const st = fs9.statSync(this.file);
+      this.stamp = `${st.mtimeMs}:${st.size}`;
+    } catch {
+    }
+  }
+};
+
+// src/local-cli.ts
+var LOCAL_CLI_USAGE = `Kullan\u0131m:
+  --local-user list
+  --local-user invite [--ttl <dakika>]
+  --local-user add <kullan\u0131c\u0131> [--password-stdin | --password <parola>]
+  --local-user passwd <kullan\u0131c\u0131> [--password-stdin | --password <parola>]
+  --local-user del <kullan\u0131c\u0131>`;
+function randomPassword(len = 24) {
+  const abc = "abcdefghijkmnopqrstuvwxyz", ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ", num = "23456789", sym = "!@#$%*-_=+";
+  const all = abc + ABC + num + sym;
+  const pick2 = (s) => s[crypto10.randomInt(s.length)];
+  const chars = [pick2(abc), pick2(ABC), pick2(num), pick2(sym)];
+  while (chars.length < len) chars.push(pick2(all));
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto10.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+async function readStdin() {
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  return Buffer.concat(chunks).toString("utf8");
+}
+async function localUserCli(argv, opts = {}) {
+  const [sub, ...rest] = argv;
+  const flag = (name) => {
+    const i = rest.indexOf(name);
+    if (i === -1) return void 0;
+    const v = rest[i + 1];
+    return v && !v.startsWith("--") ? v : "";
+  };
+  const positional = rest.filter((v, i) => !v.startsWith("--") && !(i > 0 && rest[i - 1] === "--ttl" && false));
+  const userArg = rest.find((v) => !v.startsWith("--"));
+  const store = opts.stateDir ? path10.join(opts.stateDir, "local-accounts.json") : void 0;
+  if (!store) {
+    console.error("Durum dizini bulunamad\u0131 (HARDTOOLS_STATE_DIR ya da denetim dizini gerekli).");
+    return 1;
+  }
+  const accounts = new LocalAccounts({ store, signup: process.env.HARDTOOLS_LOCAL_SIGNUP });
+  const newPassword = async (user) => {
+    let pw = "";
+    if (rest.includes("--password-stdin")) pw = (await readStdin()).split("\n")[0];
+    else if (flag("--password")) pw = flag("--password");
+    else if (process.env.HARDTOOLS_NEW_PASSWORD) pw = process.env.HARDTOOLS_NEW_PASSWORD;
+    else return { pw: randomPassword(), generated: true };
+    pw = pw.replace(/[\r\n]+$/, "");
+    const problem = passwordProblem(user, pw);
+    if (problem) return { error: problem };
+    return { pw, generated: false };
+  };
+  switch (sub) {
+    case "list": {
+      const names = accounts.list();
+      if (!names.length) console.log("Yerel hesap yok.");
+      for (const n of names) {
+        const a = accounts.get(n);
+        const last = a.lastLogin ? new Date(a.lastLogin).toISOString() : "hi\xE7";
+        console.log(`${n}	son giri\u015F: ${last}	kay\u0131t: ${new Date(a.createdAt).toISOString()}`);
+      }
+      const invites = accounts.inviteCount();
+      if (invites) console.log(`Bekleyen davet kodu: ${invites}`);
+      return 0;
+    }
+    case "invite": {
+      const ttlMin = Number(flag("--ttl") ?? "1440") || 1440;
+      const code = accounts.createInvite(Math.min(Math.max(ttlMin, 5), 60 * 24 * 30) * 6e4);
+      console.log(code);
+      console.error(`Tek kullan\u0131ml\u0131k kay\u0131t kodu (${ttlMin} dakika). Kullan\u0131c\u0131 /local sayfas\u0131ndaki "Hesap a\xE7" b\xF6l\xFCm\xFCne bu kodu yazs\u0131n.`);
+      return 0;
+    }
+    case "add":
+    case "passwd": {
+      if (!userArg) {
+        console.error(LOCAL_CLI_USAGE);
+        return 2;
+      }
+      const user = userArg.trim().toLowerCase();
+      const existing = accounts.has(user);
+      if (sub === "add" && existing) {
+        console.error(`"${user}" zaten var. Parola s\u0131f\u0131rlamak i\xE7in: --local-user passwd ${user}`);
+        return 1;
+      }
+      if (sub === "passwd" && !existing) {
+        console.error(`"${user}" yok. Hesap a\xE7mak i\xE7in: --local-user add ${user}`);
+        return 1;
+      }
+      const pwRes = await newPassword(user);
+      if ("error" in pwRes) {
+        console.error(`Parola politikas\u0131: ${pwRes.error}`);
+        return 1;
+      }
+      if (sub === "add") {
+        const r = accounts.create(user, pwRes.pw);
+        if (!r.ok) {
+          console.error(r.error);
+          return 1;
+        }
+        console.log(`Hesap a\xE7\u0131ld\u0131: ${r.account.user}`);
+      } else {
+        const r = accounts.adminSetPassword(user, pwRes.pw);
+        if (!r.ok) {
+          console.error(r.error ?? "Parola de\u011Fi\u015Ftirilemedi.");
+          return 1;
+        }
+        console.log(`Parola g\xFCncellendi: ${user}`);
+      }
+      if (pwRes.generated) console.log(`Parola (bir kez g\xF6sterilir, kaydedilmez): ${pwRes.pw}`);
+      if (pwRes.generated) console.error("Bu parolay\u0131 kullan\u0131c\u0131ya ilet; panelden de\u011Fi\u015Ftirebilir.");
+      return 0;
+    }
+    case "del": {
+      if (!userArg) {
+        console.error(LOCAL_CLI_USAGE);
+        return 2;
+      }
+      const user = userArg.trim().toLowerCase();
+      if (!accounts.remove(user)) {
+        console.error(`"${user}" yok.`);
+        return 1;
+      }
+      console.log(`Silindi: ${user}`);
+      return 0;
+    }
+    default:
+      console.error(LOCAL_CLI_USAGE);
+      return 2;
+  }
+  void positional;
+  void fs10;
+}
+
+// src/settings.ts
+var ALL_TOOLS = [
+  "ht_read",
+  "ht_write",
+  "ht_edit",
+  "ht_glob",
+  "ht_search",
+  "ht_mkdir",
+  "ht_move",
+  "ht_trash",
+  "ht_empty_trash",
+  "ht_shell",
+  "ht_fetch",
+  "ht_fetch_html",
+  "ht_image_search",
+  "ht_share",
+  "ht_transfer_file",
+  "ht_status",
+  "ht_stop",
+  "ht_new_shell_env",
+  "ht_add_var",
+  "ht_list_vars",
+  "ht_delete_var",
+  "ht_user_input",
+  "ht_ask",
+  "ht_undo",
+  "ht_schedule",
+  "ht_memory",
+  "ht_workspace",
+  "ht_operator",
+  "ht_list_all_tools",
+  "ht_manage_tool"
+];
+var clampInt = (v, lo, hi) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
+};
+var defaultSettings = () => ({
+  disabledTools: [],
+  networkEnabled: true,
+  allowlistEnabled: false,
+  shareTtlMinutes: 0,
+  shellMaxOutputBytes: 0,
+  scheduleMaxS: 3600,
+  allowedCommands: [],
+  allowedUrls: [],
+  updatedAt: 0
+});
+var browserForm = (req) => /text\/html/i.test(String(req.headers.accept ?? ""));
+function safeNext(v) {
+  const s = String(v ?? "").trim();
+  if (!s || s.length > 2048) return "";
+  if (!s.startsWith("/") || s.startsWith("//")) return "";
+  if (/[\\\u0000-\u001f]/.test(s)) return "";
+  return s;
+}
+var MAX_LIST = 200;
+var norm = (v) => v.trim().slice(0, 512);
+var uniq = (a) => [...new Set(a.map(norm).filter(Boolean))].slice(0, MAX_LIST);
+var UserSettingsStore = class {
+  users = /* @__PURE__ */ new Map();
+  grants = /* @__PURE__ */ new Map();
+  // grant id -> login
+  revoked = /* @__PURE__ */ new Set();
+  // çıkış yapılan grant'lar
+  /** Çıkış zamanı (ms): bundan önce verilmiş oturum çerezleri geçersizdir. */
+  signedOut = /* @__PURE__ */ new Map();
+  store;
+  keyPath;
+  key;
+  mtime = 0;
+  constructor(opts = {}) {
+    this.store = opts.store;
+    this.keyPath = opts.keyPath;
+    this.load();
+  }
+  // ---- kalıcılık ---------------------------------------------------------------------------
+  load() {
+    try {
+      if (this.store && fs11.existsSync(this.store)) {
+        const d = JSON.parse(fs11.readFileSync(this.store, "utf8"));
+        for (const [u, at] of Object.entries(d.signedOut ?? {})) this.signedOut.set(u, Number(at) || 0);
+        for (const [u, s] of Object.entries(d.users ?? {})) this.users.set(u, { ...defaultSettings(), ...s });
+        for (const [g, u] of Object.entries(d.grants ?? {})) this.grants.set(g, u);
+        for (const g of d.revoked ?? []) this.revoked.add(g);
+      }
+    } catch {
+    }
+  }
+  save() {
+    if (!this.store) return;
+    try {
+      fs11.mkdirSync(path11.dirname(this.store), { recursive: true, mode: 448 });
+      const items = Object.fromEntries(this.users);
+      const grants = Object.fromEntries(this.grants);
+      const tmp = this.store + ".tmp";
+      const signedOut = Object.fromEntries(this.signedOut);
+      fs11.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
+      fs11.renameSync(tmp, this.store);
+    } catch {
+    }
+  }
+  // ---- kullanıcılar ------------------------------------------------------------------------
+  /** Dosya dışarıdan değiştiyse (elle düzenleme) bellekteki kopyayı tazele. */
+  refreshIfChanged() {
+    if (!this.store) return;
+    try {
+      const m = fs11.statSync(this.store).mtimeMs;
+      if (m !== this.mtime) {
+        this.mtime = m;
+        this.users.clear();
+        this.grants.clear();
+        this.revoked.clear();
+        this.load();
+        this.mtime = fs11.statSync(this.store).mtimeMs;
+      }
+    } catch {
+    }
+  }
+  get(user) {
+    this.refreshIfChanged();
+    const s = this.users.get(user);
+    return s ? { ...s, disabledTools: [...s.disabledTools], allowedCommands: [...s.allowedCommands], allowedUrls: [...s.allowedUrls] } : defaultSettings();
+  }
+  patch(user, p, by) {
+    const cur = this.get(user);
+    const next = {
+      ...cur,
+      ...p,
+      disabledTools: p.disabledTools ? uniq(p.disabledTools.filter((n) => ALL_TOOLS.includes(n))) : cur.disabledTools,
+      allowedCommands: p.allowedCommands ? uniq(p.allowedCommands) : cur.allowedCommands,
+      allowedUrls: p.allowedUrls ? uniq(p.allowedUrls) : cur.allowedUrls,
+      shareTtlMinutes: clampInt(p.shareTtlMinutes ?? cur.shareTtlMinutes, 0, 60),
+      shellMaxOutputBytes: clampInt(p.shellMaxOutputBytes ?? cur.shellMaxOutputBytes, 0, 1 << 20),
+      scheduleMaxS: clampInt(p.scheduleMaxS ?? cur.scheduleMaxS, 0, 3600),
+      updatedAt: Date.now(),
+      ...by ? { updatedBy: by } : {}
+    };
+    this.users.set(user, next);
+    this.save();
+    return next;
+  }
+  /** Aracı aç/kapat; değişen durumu döndürür. */
+  setTool(user, name, enabled, by) {
+    if (!ALL_TOOLS.includes(name)) throw new Error(`unknown tool: ${name}`);
+    const cur = this.get(user);
+    const has = cur.disabledTools.includes(name);
+    if (enabled && !has) return { settings: cur, changed: false };
+    if (!enabled && has) return { settings: cur, changed: false };
+    const disabledTools = enabled ? cur.disabledTools.filter((n) => n !== name) : [...cur.disabledTools, name];
+    return { settings: this.patch(user, { disabledTools }, by), changed: true };
+  }
+  // ---- grant <-> kullanıcı -----------------------------------------------------------------
+  bindGrant(grant, login) {
+    if (!grant || !login) return;
+    this.grants.set(grant, login.toLowerCase());
+    this.revoked.delete(grant);
+    this.save();
+  }
+  loginForGrant(grant) {
+    return this.grants.get(grant);
+  }
+  isRevoked(grant) {
+    return this.revoked.has(grant);
+  }
+  /** Çıkış: bu kullanıcının tüm grant'larını iptal et (MCP bağlantısı düşer). */
+  revokeUser(user) {
+    let n = 0;
+    for (const [g, u] of this.grants) if (u === user) {
+      this.grants.delete(g);
+      this.revoked.add(g);
+      n++;
+    }
+    this.save();
+    return n;
+  }
+  /** Çıkış: bu kullanıcıya ait, şu ana kadar verilmiş tüm oturum çerezleri geçersiz olur. */
+  signOut(user) {
+    this.signedOut.set(user, Date.now());
+    this.save();
+  }
+  /** Çerez, kullanıcının son çıkışından önce mi verilmiş? (`at` milisaniye) */
+  isSignedOutBefore(user, atMs) {
+    const t = this.signedOut.get(user);
+    return Boolean(t) && atMs < t;
+  }
+  // ---- imzalı çerez -----------------------------------------------------------------------
+  signingKey() {
+    if (this.key) return this.key;
+    try {
+      if (this.keyPath && fs11.existsSync(this.keyPath)) this.key = fs11.readFileSync(this.keyPath);
+    } catch {
+    }
+    if (!this.key || this.key.length < 32) {
+      this.key = crypto11.randomBytes(32);
+      try {
+        if (this.keyPath) {
+          fs11.mkdirSync(path11.dirname(this.keyPath), { recursive: true, mode: 448 });
+          fs11.writeFileSync(this.keyPath, this.key, { mode: 384 });
+        }
+      } catch {
+      }
+    }
+    return this.key;
+  }
+  /**
+   * İmzalı oturum çerezi. Sürüm 2: veriliş zamanı (`iat`) ve kimlik türü (`k`) imzaya dahildir.
+   * - `iat`, yerel hesapta parola değişimi/silme sonrası eski oturumların düşmesini sağlar.
+   * - `k` = "l" yerel hesap, "g" GitHub, "t" statik token: silinen yerel hesabın çerezi geçersiz olur.
+   */
+  cookieFor(user, ttlS = 12 * 3600, kind = "g") {
+    const iat = Date.now(), exp = Math.floor(iat / 1e3) + ttlS;
+    const body = `2.${Buffer.from(user).toString("base64url")}.${exp}.${iat}.${kind}`;
+    const sig = crypto11.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
+    return `${body}.${sig}`;
+  }
+  /** Çerezden kimlik ve veriliş zamanı (saniye). Geçersiz/imzalı bozuksa null. */
+  sessionFromCookie(value) {
+    if (!value) return null;
+    const parts = value.split(".");
+    if (parts.length !== 6 || parts[0] !== "2") return null;
+    const [ver, b64, exp, iat, kind, sig] = parts;
+    const body = `${ver}.${b64}.${exp}.${iat}.${kind}`;
+    const want = crypto11.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
+    if (sig.length !== want.length || !crypto11.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+    if (Number(exp) * 1e3 < Date.now()) return null;
+    try {
+      const user = Buffer.from(b64, "base64url").toString("utf8");
+      if (!user) return null;
+      return { user, at: Number(iat) || 0, kind: kind === "l" ? "l" : kind === "t" ? "t" : "g" };
+    } catch {
+      return null;
+    }
+  }
+  /** Bu ad bir kullanıcı kaydı olarak biliniyor mu? (Yerel hesapla çakışmayı engellemek için.) */
+  hasUser(name) {
+    return this.users.has(name) || this.grants.has(name);
+  }
+  userFromCookie(value) {
+    return this.sessionFromCookie(value)?.user ?? null;
+  }
+};
+var SettingsUI = class _SettingsUI {
+  o;
+  pending = /* @__PURE__ */ new Map();
+  constructor(o) {
+    this.o = o;
+  }
+  get store() {
+    return this.o.store;
+  }
+  origin(req) {
+    return this.o.origin?.(req) ?? `http://${req.headers.host ?? "localhost"}`;
+  }
+  html(res, code, body, extra = {}) {
+    res.writeHead(code, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-frame-options": "DENY",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": PAGE_CSP,
+      ...extra
+    });
+    res.end(body);
+  }
+  /** Tam doğrulanmış oturum (kullanıcı + çerez türü); geçerli değilse null. */
+  sessionUser(req) {
+    const raw = String(req.headers.cookie ?? "");
+    const m = /(?:^|;\s*)ht_s=([^;]+)/.exec(raw);
+    const s = this.o.store.sessionFromCookie(m?.[1]);
+    if (!s) return null;
+    if (this.o.store.isSignedOutBefore(s.user, s.at)) return null;
+    if (s.kind === "l") {
+      const a = this.o.local?.get(s.user);
+      if (!a) return null;
+      if (a.pvAt && s.at < a.pvAt) return null;
+    }
+    return { user: s.user, kind: s.kind };
+  }
+  cookieUser(req) {
+    return this.sessionUser(req)?.user ?? null;
+  }
+  setCookie(res, value, secure, maxAgeS) {
+    res.setHeader("set-cookie", `ht_s=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeS}${secure ? "; Secure" : ""}`);
+  }
+  /** Oturum ömrü (saniye): HARDTOOLS_SESSION_TTL_HOURS ile ayarlanabilir (varsayılan 7 gün). */
+  sessionTtlS() {
+    const v = Number(process.env.HARDTOOLS_SESSION_TTL_HOURS);
+    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 7 * 24 * 3600;
+  }
+  /** Yönetici paneli oturum ömrü (saniye): HARDTOOLS_OP_TTL_HOURS (varsayılan 12 saat). */
+  opTtlS() {
+    const v = Number(process.env.HARDTOOLS_OP_TTL_HOURS);
+    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 12 * 3600;
+  }
+  /**
+   * Kaydırmalı oturum: geçerli çerezle gelen HER istek ömrü tazeler. Kullanıcı aralıklarla
+   * kullandığı sürece oturum "7 gün kullanılmazsa" değil, "7 gün boyunca sürekli kullanılmazsa"
+   * biter — uzun aralıklarla kullanımda tekrar giriş yapmak gerekmez.
+   */
+  refreshSession(req, res, origin) {
+    const s = this.sessionUser(req);
+    if (!s) return;
+    const ttl = this.sessionTtlS();
+    this.setCookie(res, this.o.store.cookieFor(s.user, ttl, s.kind), origin.startsWith("https://"), ttl);
+  }
+  /** Yönetici paneli için kaydırmalı oturum (ht_op çerezi ömrü tazeler). */
+  refreshOpCookie(req, res, origin) {
+    const parts = this.opCookieParts(req);
+    if (!parts) return;
+    this.opSetCookie(res, origin, parts.jti);
+  }
+  async handle(req, res, pathname) {
+    const origin = this.origin(req);
+    this.refreshSession(req, res, origin);
+    if (pathname === "/settings") return this.index(req, res, origin), true;
+    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
+    if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
+    if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
+    if (pathname === "/settings/save") return await this.save(req, res, origin), true;
+    if (pathname === "/settings/logout") return await this.logout(req, res, origin), true;
+    if (pathname === "/workspaces") return await this.workspacesPage(req, res, origin), true;
+    if (pathname === "/") return this.dashboard(req, res, origin), true;
+    if (pathname === "/local") {
+      const next = new URL(req.url ?? "/", "http://x").searchParams.get("next") ?? "";
+      return this.localPage(req, res, "", next), true;
+    }
+    if (pathname === "/local/login") return await this.localLogin(req, res, origin), true;
+    if (pathname === "/local/register") return await this.localRegister(req, res, origin), true;
+    if (pathname === "/local/connector") return await this.localConnector(req, res, origin), true;
+    if (pathname === "/local/password") return await this.localPassword(req, res, origin), true;
+    if (pathname === "/operator") return this.operatorPage(req, res), true;
+    if (pathname === "/operator/login") return await this.operatorLogin(req, res, origin), true;
+    if (pathname === "/operator/policy") return await this.operatorPolicy(req, res, origin), true;
+    if (pathname === "/operator/invite") return await this.operatorInvite(req, res, origin), true;
+    if (pathname === "/operator/add") return await this.operatorAdd(req, res, origin), true;
+    if (pathname === "/operator/passwd") return await this.operatorPasswd(req, res, origin), true;
+    if (pathname === "/operator/unlock") return await this.operatorUnlock(req, res, origin), true;
+    if (pathname === "/operator/signup") return await this.operatorSignup(req, res, origin), true;
+    if (pathname === "/operator/del") return await this.operatorDel(req, res, origin), true;
+    if (pathname === "/operator/logout") return await this.operatorLogout(req, res, origin), true;
+    const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
+    if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
+    const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
+    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
+    return false;
+  }
+  /**
+   * Form gönderiminden sonra çapraz origin'e devam edilecekse 303 kullanılmaz: CSP form-action
+   * yönlendirme zincirini de denetlediği için OAuth akışı (… → claude.ai) tarayıcıda kesiliyordu.
+   * Bunun yerine kısa bir "devam ediliyor" sayfası döner; gezinme CSP form-action kuralına girmez.
+   */
+  continuePage(res, to, note) {
+    const body = `${heading("Devam ediliyor")}
+<p class="muted">${esc2(note)}</p>
+<div class="card"><p><a class="btn" href="${esc2(to)}" data-once>Devam et</a></p>
+<p class="muted flush-bottom"><code>${esc2(to)}</code></p></div>
+<meta http-equiv="refresh" content="0;url=${esc2(to)}">`;
+    this.html(res, 200, page({
+      title: "Devam ediliyor",
+      subtitle: "devam",
+      body,
+      script: `try{location.replace(${JSON.stringify(to)});}catch(e){}`
+    }));
+  }
+  /** Panel (/): çalışma alanları, ayarlar ve MCP adresi tek yerde; adresi kopyalama düğmesi. */
+  dashboard(req, res, origin) {
+    if (req.method !== "GET") return this.html(res, 405, page({ title: "Panel", body: `<p class="e">Yaln\u0131z GET.</p>` }));
+    const user = this.cookieUser(req);
+    const localConnector = user && this.o.local?.has(user) ? this.o.local.get(user)?.connector ?? "" : "";
+    const mcpUrl = localConnector ? `${origin}/lc/${localConnector}` : `${origin}/mcp`;
+    const tiles = [
+      { href: "/workspaces", title: "\xC7al\u0131\u015Fma alanlar\u0131", note: "Hesab\u0131n k\xF6kleri, eski sohbetlerin i\u015Fi, devralma." },
+      { href: "/settings", title: "Ayarlar", note: "Ara\xE7lar, a\u011F, allowlist ve oturum." },
+      ...user ? [{ href: "/settings", title: `Hesap: ${user}`, note: "Bu oturumun kimli\u011Fi." }] : [{ href: "/local", title: "Yerel hesap", note: "GitHub olmadan giri\u015F yap ya da hesap a\xE7." }]
+    ].map((t) => `<a class="tile" href="${t.href}"><b>${esc2(t.title)}</b><span>${esc2(t.note)}</span></a>`).join("");
+    const body = `${heading("Panel", user ? `Giri\u015F: ${user}` : "Ba\u011Flant\u0131 adresini kopyala, sayfalara g\xF6z at.")}
+<div class="card">
+<h2 class="flush-top">MCP adresi</h2>
+<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
+<div class="copybox"><input id="mcp" type="text" readonly value="${esc2(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
+<p class="muted flush-bottom">${localConnector ? 'Anahtar s\u0131zd\u0131ysa <a href="/local">yerel hesap sayfas\u0131ndan</a> yenileyebilirsin.' : `Sunucu: <code>${esc2(origin)}</code>`}</p>
+</div>
+<h2>Sayfalar</h2>
+<div class="tiles">${tiles}</div>
+${user ? `<form method="post" action="/settings/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">\xE7\u0131k\u0131\u015F yap</button></p></form>` : `<p class="muted"><a href="/settings">giri\u015F yap</a> \xB7 <a href="/local">yerel hesap</a></p>`}`;
+    this.html(res, 200, page({ title: "Panel", subtitle: "panel", body }));
+  }
+  /** /local — yerel hesap girişi ve (izinliyse) kayıt. */
+  /** Form gövdesi ya da adres çubuğundan gelen `next` (yalnız aynı origin yolu kabul edilir). */
+  formNext(req, body) {
+    const fromBody = body?.get("next");
+    if (fromBody) return safeNext(fromBody);
+    const q = new URL(req.url ?? "/", "http://x").searchParams.get("next");
+    return q ? safeNext(q) : "";
+  }
+  localPage(req, res, notice = "", next = "") {
+    const la = this.o.local;
+    const canReg = Boolean(la?.canRegister());
+    const keep = safeNext(next);
+    const me = this.cookieUser(req);
+    const mine = me && la?.has(me) ? la.get(me) : void 0;
+    const body = `${heading("Yerel hesap", "GitHub hesab\u0131n yoksa ya da GitHub giri\u015Fi \xE7al\u0131\u015Fm\u0131yorsa buradan gir.")}
+${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}</p>` : ""}
+${mine ? `<div class="card">
+<h2 class="flush-top">Giri\u015F: ${esc2(mine.user)}</h2>
+<p class="muted">Bu taray\u0131c\u0131 ${esc2(mine.user)} hesab\u0131yla giri\u015F yapm\u0131\u015F. Ba\u011Flant\u0131 adresin:</p>
+<div class="copybox"><input id="lc" type="text" readonly value="${esc2(this.origin(req) + "/lc/" + mine.connector)}"><button type="button" data-copy="#lc">Kopyala</button></div>
+<form method="post" action="/local/connector"><p><button type="submit" data-once>Ba\u011Flant\u0131 anahtar\u0131n\u0131 yenile</button></p></form>
+<p class="muted flush-bottom"><form method="post" action="/settings/logout" class="inline"><button class="ghost" type="submit">\xE7\u0131k\u0131\u015F yap</button></form> \xB7 <a href="/">panel</a></p>
+</div>` : `<div class="card">
+<h2 class="flush-top">Giri\u015F</h2>
+<form method="post" action="/local/login" autocomplete="on">
+  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
+  <label for="lu">Kullan\u0131c\u0131 ad\u0131</label>
+  <input id="lu" name="user" type="text" autocomplete="username" required>
+  <label for="lp">Parola</label>
+  <input id="lp" name="password" type="password" autocomplete="current-password" required>
+  <p><button class="primary" type="submit">Giri\u015F yap</button></p>
+</form>
+<p class="muted flush-bottom">Parolan\u0131 unuttuysan <a href="/operator">y\xF6netici paneli</a> yenisini \xFCretir; hesab\u0131n hi\xE7 yoksa a\u015Fa\u011F\u0131dan a\xE7.</p>`}
+</div>
+${mine ? "" : canReg ? `<div class="card">
+<h2 class="flush-top">Hesap a\xE7</h2>
+<p class="muted">${la?.count() === 0 ? "Bu sunucuda hen\xFCz yerel hesap yok: ilk hesab\u0131 sen a\xE7acaks\u0131n." : "Yeni yerel hesap a\xE7."} Parola en az 10 karakter, iki t\xFCr karakter i\xE7ermeli.</p>
+<form method="post" action="/local/register" autocomplete="off">
+  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
+  <label for="ru">Kullan\u0131c\u0131 ad\u0131 (3-32 karakter)</label>
+  <input id="ru" name="user" type="text" autocomplete="username" required>
+  <label for="rp">Parola</label>
+  <input id="rp" name="password" type="password" autocomplete="new-password" required>
+  <p><button type="submit">Hesap a\xE7</button></p>
+</form>
+</div>` : `<div class="card">
+<h2 class="flush-top">Hesap a\xE7</h2>
+<p class="muted">Bu sunucuda kay\u0131t <strong>davet koduna</strong> ba\u011Fl\u0131 (${la?.count() ?? 0} yerel hesap var). Kodu y\xF6netici \xFCretir; sen yaln\u0131zca bir kez kullanabilirsin.</p>
+<form method="post" action="/local/register" autocomplete="off">
+  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
+  <label for="rc">Davet kodu</label>
+  <input id="rc" name="code" type="text" placeholder="XXXX-XXXX" autocomplete="off" required>
+  <label for="ru">Kullan\u0131c\u0131 ad\u0131 (3-32 karakter)</label>
+  <input id="ru" name="user" type="text" autocomplete="username" required>
+  <label for="rp">Parola</label>
+  <input id="rp" name="password" type="password" autocomplete="new-password" required>
+  <p><button type="submit">Hesap a\xE7</button></p>
+</form>
+<p class="muted flush-bottom">Kod yoksa <a href="/operator">y\xF6netici panelinden</a> \xFCret (taray\u0131c\u0131dan; terminal gerekmez).</p>
+</div>`}
+${mine ? `<div class="card">
+<h2 class="flush-top">Parola de\u011Fi\u015Ftir</h2>
+<form method="post" action="/local/password" autocomplete="off">
+  <label for="cp">Mevcut parola</label>
+  <input id="cp" name="current" type="password" autocomplete="current-password" required>
+  <label for="np">Yeni parola</label>
+  <input id="np" name="next" type="password" autocomplete="new-password" required>
+  <p><button type="submit">Parolay\u0131 de\u011Fi\u015Ftir</button></p>
+</form>
+</div>` : ""}
+<p class="muted"><a href="/">panel</a> \xB7 <a href="/settings/login">GitHub ile giri\u015F</a> \xB7 <a href="/operator">y\xF6netici paneli</a></p>`;
+    this.html(res, 200, page({ title: "Yerel hesap", subtitle: "local", body }));
+  }
+  /** Form gönderimi aynı origin'den mi? Origin yoksa/webview "null" ise kabul edilir. */
+  sameOriginForm(req, origin) {
+    const o = req.headers.origin;
+    if (!o || o === "null") return true;
+    try {
+      return new URL(o).origin === new URL(origin).origin;
+    } catch {
+      return false;
+    }
+  }
+  async localLogin(req, res, origin) {
+    if (req.method !== "POST") return this.localPage(req, res);
+    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", this.formNext(req));
+    const la = this.o.local;
+    if (!la) return this.localPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", this.formNext(req));
+    const p = await this.body(req);
+    const keep = this.formNext(req, p);
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    const pw = p?.get("password") ?? "";
+    const r = la.verify(user, pw);
+    if (!r.ok) {
+      this.o.audit?.({ ev: "local_login_failed", user });
+      return this.localPage(req, res, `Hata: ${r.error}`, keep);
+    }
+    this.o.audit?.({ ev: "local_login", user });
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
+    const to = keep;
+    if (to && browserForm(req)) return this.continuePage(res, to, "Giri\u015F tamam. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
+    res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
+    res.end();
+  }
+  async localRegister(req, res, origin) {
+    if (req.method !== "POST") return this.localPage(req, res);
+    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", this.formNext(req));
+    const la = this.o.local;
+    if (!la) return this.localPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", this.formNext(req));
+    const openReg = la.canRegister();
+    const p = await this.body(req);
+    const keep = this.formNext(req, p);
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    if (!openReg) {
+      const code = p?.get("code") ?? "";
+      if (!code.trim()) return this.localPage(req, res, "Hata: kay\u0131t davet koduna ba\u011Fl\u0131; kodu yaz.", keep);
+      if (!la.redeemInvite(code)) return this.localPage(req, res, "Hata: davet kodu ge\xE7ersiz ya da s\xFCresi dolmu\u015F.", keep);
+    }
+    const r = la.create(user, p?.get("password") ?? "", (n) => Boolean(this.o.reservedLogin?.(n)));
+    if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`, keep);
+    this.o.audit?.({ ev: "local_account_created", user: r.account.user });
+    this.setCookie(res, this.o.store.cookieFor(r.account.user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
+    const to = keep;
+    if (to && browserForm(req)) return this.continuePage(res, to, "Hesap a\xE7\u0131ld\u0131. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
+    res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
+    res.end();
+  }
+  /** Oturum sahibi kendi parolasını değiştirir (mevcut parola doğrulanır). */
+  async localPassword(req, res, origin) {
+    if (req.method !== "POST") return this.localPage(req, res);
+    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.");
+    const user = this.cookieUser(req);
+    const la = this.o.local;
+    if (!user || !la?.has(user)) return this.localPage(req, res, "Hata: parola de\u011Fi\u015Ftirmek i\xE7in giri\u015F yap.");
+    const p = await this.body(req);
+    const r = la.changePassword(user, p?.get("current") ?? "", p?.get("next") ?? "");
+    if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`);
+    this.o.audit?.({ ev: "local_password_changed", user });
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
+    return this.localPage(req, res, "Parola de\u011Fi\u015Fti.");
+  }
+  /** Bağlantı anahtarını yenile (sızmışsa eski adres çalışmaz). */
+  async localConnector(req, res, _origin) {
+    if (req.method !== "POST") return this.localPage(req, res);
+    const user = this.cookieUser(req);
+    const la = this.o.local;
+    if (!user || !la?.has(user)) return this.localPage(req, res, "Hata: yerel hesap oturumu yok.");
+    la.rotateConnector(user);
+    this.o.audit?.({ ev: "local_connector_rotated", user });
+    res.writeHead(303, { location: "/", "cache-control": "no-store" });
+    res.end();
+  }
+  /** /workspaces — hangi hesap hangi kökte, ne kadar iş var, eski kökü devral. */
+  async workspacesPage(req, res, origin) {
+    const user = this.cookieUser(req);
+    if (!user) return this.loginPage(res, "\xC7al\u0131\u015Fma alanlar\u0131n\u0131 g\xF6rmek i\xE7in giri\u015F yap.");
+    const cur = () => this.o.workspaces?.current(user) ?? "";
+    const ws = this.o.workspaces;
+    if (!ws) return this.html(res, 404, page({ title: "\xC7al\u0131\u015Fma alanlar\u0131", body: `<p class="e">Bu sunucuda \xE7al\u0131\u015Fma alan\u0131 listesi kapal\u0131.</p>` }));
+    let notice = "";
+    if (req.method === "POST") {
+      if (!this.sameOriginForm(req, origin)) notice = "Hata: form ba\u015Fka bir siteden g\xF6nderildi.";
+      else {
+        const p = await this.body(req);
+        const dir = p?.get("adopt");
+        if (!dir) notice = "Hata: devral\u0131nacak dizin se\xE7ilmedi.";
+        else {
+          try {
+            notice = ws.adopt(user, dir);
+          } catch (e) {
+            notice = `Hata: ${e.message}`;
+          }
+        }
+      }
+    }
+    const rows = ws.list(user);
+    const kb2 = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
+    const body = `${heading("\xC7al\u0131\u015Fma alanlar\u0131", "Bu hesaba ba\u011Fl\u0131 t\xFCm Claude sohbetleri ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131 g\xF6r\xFCr (hesab\u0131nda tek k\xF6k). A\u015Fa\u011F\u0131daki eski dizinler \xF6nceki s\xFCr\xFCmlerden kalan i\u015Flerdir: Devral, se\xE7ilen dizinin dosyalar\u0131n\u0131 hesap k\xF6k\xFCne ta\u015F\u0131r; var olan\u0131n \xFCzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri d\xF6n\xFC\u015F\xFCm kutusu ta\u015F\u0131nmaz.")}
+${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}</p>` : ""}
+<div class="card"><div class="tablewrap"><table>
+<thead><tr><th>Dizin</th><th>T\xFCr</th><th>Dosya</th><th>Boyut</th><th>Son kullan\u0131m</th><th></th></tr></thead>
+<tbody>${rows.map((r) => `<tr${r.current ? ' class="current"' : ""}>
+<td><code>${esc2(r.rel)}</code>${r.current ? ' <span class="pill">bu hesap</span>' : ""}${esc2(r.rel) === path11.basename(cur()) ? ' <span class="pill on">etkin</span>' : ""}</td>
+<td>${r.kind === "account" ? "hesap" : "sohbet"}${r.user ? ` \xB7 ${esc2(r.user)}` : ""}</td>
+<td>${r.files}${r.scratchFiles ? ` <span class="muted">(+${r.scratchFiles} iskelet)</span>` : ""}</td><td>${kb2(r.bytes)}${r.scratchBytes ? ` <span class="muted">+ ${kb2(r.scratchBytes)} iskelet</span>` : ""}</td><td>${new Date(r.lastUsed).toISOString().replace("T", " ").slice(0, 16)}</td>
+<td>${r.current ? "" : `<form class="flush" method="post" action="/workspaces" onsubmit="return confirm('${esc2(r.rel)} dizinindeki dosyalar hesap k\xF6k\xFCne ta\u015F\u0131nacak. Var olan dosyalar korunur. Devam?')"><input type="hidden" name="adopt" value="${esc2(r.rel)}"><button type="submit" data-once>Devral</button></form>`}</td>
+</tr>`).join("") || `<tr><td colspan="6" class="muted">Kay\u0131t yok.</td></tr>`}</tbody></table></div></div>
+<p class="muted">Ayn\u0131 listeyi modelden de isteyebilirsin: <code>ht_workspace {"action":"list"}</code> \xB7 devam: <code>ht_workspace {"action":"adopt","dir":"u-\u2026"}</code></p>
+<p class="muted"><a href="/">panel</a> \xB7 <a href="/settings">ayarlar</a></p>`;
+    this.html(res, 200, page({ title: "\xC7al\u0131\u015Fma alanlar\u0131", subtitle: "workspaces", body, wide: true }));
+  }
+  // ---- Yönetici (operatör) paneli ---------------------------------------------------------
+  //
+  // Neden var: davet kodu, parola sıfırlama ve hesap açma yalnızca CLI ile yapılabiliyordu.
+  // Fly.io panosunda web terminal yok (kaldırıldı), yani yalnızca tarayıcısı olan biri kod
+  // üretemiyordu. Panel HARDTOOLS_OPERATOR_TOKEN ile korunur; MCP bearer'ından AYRIDIR:
+  // tarayıcıda oturum açan biri MCP anahtarını ele geçirmemeli.
+  opReveals = /* @__PURE__ */ new Map();
+  opFails = /* @__PURE__ */ new Map();
+  /** Çıkış yapılan panel oturumları: çerez kopyalanmış olsa da süresi dolana kadar geçersiz kalır. */
+  opRevoked = /* @__PURE__ */ new Map();
+  /** ht_operator için tarayıcıda onaylanmış "araç oturumu" (grant). */
+  opGrantExp = 0;
+  /** Tek kullanımlık giriş bağlantıları (id → son kullanma). */
+  opLoginLinks = /* @__PURE__ */ new Map();
+  /** Tek seferlik gösterim bağlantıları (parola/kod): panel oturumu gerektirmez. */
+  opRevealLinks = /* @__PURE__ */ new Map();
+  static OP_MAX_FAILS = 6;
+  opSecret() {
+    return (this.o.operatorPanel?.token ?? "").trim();
+  }
+  /** Panel yalnız gerçek bir anahtar tanımlıysa açılır (kısa/boş değer paneli kilitlemez, kapatır). */
+  opEnabled() {
+    return this.opSecret().length >= 16;
+  }
+  /** Çerez imzası anahtarı = operatör anahtarının özeti → anahtar değişince tüm panel oturumları düşer. */
+  opMac(exp, jti) {
+    return crypto11.createHmac("sha256", crypto11.createHash("sha256").update(this.opSecret()).digest()).update(`ht_op|${exp}|${jti}`).digest("base64url");
+  }
+  /** Çerezden (exp, jti) çiftini okur; imza ve süre geçerliyse döner. */
+  opCookieParts(req) {
+    if (!this.opEnabled()) return null;
+    const m = /(?:^|;\s*)ht_op=([^;]+)/.exec(String(req.headers.cookie ?? ""));
+    const [exp, jti, mac2] = (m?.[1] ?? "").split(".");
+    if (!exp || !jti || !mac2) return null;
+    if (!/^\d{1,16}$/.test(exp) || Number(exp) <= Date.now()) return null;
+    const now = Date.now();
+    for (const [k, v] of this.opRevoked) if (v < now) this.opRevoked.delete(k);
+    if (this.opRevoked.has(jti)) return null;
+    const want = Buffer.from(this.opMac(exp, jti)), got = Buffer.from(mac2);
+    if (want.length !== got.length || !crypto11.timingSafeEqual(want, got)) return null;
+    return { exp, jti };
+  }
+  opAuthed(req) {
+    return this.opCookieParts(req) !== null;
+  }
+  opSetCookie(res, origin, jti, ttlS = this.opTtlS()) {
+    const exp = String(Date.now() + ttlS * 1e3);
+    const id = jti ?? crypto11.randomBytes(9).toString("base64url");
+    res.setHeader("set-cookie", `ht_op=${exp}.${id}.${this.opMac(exp, id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlS}${origin.startsWith("https://") ? "; Secure" : ""}`);
+  }
+  /**
+   * Üretilen kod/parola POST yanıtında değil, kısa ömürlü bir kimlikle gösterilir:
+   * sayfa yenilendiğinde form yeniden gönderilmez (ikinci hesap/kod üretilmez).
+   */
+  opReveal(text, note) {
+    const now = Date.now();
+    for (const [k, v] of this.opReveals) if (v.exp < now) this.opReveals.delete(k);
+    if (this.opReveals.size > 50) this.opReveals.clear();
+    const id = crypto11.randomBytes(9).toString("base64url");
+    this.opReveals.set(id, { text, note, exp: now + 18e4 });
+    return id;
+  }
+  opThrottled(ip) {
+    const f = this.opFails.get(ip);
+    return Boolean(f && f.n >= _SettingsUI.OP_MAX_FAILS && f.until > Date.now());
+  }
+  opFail(ip) {
+    const now = Date.now();
+    const f = this.opFails.get(ip);
+    if (!f || f.until <= now) this.opFails.set(ip, { n: 1, until: now + 10 * 6e4 });
+    else {
+      f.n += 1;
+      f.until = now + 10 * 6e4;
+    }
+    if (this.opFails.size > 512) this.opFails.clear();
+  }
+  // ---- ht_operator köprüsü: panelin yaptığı her şey, sohbetten ----------------------------
+  opGrantActive() {
+    return this.opEnabled() && this.opGrantExp > Date.now();
+  }
+  opGrantLeftS() {
+    return Math.max(0, Math.round((this.opGrantExp - Date.now()) / 1e3));
+  }
+  opGrantOpen(seconds = 1800) {
+    this.opGrantExp = Date.now() + seconds * 1e3;
+  }
+  opLoginLink(origin) {
+    const now = Date.now();
+    for (const [k, v] of this.opLoginLinks) if (v < now) this.opLoginLinks.delete(k);
+    if (this.opLoginLinks.size > 20) this.opLoginLinks.clear();
+    const id = crypto11.randomBytes(12).toString("base64url");
+    const minutes = 15;
+    this.opLoginLinks.set(id, now + minutes * 6e4);
+    return { url: `${origin}/operator/link/${id}`, minutes };
+  }
+  opRevealLink(origin, text, note) {
+    const now = Date.now();
+    for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
+    if (this.opRevealLinks.size > 50) this.opRevealLinks.clear();
+    const id = crypto11.randomBytes(12).toString("base64url");
+    const minutes = 5;
+    this.opRevealLinks.set(id, { text, note, exp: now + minutes * 6e4 });
+    return { url: `${origin}/operator/r/${id}`, minutes };
+  }
+  accountsAsRows() {
+    const la = this.o.local;
+    if (!la) return [];
+    return la.list().map((u) => {
+      const a = la.get(u);
+      return { user: a.user, createdAt: a.createdAt, lastLogin: a.lastLogin, locked: la.isLocked(u), connector: a.connector };
+    });
+  }
+  /** ht_operator aracının gördüğü yüzey: panelin TÜM işlevleri buradan geçer. */
+  operatorHost() {
+    const la = () => this.o.local;
+    const reserved = this.o.reservedLogin ?? (() => false);
+    return {
+      enabled: () => this.opEnabled(),
+      checkToken: (t) => {
+        if (!this.opEnabled()) return false;
+        const want = Buffer.from(this.opSecret()), got = Buffer.from(String(t ?? "").trim());
+        return want.length === got.length && crypto11.timingSafeEqual(want, got);
+      },
+      grantActive: () => this.opGrantActive(),
+      grantLeftS: () => this.opGrantLeftS(),
+      loginLink: (origin) => this.opLoginLink(origin),
+      revealLink: (origin, text, note) => this.opRevealLink(origin, text, note),
+      accounts: () => this.accountsAsRows(),
+      account: (u) => this.accountsAsRows().find((a) => a.user === u.trim().toLowerCase()),
+      upsertAccount: (user, password) => {
+        const store = la();
+        if (!store) return { ok: false, error: "bu sunucuda yerel hesaplar kapal\u0131" };
+        const u = user.trim().toLowerCase();
+        const exists = store.has(u);
+        let last = "";
+        for (let i = 0; i < 5; i++) {
+          const pw = password || randomPassword(20);
+          const r = exists ? store.adminSetPassword(u, pw) : store.create(u, pw, reserved);
+          if (r.ok) return { ok: true, created: !exists, password: pw };
+          last = r.error ?? "i\u015Flem ba\u015Far\u0131s\u0131z";
+          if (password) break;
+        }
+        return { ok: false, error: last };
+      },
+      removeAccount: (u) => Boolean(la()?.remove(u)),
+      unlockAccount: (u) => Boolean(la()?.unlock(u)),
+      rotateConnector: (u) => la()?.rotateConnector(u) ?? null,
+      createInvite: (ttlMin) => {
+        const store = la();
+        if (!store) throw new Error("yerel hesaplar kapal\u0131");
+        return store.createInvite(Math.max(5, ttlMin) * 6e4);
+      },
+      inviteCount: () => la()?.inviteCount() ?? 0,
+      signupInfo: () => la()?.signupInfo() ?? { mode: "kapal\u0131", source: "env" },
+      setSignup: (mode) => {
+        const store = la();
+        if (!store) throw new Error("yerel hesaplar kapal\u0131");
+        return store.setSignup(mode);
+      },
+      logout: () => {
+        this.opGrantExp = 0;
+        this.opRevoked.clear();
+      },
+      audit: (ev) => this.o.audit?.(ev)
+    };
+  }
+  opDisabledPage(req, res) {
+    const body = `${heading("Y\xF6netici paneli kapal\u0131", "Davet kodu ve hesap i\u015Flemleri i\xE7in bir y\xF6netici anahtar\u0131 tan\u0131mla.")}
+<div class="card">
+<p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter). Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
+<ol>
+<li>Fly.io panosunda uygulamay\u0131 a\xE7 \u2192 <b>Secrets</b> \u2192 <b>Add secret</b>.</li>
+<li>Ad: <code>HARDTOOLS_OPERATOR_TOKEN</code> \xB7 De\u011Fer: en az 16 karakter rastgele bir metin.</li>
+<li>Kaydet \u2192 makine yeniden ba\u015Flar (<b>Machines</b> \u2192 <b>Restart</b> de yeter).</li>
+<li>Bu sayfay\u0131 yenile ve anahtar\u0131 gir.</li>
+</ol>
+<p class="muted flush-bottom">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
+</div>
+<p class="muted"><a href="/local">yerel hesap</a> \xB7 <a href="/">panel</a></p>`;
+    this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body }));
+  }
+  operatorPage(req, res, notice = "", kind = "ok") {
+    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    const origin = this.origin(req);
+    const authed = this.opAuthed(req);
+    if (authed) this.refreshOpCookie(req, res, origin);
+    const noticeHtml = notice ? `<p class="${kind === "err" ? "e" : "ok"}">${esc2(notice)}</p>` : "";
+    const revealId = new URL(req.url ?? "/", "http://x").searchParams.get("reveal");
+    const rev = revealId ? this.opReveals.get(revealId) : void 0;
+    const revealHtml = rev ? `<div class="card"><p class="muted flush-top">${esc2(rev.note)} \u2014 bu de\u011Fer 3 dakika boyunca g\xF6r\xFCn\xFCr, sonra bir daha g\xF6sterilmez.</p>
+<div class="copybox"><input id="rev" type="text" readonly value="${esc2(rev.text)}"><button type="button" data-copy="#rev">Kopyala</button></div></div>` : "";
+    if (!authed) {
+      const body2 = `${heading("Y\xF6netici giri\u015Fi", "Davet kodu \xFCretmek ve hesaplar\u0131 y\xF6netmek i\xE7in y\xF6netici anahtar\u0131n\u0131 gir.")}
+${noticeHtml}
+<div class="card">
+<form method="post" action="/operator/login" autocomplete="off">
+  <label for="opt">Y\xF6netici anahtar\u0131 (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
+  <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
+  <p class="row flush-bottom"><button class="primary" type="submit">Giri\u015F</button><a class="btn" href="/local">yerel hesap</a></p>
+</form>
+</div>
+<p class="muted">Anahtar sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> olarak tan\u0131ml\u0131d\u0131r (Fly.io \u2192 Secrets). Kaybettiysen panodan yeni bir de\u011Fer gir; makine yeniden ba\u015Flarken eski oturumlar da d\xFC\u015Fer.</p>`;
+      return this.html(res, 200, page({ title: "Y\xF6netici giri\u015Fi", subtitle: "operator", body: body2 }));
+    }
+    const la = this.o.local;
+    const accounts = la ? la.list().map((u) => la.get(u)).filter(Boolean) : [];
+    const when2 = (t) => t ? new Date(t).toISOString().replace("T", " ").slice(0, 16) : "\u2014";
+    const rows = accounts.map((a) => `<tr>
+<td><code>${esc2(a.user)}</code></td>
+<td>${when2(a.createdAt)}</td>
+<td>${when2(a.lastLogin)}</td>
+<td>${la && la.isLocked(a.user) ? '<span class="pill off">kilitli</span>' : '<span class="pill on">a\xE7\u0131k</span>'}</td>
+<td>
+<form class="flush" method="post" action="/operator/passwd" onsubmit="return confirm('${esc2(a.user)} i\xE7in yeni bir parola \xFCretilsin mi? Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz olur.')"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Parola s\u0131f\u0131rla</button></form>
+<form method="post" action="/operator/unlock" class="flush"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Kilidi a\xE7</button></form>
+<form class="flush" method="post" action="/operator/del" onsubmit="return confirm('${esc2(a.user)} hesab\u0131 silinsin mi? MCP adresi \xE7al\u0131\u015Fmay\u0131 b\u0131rak\u0131r; dosyalar\u0131 diskte kal\u0131r.')"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Sil</button></form>
+</td></tr>`).join("");
+    const viaTool = new URL(req.url ?? "/", "http://x").searchParams.get("tool") === "1";
+    const toolHtml = viaTool ? `<p class="ok">Y\xF6netici oturumu a\xE7\u0131ld\u0131. <code>ht_operator</code> arac\u0131 30 dakika boyunca anahtars\u0131z \xE7al\u0131\u015F\u0131r.</p>` : "";
+    const signup = la?.signupInfo();
+    const body = `${heading("Y\xF6netici paneli", "Davet kodu, hesap ve parola i\u015Flemleri. Bu sayfa MCP anahtar\u0131yla de\u011Fil, ayr\u0131 bir y\xF6netici anahtar\u0131yla korunur.")}
+${noticeHtml}${toolHtml}${revealHtml}
+<div class="card">
+<h2 class="flush-top">Davet kodu \xFCret</h2>
+<p class="muted">Tek kullan\u0131ml\u0131kt\u0131r; kod yaln\u0131zca bir kez g\xF6sterilir ve s\xFCresi dolunca ge\xE7ersiz olur. Kullan\u0131c\u0131 kodu <a href="/local">/local</a> sayfas\u0131ndaki <b>Hesap a\xE7</b> b\xF6l\xFCm\xFCne yazar.</p>
+<form method="post" action="/operator/invite">
+  <label for="ttl">Ge\xE7erlilik</label>
+  <select id="ttl" name="ttl">
+    <option value="30">30 dakika</option>
+    <option value="1440" selected>24 saat</option>
+    <option value="10080">7 g\xFCn</option>
+    <option value="43200">30 g\xFCn</option>
+  </select>
+  <p class="flush-bottom"><button class="primary" type="submit" data-once>Kod \xFCret</button></p>
+</form>
+<p class="muted flush-bottom">Bekleyen kod: <b>${la ? la.inviteCount() : 0}</b> \xB7 Hesap: <b>${accounts.length}</b> \xB7 Ara\xE7 oturumu: <b>${this.opGrantActive() ? this.opGrantLeftS() + " sn" : "yok"}</b></p>
+</div>
+<div class="card">
+<h2 class="flush-top">Hesap a\xE7 (kodsuz)</h2>
+<form method="post" action="/operator/add" autocomplete="off">
+  <label for="nu">Kullan\u0131c\u0131 ad\u0131</label>
+  <input id="nu" name="user" type="text" required placeholder="kucuk-harf-ve-rakam">
+  <label for="np">Parola <span class="muted">(bo\u015F b\u0131rak\u0131rsan g\xFC\xE7l\xFC parola \xFCretilir)</span></label>
+  <input id="np" name="password" type="password" autocomplete="new-password" placeholder="bo\u015F = \xFCret">
+  <p class="flush-bottom"><button class="primary" type="submit" data-once>Hesab\u0131 a\xE7</button></p>
+</form>
+</div>
+<div class="card">
+<h2 class="flush-top">Kay\u0131t modu</h2>
+<p class="muted">\u015Eu an: <b>${esc2(signup?.mode ?? "\u2014")}</b> (${signup?.source === "operator" ? "operat\xF6r se\xE7imi" : "ortam de\u011Fi\u015Fkeni"}). <code>first</code> = yaln\u0131zca hi\xE7 hesap yokken kay\u0131t; <code>open</code> = herkese a\xE7\u0131k; <code>off</code> = kay\u0131t kapal\u0131 (yaln\u0131zca panel/ara\xE7 hesap a\xE7ar).</p>
+<form method="post" action="/operator/signup">
+  <label for="sg">Yeni mod</label>
+  <select id="sg" name="signup">
+    <option value="first"${signup?.mode === "first" ? " selected" : ""}>first \u2014 ilk hesap</option>
+    <option value="open"${signup?.mode === "open" ? " selected" : ""}>open \u2014 herkese a\xE7\u0131k</option>
+    <option value="off"${signup?.mode === "off" ? " selected" : ""}>off \u2014 kapal\u0131</option>
+    <option value="env">ortam de\u011Fi\u015Fkenine d\xF6n</option>
+  </select>
+  <p class="flush-bottom"><button type="submit" data-once>Kaydet</button></p>
+</form>
+</div>
+<div class="card">
+<h2 class="flush-top">Hesaplar</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Hesap</th><th>Olu\u015Fturma</th><th>Son giri\u015F</th><th>Durum</th><th></th></tr></thead>
+<tbody>${rows || `<tr><td colspan="5" class="muted">Hesap yok.</td></tr>`}</tbody></table></div>
+<p class="muted flush-bottom">"Parola s\u0131f\u0131rla" g\xFC\xE7l\xFC bir parola \xFCretir ve bir kez g\xF6sterir; parola hi\xE7bir yerde saklanmaz (yaln\u0131zca scrypt \xF6zeti).</p>
+</div>
+<form method="post" action="/operator/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">y\xF6netici \xE7\u0131k\u0131\u015F\u0131</button></p></form>
+<p class="muted"><a href="/">panel</a> \xB7 <a href="/local">yerel hesap</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a>${this.o.policy ? ` \xB7 <a href="/operator/policy">politika</a>` : ""}</p>`;
+    this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body, wide: true }));
+    void origin;
+  }
+  /**
+   * ht_operator "login" bağlantısı: tek kullanımlık, 15 dakika. Kullanıcı tarayıcıda anahtarı
+   * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
+   */
+  async operatorLoginLinkPage(req, res, origin, id) {
+    if (!this.opEnabled()) return this.opDisabledPage(req, res);
+    const exp = this.opLoginLinks.get(id);
+    const valid = typeof exp === "number" && exp > Date.now();
+    const notice = (msg, kind = "ok") => {
+      const body = `${heading(valid ? "Y\xF6netici giri\u015Fi" : "Ba\u011Flant\u0131n\u0131n s\xFCresi doldu", valid ? "Bu ba\u011Flant\u0131 tek kullan\u0131ml\u0131kt\u0131r ve 15 dakika ge\xE7erlidir." : 'Yeni bir ba\u011Flant\u0131 \xFCretmek i\xE7in sohbetten ht_operator {"action":"login"} \xE7al\u0131\u015Ft\u0131r.')}
+<p class="${kind === "err" ? "e" : "ok"}">${esc2(msg)}</p>
+${valid ? `<div class="card">
+<form method="post" action="/operator/link/${esc2(id)}" autocomplete="off">
+  <label for="opt">Y\xF6netici anahtar\u0131 (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
+  <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
+  <p class="row flush-bottom"><button class="primary" type="submit">Giri\u015F yap</button><a class="btn" href="/operator">panele git</a></p>
+</form></div>` : ""}
+<p class="muted"><a href="/operator">y\xF6netici paneli</a> \xB7 <a href="/local">yerel hesap</a></p>`;
+      this.html(res, valid ? 200 : 410, page({ title: "Y\xF6netici giri\u015Fi", subtitle: "operator", body }));
+    };
+    if (req.method !== "POST") return notice("");
+    if (!valid) return notice("Bu ba\u011Flant\u0131 kullan\u0131lamaz.", "err");
+    if (!this.sameOriginForm(req, origin)) return notice("Form ba\u015Fka bir siteden g\xF6nderildi.", "err");
+    const ip = req.socket.remoteAddress ?? "?";
+    if (this.opThrottled(ip)) {
+      this.o.audit?.({ ev: "operator_login_throttled", ip, via: "tool_link" });
+      return notice("\xC7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", "err");
+    }
+    const p = await this.body(req);
+    const given = Buffer.from((p?.get("token") ?? "").trim());
+    const want = Buffer.from(this.opSecret());
+    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+      this.opFail(ip);
+      this.o.audit?.({ ev: "operator_login_failed", ip, via: "tool_link" });
+      return notice("Anahtar yanl\u0131\u015F.", "err");
+    }
+    this.opFails.delete(ip);
+    this.opLoginLinks.delete(id);
+    this.opGrantOpen(1800);
+    this.o.audit?.({ ev: "operator_login", ip, via: "tool_link" });
+    this.opSetCookie(res, origin);
+    res.writeHead(303, { location: "/operator?tool=1", "cache-control": "no-store" });
+    res.end();
+  }
+  /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
+  operatorRevealLinkPage(req, res, id) {
+    const now = Date.now();
+    for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
+    const r = this.opRevealLinks.get(id);
+    const body = r ? `${heading("Tek seferlik bilgi", "Bu sayfa yaln\u0131zca k\u0131sa bir s\xFCre a\xE7\u0131kt\u0131r; ba\u011Flant\u0131y\u0131 kimseyle payla\u015Fma.")}
+<div class="card"><p class="muted flush-top">${esc2(r.note)}</p>
+<div class="copybox"><input id="rv" type="text" readonly value="${esc2(r.text)}"><button type="button" data-copy="#rv">Kopyala</button></div>
+<p class="muted flush-bottom">Kalan s\xFCre: ${Math.max(0, Math.round((r.exp - now) / 1e3))} sn \xB7 <a href="/operator">y\xF6netici paneli</a></p></div>` : `${heading("Ba\u011Flant\u0131 ge\xE7ersiz", "S\xFCresi dolmu\u015F ya da daha \xF6nce kullan\u0131lm\u0131\u015F olabilir.")}
+<p class="muted">Yeni bir ba\u011Flant\u0131 i\xE7in sohbetten ilgili ht_operator \xE7a\u011Fr\u0131s\u0131n\u0131 yeniden \xE7al\u0131\u015Ft\u0131r.</p>
+<p class="muted"><a href="/operator">y\xF6netici paneli</a></p>`;
+    this.html(res, r ? 200 : 410, page({ title: "Tek seferlik bilgi", subtitle: "operator", body }));
+  }
+  async operatorLogin(req, res, origin) {
+    if (req.method !== "POST" || !this.opEnabled()) return this.operatorPage(req, res);
+    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
+    const ip = req.socket.remoteAddress ?? "?";
+    if (this.opThrottled(ip)) {
+      this.o.audit?.({ ev: "operator_login_throttled", ip });
+      return this.operatorPage(req, res, "Hata: \xE7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", "err");
+    }
+    const p = await this.body(req);
+    const given = Buffer.from((p?.get("token") ?? "").trim());
+    const want = Buffer.from(this.opSecret());
+    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+      this.opFail(ip);
+      this.o.audit?.({ ev: "operator_login_failed", ip });
+      return this.operatorPage(req, res, "Hata: anahtar yanl\u0131\u015F.", "err");
+    }
+    this.opFails.delete(ip);
+    this.o.audit?.({ ev: "operator_login", ip });
+    this.opSetCookie(res, origin);
+    res.writeHead(303, { location: "/operator", "cache-control": "no-store" });
+    res.end();
+  }
+  /** POST + yetki denetimi ortak ön adımı. */
+  async opGuard(req, res, origin) {
+    if (!this.opAuthed(req)) {
+      this.operatorPage(req, res, "Hata: y\xF6netici oturumu yok.", "err");
+      return false;
+    }
+    if (req.method !== "POST") {
+      this.operatorPage(req, res);
+      return false;
+    }
+    if (!this.sameOriginForm(req, origin)) {
+      this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
+      return false;
+    }
+    return await this.body(req);
+  }
+  opRedirect(res, path25) {
+    res.writeHead(303, { location: path25, "cache-control": "no-store" });
+    res.end();
+  }
+  policyPage(req, res, origin, state, status = 200) {
+    this.refreshOpCookie(req, res, origin);
+    const full = { view: this.o.policy.view(), ...state };
+    this.html(res, status, page({ title: "Politika", subtitle: "Y\xF6netici", body: renderPolicyBody(full), toc: policyToc(full), wide: true }), { "cache-control": "no-store" });
+  }
+  /**
+   * Policy editor. Needs a browser operator session AND, for every save, the operator key again (a stolen or
+   * left-open session is not enough to weaken the policy). Failed keys share the login throttle.
+   */
+  async operatorPolicy(req, res, origin) {
+    const pa = this.o.policy;
+    if (!this.opEnabled() || !pa) return this.operatorPage(req, res);
+    if (!this.opAuthed(req)) return this.operatorPage(req, res, "Hata: y\xF6netici oturumu yok.", "err");
+    if (req.method !== "POST") return this.policyPage(req, res, origin, {});
+    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
+    const p = await this.body(req);
+    if (!p) return this.policyPage(req, res, origin, { notice: "Hata: form \xE7ok b\xFCy\xFCk ya da okunamad\u0131.", kind: "err" }, 413);
+    const text = p.get("policy") ?? "", action = p.get("action");
+    if (action === "preview") return this.policyPage(req, res, origin, { text, preview: pa.preview(text) });
+    if (action !== "save") return this.policyPage(req, res, origin, { notice: "Hata: bilinmeyen i\u015Flem.", kind: "err" }, 400);
+    const ip = req.socket.remoteAddress ?? "?";
+    if (this.opThrottled(ip)) {
+      this.o.audit?.({ ev: "policy_save_throttled", ip });
+      return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: \xE7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", kind: "err" }, 429);
+    }
+    const given = Buffer.from((p.get("token") ?? "").trim()), want = Buffer.from(this.opSecret());
+    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+      this.opFail(ip);
+      this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason: "bad_operator_key", ip });
+      return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: y\xF6netici anahtar\u0131 yanl\u0131\u015F; kaydedilmedi.", kind: "err" }, 403);
+    }
+    this.opFails.delete(ip);
+    const r = pa.save(text, p.get("base") ?? "", p.get("confirm_loosen") === "1");
+    if (!r.ok) return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: `Hata: ${r.error}`, kind: "err" }, 409);
+    return this.policyPage(req, res, origin, { notice: `Kaydedildi${r.backup ? " (\xF6nceki dosya yedeklendi)" : ""}. De\u011Fi\u015Fiklik sunucu yeniden ba\u015Flay\u0131nca ge\xE7erli olur.` });
+  }
+  async operatorInvite(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
+    const mins = Math.min(43200, Math.max(5, Math.round(Number(p?.get("ttl")) || 1440)));
+    const code = la.createInvite(mins * 6e4);
+    this.o.audit?.({ ev: "operator_invite_created", ttl_min: mins });
+    return this.opRedirect(res, `/operator?reveal=${this.opReveal(code, `Tek kullan\u0131ml\u0131k kay\u0131t kodu (${mins} dakika) \u2014 /local \u2192 Hesap a\xE7`)}`);
+  }
+  async operatorAdd(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    const given = (p?.get("password") ?? "").trim();
+    const reserved = this.o.reservedLogin ?? (() => false);
+    let last = "";
+    for (let i = 0; i < (given ? 1 : 4); i++) {
+      const pw = given || randomPassword(20);
+      const r = la.create(user, pw, reserved);
+      if (r.ok) {
+        this.o.audit?.({ ev: "operator_account_created", user });
+        return this.opRedirect(res, `/operator?reveal=${this.opReveal(`${user} / ${pw}`, "Yeni hesap: kullan\u0131c\u0131 ad\u0131 / parola")}`);
+      }
+      last = r.error;
+      if (given) break;
+    }
+    return this.operatorPage(req, res, `Hata: ${last}`, "err");
+  }
+  async operatorPasswd(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
+    const pw = (p?.get("password") ?? "").trim() || randomPassword(20);
+    const r = la.adminSetPassword(user, pw);
+    if (!r.ok) return this.operatorPage(req, res, `Hata: ${r.error}`, "err");
+    this.o.audit?.({ ev: "operator_password_reset", user });
+    return this.opRedirect(res, `/operator?reveal=${this.opReveal(`${user} / ${pw}`, "Yeni parola \u2014 eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz")}`);
+  }
+  async operatorSignup(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
+    const v = String(p?.get("signup") ?? "").trim().toLowerCase();
+    if (!["first", "open", "off", "env"].includes(v)) return this.operatorPage(req, res, "Hata: ge\xE7ersiz kay\u0131t modu.", "err");
+    const r = la.setSignup(v === "env" ? null : v);
+    this.o.audit?.({ ev: "operator_signup_mode", mode: r.mode, source: r.source });
+    return this.operatorPage(req, res, `Kay\u0131t modu: ${r.mode} (${r.source === "operator" ? "operat\xF6r" : "ortam"})`);
+  }
+  async operatorUnlock(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
+    la.unlock(user);
+    this.o.audit?.({ ev: "operator_unlock", user });
+    return this.operatorPage(req, res, `Kilidi a\xE7\u0131ld\u0131: ${user}`);
+  }
+  async operatorDel(req, res, origin) {
+    const p = await this.opGuard(req, res, origin);
+    if (p === false) return;
+    const la = this.o.local;
+    const user = (p?.get("user") ?? "").trim().toLowerCase();
+    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
+    la.remove(user);
+    this.o.audit?.({ ev: "operator_account_deleted", user });
+    return this.operatorPage(req, res, `${user} silindi. Disk \xFCzerindeki dosyalar\u0131 silinmedi (\xE7al\u0131\u015Fma alan\u0131 k\xF6k\xFC elle silinebilir).`);
+  }
+  async operatorLogout(req, res, origin) {
+    if (req.method !== "POST") return this.operatorPage(req, res);
+    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
+    const parts = this.opCookieParts(req);
+    if (parts) {
+      this.opRevoked.set(parts.jti, Number(parts.exp));
+      if (this.opRevoked.size > 256) this.opRevoked.clear();
+    }
+    this.opGrantExp = 0;
+    this.o.audit?.({ ev: "operator_logout" });
+    this.opClearCookie(res);
+    return this.opRedirect(res, "/operator");
+  }
+  opClearCookie(res) {
+    res.setHeader("set-cookie", "ht_op=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+  }
+  async body(req) {
+    const chunks = [];
+    let size = 0;
+    for await (const c of req) {
+      size += c.length;
+      if (size > 64 * 1024) return null;
+      chunks.push(c);
+    }
+    return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+  }
+  loginPage(res, error2 = "") {
+    const gh = Boolean(this.o.github?.clientId);
+    const body = `${heading("Ayarlar \xB7 giri\u015F", "Ayarlar hesab\u0131na ba\u011Fl\u0131d\u0131r: ara\xE7lar, a\u011F ve allowlist senin hesab\u0131nda saklan\u0131r.")}
+${error2 ? `<p class="e">${esc2(error2)}</p>` : ""}
+<div class="card">
+<h2 class="flush-top">GitHub ile giri\u015F</h2>
+${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
+<p><a class="btn" href="/settings/login" data-once>GitHub ile giri\u015F yap</a></p>` : `<p class="muted">Bu sunucuda GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F. Operat\xF6r token'\u0131 ile gir.</p>`}
+</div>
+<div class="card">
+<h2 class="flush-top">GitHub hesab\u0131n yok mu?</h2>
+<p class="muted">Yerel hesapla girebilirsin. GitHub giri\u015Fi bozuldu\u011Funda da bu yol \xE7al\u0131\u015F\u0131r.</p>
+<form method="post" action="/local/login" autocomplete="on">
+  <label for="lu">Kullan\u0131c\u0131 ad\u0131</label>
+  <input id="lu" name="user" type="text" autocomplete="username" required>
+  <label for="lp">Parola</label>
+  <input id="lp" name="password" type="password" autocomplete="current-password" required>
+  <p class="row"><button class="primary" type="submit">Yerel hesapla gir</button><a class="btn" href="/local">Hesap a\xE7</a></p>
+</form>
+</div>
+<div class="card">
+<h2 class="flush-top">Operat\xF6r giri\u015Fi</h2>
+<form method="post" action="/settings/token" autocomplete="off">
+  <label for="t">Eri\u015Fim token'\u0131 (<code>HARDTOOLS_HTTP_TOKEN</code> \u2014 <code>Bearer</code> \xF6neki olmadan)</label>
+  <input id="t" name="token" type="password" autocomplete="off" required>
+  <p><button class="primary" type="submit">Giri\u015F</button></p>
+</form>
+</div>`;
+    this.html(res, 200, page({ title: "Ayarlar \xB7 giri\u015F", subtitle: "settings", body }));
+  }
+  index(req, res, origin) {
+    if (req.method !== "GET") return this.html(res, 405, page({ title: "Ayarlar", body: `<p class="e">Yaln\u0131z GET.</p>` }));
+    const user = this.cookieUser(req);
+    if (!user) return this.loginPage(res);
+    const s = this.o.store.get(user);
+    const toolRows = ALL_TOOLS.map((name) => {
+      const enabled = !s.disabledTools.includes(name);
+      return `<label class="chip"><input type="checkbox" name="tool" value="${esc2(name)}"${enabled ? " checked" : ""}> <code>${esc2(name)}</code></label>`;
+    }).join("");
+    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
+    const urlRows = s.allowedUrls.map((u) => `<li><code>${esc2(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc2(u)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
+    const body = `${heading("Ayarlar", `Kullan\u0131c\u0131: ${user}`)}
+<p class="muted"><a href="/">panel</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a></p>
+<form method="post" action="/settings/save" autocomplete="off">
+
+<div class="card">
+<h2 class="flush-top">Ara\xE7lar</h2>
+<p class="muted">Kapatt\u0131\u011F\u0131n ara\xE7lar MCP listesinde g\xF6r\xFCnmez ve \xE7a\u011Fr\u0131lamaz. <code>ht_list_all_tools</code> ve <code>ht_manage_tool</code> her zaman a\xE7\u0131kt\u0131r.</p>
+<div class="grid">${toolRows}</div>
+</div>
+
+<div class="card">
+<h2 class="flush-top">A\u011F istekleri</h2>
+<label class="chip"><input type="checkbox" name="networkEnabled" value="1"${s.networkEnabled ? " checked" : ""}> <span>\u0130nternet istekleri a\xE7\u0131k (<code>ht_fetch</code>, <code>ht_fetch_html</code>, <code>ht_image_search</code>)</span></label>
+<label class="chip mt"><input type="checkbox" name="allowlistEnabled" value="1"${s.allowlistEnabled ? " checked" : ""}> <span>Allowlist zorunlu olsun (a\u015Fa\u011F\u0131dakiler d\u0131\u015F\u0131na \xE7\u0131kma)</span></label>
+<p class="muted mt">Allowlist a\xE7\u0131kken yaln\u0131zca listelenen alan adlar\u0131na ve yaln\u0131zca listelenen komutlara izin verilir.</p>
+</div>
+
+<p class="row"><button class="primary" type="submit">Kaydet</button><span class="muted">Son g\xFCncelleme: ${s.updatedAt ? esc2(new Date(s.updatedAt).toISOString().replace("T", " ").slice(0, 19)) : "\u2014"}</span></p>
+</form>
+
+<div class="card">
+<h2 class="flush-top">\u0130zinli komutlar</h2>
+<p class="muted">Liste yaln\u0131zca "Allowlist zorunlu olsun" a\xE7\u0131kken uygulan\u0131r. Joker desteklenir: <code>*</code> (hepsi), <code>git*</code> (git ile ba\u015Flayanlar), <code>py?hon</code>.</p>
+<ul class="clean">${cmdRows || `<li class="muted">Hen\xFCz kay\u0131t yok.</li>`}</ul>
+<form class="flush" method="post" action="/settings/save" autocomplete="off">
+  <input type="hidden" name="form" value="list">
+  <label for="newCommand">Komut ekle</label>
+  <input id="newCommand" name="addCommand" type="text" placeholder="\xF6r. git, node, git*, *">
+  <p class="row mt"><button class="primary" type="submit" data-once>Komut ekle</button></p>
+</form>
+</div>
+
+<div class="card">
+<h2 class="flush-top">Ara\xE7 b\xFCt\xE7eleri</h2>
+<p class="muted">Bu de\u011Ferler yaln\u0131zca profilin izin verdi\u011Fi s\u0131n\u0131r\u0131 <strong>a\u015Fa\u011F\u0131 \xE7eker</strong>; politika hi\xE7bir zaman gev\u015Fetilmez.</p>
+<label for="shareTtlMinutes">Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 s\xFCresi (dakika; 0 = ara\xE7 varsay\u0131lan\u0131)</label>
+<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
+<label for="shellMaxOutputBytes">Kabuk \xE7\u0131kt\u0131 b\xFCt\xE7esi (bayt; 0 = profil varsay\u0131lan\u0131)</label>
+<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
+<label for="scheduleMaxS">Zamanlanm\u0131\u015F \xE7a\u011Fr\u0131 i\xE7in en uzun gecikme (saniye, 0\u20133600)</label>
+<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
+</div>
+
+<div class="card">
+<h2 class="flush-top">\u0130zinli URL / alan adlar\u0131</h2>
+<p class="muted">A\u011F allowlist'i yaln\u0131zca "Allowlist zorunlu olsun" a\xE7\u0131kken uygulan\u0131r; liste bo\u015Fsa k\u0131s\u0131t uygulanmaz. Joker desteklenir: <code>*</code>, <code>*.github.com</code>, <code>api*.example.com</code>.</p>
+<ul class="clean">${urlRows || `<li class="muted">Hen\xFCz kay\u0131t yok.</li>`}</ul>
+<form class="flush" method="post" action="/settings/save" autocomplete="off">
+  <input type="hidden" name="form" value="list">
+  <label for="newUrl">URL veya alan ad\u0131 ekle</label>
+  <input id="newUrl" name="addUrl" type="text" placeholder="\xF6r. api.github.com, *.github.com, *">
+  <p class="row mt"><button class="primary" type="submit" data-once>URL ekle</button></p>
+</form>
+</div>
+
+<div class="card">
+<h2 class="flush-top">\xC7\u0131k\u0131\u015F</h2>
+<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> ile listeden sil.</p>
+<form method="post" action="/settings/logout" autocomplete="off">
+  <button class="primary" type="submit" data-once>\xC7\u0131k\u0131\u015F yap ve ba\u011Flant\u0131y\u0131 kes</button>
+</form>
+</div>
+<p class="muted"><a href="${esc2(origin)}/connect">ba\u011Flanma sayfas\u0131</a></p>`;
+    this.html(res, 200, page({ title: "Ayarlar", subtitle: "settings", body, actions: `<form method="post" action="/settings/logout" class="flush"><button class="ghost" type="submit" data-once>\xC7\u0131k\u0131\u015F</button></form>` }));
+  }
+  async save(req, res, origin) {
+    if (req.method !== "POST") return this.html(res, 405, page({ title: "Ayarlar", body: `<p class="e">Yaln\u0131z POST.</p>` }));
+    const user = this.cookieUser(req);
+    if (!user) return this.loginPage(res, "Oturum sona erdi, tekrar giri\u015F yap.");
+    const p = await this.body(req);
+    if (!p) return this.html(res, 413, page({ title: "Ayarlar", body: `<p class="e">\u0130stek \xE7ok b\xFCy\xFCk.</p>` }));
+    const cur = this.o.store.get(user);
+    const removeCommand = p.get("removeCommand"), removeUrl = p.get("removeUrl");
+    if (removeCommand) {
+      this.o.store.patch(user, { allowedCommands: cur.allowedCommands.filter((c) => c !== removeCommand) }, user);
+      return this.redirect(res, origin);
+    }
+    if (removeUrl) {
+      this.o.store.patch(user, { allowedUrls: cur.allowedUrls.filter((u) => u !== removeUrl) }, user);
+      return this.redirect(res, origin);
+    }
+    if (p.get("form") === "list") {
+      const addCmd = p.get("addCommand"), addUrl2 = p.get("addUrl");
+      const allowedCommands2 = addCmd ? uniq([...cur.allowedCommands, addCmd]) : cur.allowedCommands;
+      const allowedUrls2 = addUrl2 ? uniq([...cur.allowedUrls, addUrl2]) : cur.allowedUrls;
+      this.o.store.patch(user, { allowedCommands: allowedCommands2, allowedUrls: allowedUrls2 }, user);
+      this.o.audit?.({ ev: "settings_save", user, list: true });
+      return this.redirect(res, origin);
+    }
+    const tools = p.getAll("tool");
+    const disabledTools = ALL_TOOLS.filter((n) => !tools.includes(n));
+    const addCommand = p.get("addCommand"), addUrl = p.get("addUrl");
+    const allowedCommands = addCommand ? uniq([...cur.allowedCommands, addCommand]) : cur.allowedCommands;
+    const allowedUrls = addUrl ? uniq([...cur.allowedUrls, addUrl]) : cur.allowedUrls;
+    const networkEnabled = p.get("networkEnabled") === "1", allowlistEnabled = p.get("allowlistEnabled") === "1";
+    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? 0, 0, 60);
+    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? 0, 0, 1 << 20);
+    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? 3600, 0, 3600);
+    this.o.store.patch(user, { disabledTools, networkEnabled, allowlistEnabled, allowedCommands, allowedUrls, shareTtlMinutes, shellMaxOutputBytes, scheduleMaxS }, user);
+    this.o.audit?.({ ev: "settings_save", user, tools: ALL_TOOLS.length - disabledTools.length, network: networkEnabled, allowlist: allowlistEnabled });
+    return this.redirect(res, origin);
+  }
+  redirect(res, origin) {
+    res.writeHead(303, { location: `${origin}/settings`, "cache-control": "no-store" });
+    res.end();
+  }
+  async logout(req, res, origin) {
+    if (req.method !== "POST") return this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body: `${heading("\xC7\u0131k\u0131\u015F yap")}
+<div class="card"><p class="muted">Bu taray\u0131c\u0131daki oturum kapat\u0131lacak. Oturumu kapatmak i\xE7in d\xFC\u011Fmeye bas.</p>
+<form method="post" action="/settings/logout"><p><button class="primary" type="submit">\xC7\u0131k\u0131\u015F yap</button></p></form>
+<p class="muted flush-bottom"><a href="${esc2(origin)}/">panel</a></p></div>` }));
+    const user = this.cookieUser(req);
+    let revoked = 0;
+    if (user) {
+      revoked = this.o.store.revokeUser(user);
+      this.o.store.signOut(user);
+    }
+    this.o.audit?.({ ev: "settings_logout", user: user ?? "-", revoked });
+    res.setHeader("set-cookie", "ht_s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+    const body = `${heading("\xC7\u0131k\u0131\u015F yap\u0131ld\u0131")}
+<div class="card">
+<p>${revoked} MCP oturumu sunucuda iptal edildi; ba\u011Flant\u0131 d\xFC\u015Ft\xFC.</p>
+<p><strong>Son ad\u0131m (Claude taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
+<p><a class="btn" href="${esc2(origin)}/settings">Tekrar giri\u015F</a></p>
+</div>`;
+    this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body }));
+  }
+  async tokenLogin(req, res, origin) {
+    if (req.method !== "POST") return this.loginPage(res);
+    const p = await this.body(req);
+    const given = String(p?.get("token") ?? "").trim();
+    const want = this.o.operatorToken ?? "";
+    if (!want || given.length !== want.length || !crypto11.timingSafeEqual(Buffer.from(given), Buffer.from(want)))
+      return this.loginPage(res, "Token yanl\u0131\u015F.");
+    const user = "operator";
+    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "t"), origin.startsWith("https://"), this.sessionTtlS());
+    this.o.audit?.({ ev: "settings_login", user, via: "token" });
+    return this.redirect(res, origin);
+  }
+  // ---- GitHub device flow (ayarlar için) ----------------------------------------------------
+  gh() {
+    return (this.o.github?.webBase ?? "https://github.com").replace(/\/+$/, "");
+  }
+  ghApi() {
+    return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, "");
+  }
+  async startLogin(req, res, origin) {
+    const gh = this.o.github;
+    if (!gh?.clientId) return this.loginPage(res, "GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F.");
+    const dc = await this.ghJson(`${this.gh()}/login/device/code`, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: gh.clientId, scope: "read:user user:email" }).toString()
+    });
+    if (!dc || typeof dc.device_code !== "string") return this.loginPage(res, "GitHub'dan kod al\u0131namad\u0131, tekrar dene.");
+    const t = crypto11.randomBytes(18).toString("base64url");
+    this.pending.set(t, {
+      deviceCode: dc.device_code,
+      userCode: String(dc.user_code),
+      verifyUri: typeof dc.verification_uri === "string" ? dc.verification_uri : `${this.gh()}/login/device`,
+      intervalS: Math.max(5, Math.min(30, Number(dc.interval) || 5)),
+      exp: Date.now() + 6e5,
+      nextPoll: 0
+    });
+    for (const [k, v] of this.pending) if (v.exp < Date.now() || this.pending.size > 32) this.pending.delete(k);
+    const next = `/settings/poll?t=${encodeURIComponent(t)}`;
+    const body = `${heading("GitHub ile giri\u015F")}
+<div class="card">
+<p><strong>1.</strong> <a href="${esc2(this.pending.get(t).verifyUri)}" target="_blank" rel="noreferrer">${esc2(this.pending.get(t).verifyUri)}</a> adresini a\xE7.</p>
+<p><strong>2.</strong> Kodu gir: <code class="code">${esc2(this.pending.get(t).userCode)}</code></p>
+<p><strong>3.</strong> Bu sayfa kendili\u011Finden devam eder.</p>
+</div>
+<meta http-equiv="refresh" content="5;url=${esc2(next)}">`;
+    this.html(res, 200, page({ title: "Ayarlar \xB7 GitHub", subtitle: "settings", body }));
+  }
+  async poll(req, res, origin) {
+    const t = new URL(req.url ?? "/", origin).searchParams.get("t") ?? "";
+    const p = this.pending.get(t);
+    if (!p) return this.loginPage(res, "Giri\u015F oturumu bulunamad\u0131, tekrar dene.");
+    if (p.exp < Date.now()) {
+      this.pending.delete(t);
+      return this.loginPage(res, "Kodun s\xFCresi doldu, tekrar dene.");
+    }
+    if (Date.now() < 0) return this.loginPage(res);
+    if (Date.now() < p.nextPoll) return this.html(res, 200, page({ title: "Bekleniyor", body: `<p class="muted">GitHub onay\u0131 bekleniyor\u2026</p><meta http-equiv="refresh" content="5;url=/settings/poll?t=${encodeURIComponent(t)}">` }));
+    p.nextPoll = Date.now() + p.intervalS * 1e3;
+    const tok = await this.ghJson(`${this.gh()}/login/oauth/access_token`, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: this.o.github.clientId, device_code: p.deviceCode, grant_type: "urn:ietf:params:oauth:grant-type:device_code" }).toString()
+    });
+    const err = typeof tok?.error === "string" ? tok.error : "";
+    if (err === "authorization_pending" || err === "slow_down") {
+      if (err === "slow_down") p.intervalS = Math.min(30, p.intervalS + 5);
+      return this.html(res, 200, page({ title: "Bekleniyor", body: `<p class="muted">GitHub onay\u0131 bekleniyor\u2026</p><meta http-equiv="refresh" content="5;url=/settings/poll?t=${encodeURIComponent(t)}">` }));
+    }
+    if (!tok || typeof tok.access_token !== "string") {
+      this.pending.delete(t);
+      return this.loginPage(res, "GitHub giri\u015Fi reddedildi ya da s\xFCresi doldu.");
+    }
+    const headers = { authorization: `Bearer ${tok.access_token}`, accept: "application/vnd.github+json", "user-agent": "hardtools-settings" };
+    const who = await this.ghJson(`${this.ghApi()}/user`, { headers });
+    const login = String(who?.login ?? "").toLowerCase();
+    if (!login) {
+      this.pending.delete(t);
+      return this.loginPage(res, "GitHub kimli\u011Fi okunamad\u0131.");
+    }
+    const allowed = this.o.github?.allowAny ? true : (this.o.github?.allowedLogins ?? []).map((v) => v.toLowerCase()).includes(login);
+    if (!allowed) {
+      this.pending.delete(t);
+      return this.loginPage(res, `Bu GitHub hesab\u0131na izin verilmiyor (${login}).`);
+    }
+    this.pending.delete(t);
+    this.setCookie(res, this.o.store.cookieFor(login, this.sessionTtlS()), origin.startsWith("https://"), this.sessionTtlS());
+    this.o.audit?.({ ev: "settings_login", user: login, via: "github" });
+    return this.redirect(res, origin);
+  }
+  async ghJson(url, init) {
+    try {
+      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(1e4) });
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+};
 
 // src/net.ts
 import dns from "node:dns";
@@ -26932,7 +29778,7 @@ async function htFetchHtml(policy, a) {
 }
 
 // src/search.ts
-import path7 from "node:path";
+import path12 from "node:path";
 import { Worker } from "node:worker_threads";
 async function htSearch(policy, a) {
   if (!a.pattern || a.pattern.length > 2e3) throw new PolicyError("bad_pattern", "pattern must be 1\u20132000 chars");
@@ -26982,15 +29828,15 @@ async function htSearch(policy, a) {
     for (let i = 0; i < m.after.length; i++) lines.push(`${m.file}-${m.line + 1 + i}-${m.after[i]}`);
     if (q.context) lines.push("--");
   }
-  const rel2 = path7.relative(r.root, r.abs) || ".";
+  const rel2 = path12.relative(r.root, r.abs) || ".";
   return `SEARCH ${JSON.stringify(a.pattern)} in ${rel2} | ${matches.length} match(es) | files scanned=${meta2.scanned} skipped=${meta2.skipped}${meta2.truncated ? " | RESULT LIMIT REACHED" : ""}${timedOut ? ` | TIME BUDGET (${policy.search.timeBudgetMs} ms) EXCEEDED \u2014 results are partial (pattern may be too expensive)` : ""}
 ${lines.join("\n")}`;
 }
 
 // src/shell.ts
 import { spawn as spawn2, spawnSync as spawnSync2 } from "node:child_process";
-import fs9 from "node:fs";
-import path9 from "node:path";
+import fs14 from "node:fs";
+import path14 from "node:path";
 
 // src/variables.ts
 function varName(input) {
@@ -27075,10 +29921,10 @@ var Variables = class {
 
 // src/workspace-egress.ts
 import dns2 from "node:dns/promises";
-import fs7 from "node:fs";
+import fs12 from "node:fs";
 import http2 from "node:http";
 import net2 from "node:net";
-import os2 from "node:os";
+import os3 from "node:os";
 var deny = () => new PolicyError("workspace_https_denied", "destination is not an allowed public HTTPS endpoint");
 var global6 = new net2.BlockList();
 global6.addSubnet("2000::", 3, "ipv6");
@@ -27112,7 +29958,7 @@ async function workspacePeer(p, authority) {
   if (!family && (!host.includes(".") || host.split(".").some((s) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)) || /(?:^|\.)(?:localhost|local|localdomain|internal|home\.arpa)$/.test(host))) throw deny();
   const records = family ? [{ address: host, family }] : await lookupHost(host);
   const self = new net2.BlockList();
-  for (const a of Object.values(os2.networkInterfaces()).flat()) if (a) {
+  for (const a of Object.values(os3.networkInterfaces()).flat()) if (a) {
     const f = a.family === "IPv6" ? "ipv6" : "ipv4", ip = a.address.split("%")[0];
     self.addAddress(ip, f);
     if (a.cidr) self.addSubnet(ip, Number(a.cidr.split("/")[1]), f);
@@ -27126,7 +29972,7 @@ async function workspacePeer(p, authority) {
 async function openWorkspaceEgress(p) {
   requireWorkspaceHttps(p);
   if (p.roots.some((r) => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "the project cannot contain the egress socket directory");
-  const dir = fs7.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
+  const dir = fs12.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
   const peers = /* @__PURE__ */ new Set();
   const budgetMb = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_MB ?? 4096);
   const idleMs = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_IDLE_S ?? 120) * 1e3;
@@ -27181,15 +30027,15 @@ async function openWorkspaceEgress(p) {
     stopped = true;
     for (const s of peers) s.destroy();
     server.close();
-    fs7.rmSync(socketPath, { force: true });
-    fs7.rmdirSync(dir);
+    fs12.rmSync(socketPath, { force: true });
+    fs12.rmdirSync(dir);
   };
   try {
     await new Promise((ok, fail) => {
       server.once("error", fail);
       server.listen(socketPath, ok);
     });
-    fs7.chmodSync(socketPath, 384);
+    fs12.chmodSync(socketPath, 384);
     return { socketPath, close };
   } catch (e) {
     close();
@@ -27198,9 +30044,9 @@ async function openWorkspaceEgress(p) {
 }
 
 // src/workspace-shell.ts
-import fs8 from "node:fs";
-import os3 from "node:os";
-import path8 from "node:path";
+import fs13 from "node:fs";
+import os4 from "node:os";
+import path13 from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 var launcher = (process.env.HARDTOOLS_BWRAP ?? "").trim() || "/usr/bin/bwrap";
 var guestStart = `set -eu
@@ -27216,25 +30062,25 @@ exec "$@"`;
 var scratchCache = /* @__PURE__ */ new Map();
 function scratchIntact(s) {
   try {
-    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs8.statSync(d).isDirectory());
+    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs13.statSync(d).isDirectory());
   } catch {
     return false;
   }
 }
 function prepareScratch(p) {
   if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
-  const base = path8.join(p.roots[0], ".hardtools");
+  const base = path13.join(p.roots[0], ".hardtools");
   const cached2 = scratchCache.get(base);
   if (cached2 !== void 0 && (cached2 === null || scratchIntact(cached2))) return cached2;
   if (cached2 !== void 0) scratchCache.delete(base);
   const s = {
-    tmp: path8.join(base, "tmp"),
-    home: path8.join(base, "home"),
-    bin: path8.join(base, "bin"),
-    root: path8.join(base, "root"),
-    aptLists: path8.join(base, "apt", "lists"),
-    aptCache: path8.join(base, "apt", "archives"),
-    aptConf: path8.join(base, "apt", "etc")
+    tmp: path13.join(base, "tmp"),
+    home: path13.join(base, "home"),
+    bin: path13.join(base, "bin"),
+    root: path13.join(base, "root"),
+    aptLists: path13.join(base, "apt", "lists"),
+    aptCache: path13.join(base, "apt", "archives"),
+    aptConf: path13.join(base, "apt", "etc")
   };
   try {
     for (const d of [
@@ -27245,9 +30091,9 @@ function prepareScratch(p) {
       s.aptLists,
       s.aptCache,
       s.aptConf,
-      path8.join(s.aptLists, "partial"),
-      path8.join(s.aptCache, "partial")
-    ]) fs8.mkdirSync(d, { recursive: true, mode: 448 });
+      path13.join(s.aptLists, "partial"),
+      path13.join(s.aptCache, "partial")
+    ]) fs13.mkdirSync(d, { recursive: true, mode: 448 });
     s.aptConf = seedAptConf(s.aptConf);
     scratchCache.set(base, s);
     return s;
@@ -27269,34 +30115,34 @@ function workerEnv(home, selected = {}) {
 }
 function seedAptConf(dst) {
   try {
-    if (!fs8.statSync("/etc/apt").isDirectory()) return null;
+    if (!fs13.statSync("/etc/apt").isDirectory()) return null;
     const write = (from, to) => {
-      if (!fs8.existsSync(from)) return;
-      let text = fs8.readFileSync(from, "utf8");
+      if (!fs13.existsSync(from)) return;
+      let text = fs13.readFileSync(from, "utf8");
       text = text.replace(/http:\/\//g, "https://");
-      fs8.writeFileSync(to, text, { mode: 420 });
+      fs13.writeFileSync(to, text, { mode: 420 });
     };
-    write("/etc/apt/sources.list", path8.join(dst, "sources.list"));
+    write("/etc/apt/sources.list", path13.join(dst, "sources.list"));
     const d = "/etc/apt/sources.list.d";
-    if (fs8.existsSync(d)) {
-      const out = path8.join(dst, "sources.list.d");
-      fs8.mkdirSync(out, { recursive: true, mode: 493 });
-      for (const f of fs8.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path8.join(d, f), path8.join(out, f));
+    if (fs13.existsSync(d)) {
+      const out = path13.join(dst, "sources.list.d");
+      fs13.mkdirSync(out, { recursive: true, mode: 493 });
+      for (const f of fs13.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path13.join(d, f), path13.join(out, f));
     }
-    fs8.mkdirSync(path8.join(dst, "preferences.d"), { recursive: true, mode: 493 });
+    fs13.mkdirSync(path13.join(dst, "preferences.d"), { recursive: true, mode: 493 });
     const c = "/etc/apt/apt.conf.d";
-    if (fs8.existsSync(c)) {
-      const out = path8.join(dst, "apt.conf.d");
-      fs8.mkdirSync(out, { recursive: true, mode: 493 });
-      fs8.mkdirSync(path8.join(out, "preferences.d"), { recursive: true, mode: 493 });
-      for (const f of fs8.readdirSync(c)) {
+    if (fs13.existsSync(c)) {
+      const out = path13.join(dst, "apt.conf.d");
+      fs13.mkdirSync(out, { recursive: true, mode: 493 });
+      fs13.mkdirSync(path13.join(out, "preferences.d"), { recursive: true, mode: 493 });
+      for (const f of fs13.readdirSync(c)) {
         try {
-          fs8.copyFileSync(path8.join(c, f), path8.join(out, f));
+          fs13.copyFileSync(path13.join(c, f), path13.join(out, f));
         } catch {
         }
       }
     }
-    fs8.writeFileSync(path8.join(dst, "apt.conf.d", "99hardtools"), [
+    fs13.writeFileSync(path13.join(dst, "apt.conf.d", "99hardtools"), [
       'APT::Sandbox::User "root";',
       'Acquire::https::Timeout "120";',
       'Acquire::http::Timeout "120";',
@@ -27350,14 +30196,14 @@ function scratchBinds(p) {
 function workspaceArgs(p, cwd, program, args, lease) {
   if (process.platform !== "linux" || p.roots.length !== 1) throw new PolicyError("worker_unavailable", "workspace shell requires Linux and one dedicated project root");
   const root = p.roots[0];
-  if (root === path8.parse(root).root || root === os3.homedir() || !isInside(root, cwd) || p.protectedDirs.some((d) => isInside(root, d) || isInside(d, root)))
+  if (root === path13.parse(root).root || root === os4.homedir() || !isInside(root, cwd) || p.protectedDirs.some((d) => isInside(root, d) || isInside(d, root)))
     throw new PolicyError("worker_root", "choose a dedicated workspace separate from audit, home and configuration");
   try {
-    fs8.accessSync(launcher, fs8.constants.X_OK);
+    fs13.accessSync(launcher, fs13.constants.X_OK);
   } catch {
     throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`);
   }
-  const childCwd = path8.posix.join("/work", path8.relative(root, cwd));
+  const childCwd = path13.posix.join("/work", path13.relative(root, cwd));
   return [
     "--unshare-all",
     "--unshare-user",
@@ -27450,15 +30296,15 @@ function workspaceArgs(p, cwd, program, args, lease) {
 function withRuntimeFd(launch) {
   let fd;
   try {
-    fd = fs8.openSync("/proc/self/exe", fs8.constants.O_RDONLY);
+    fd = fs13.openSync("/proc/self/exe", fs13.constants.O_RDONLY);
   } catch {
     throw new PolicyError("worker_unavailable", "cannot open the running Node executable through procfs");
   }
   try {
-    if (!fs8.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "the running Node executable is not a regular file");
+    if (!fs13.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "the running Node executable is not a regular file");
     return launch(fd);
   } finally {
-    fs8.closeSync(fd);
+    fs13.closeSync(fd);
   }
 }
 function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
@@ -27468,8 +30314,8 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
     let bridge;
     try {
       if (lease) {
-        bridge = fs8.openSync(new URL("./workspace-bridge.js", import.meta.url), fs8.constants.O_RDONLY | fs8.constants.O_NOFOLLOW);
-        if (!fs8.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
+        bridge = fs13.openSync(new URL("./workspace-bridge.js", import.meta.url), fs13.constants.O_RDONLY | fs13.constants.O_NOFOLLOW);
+        if (!fs13.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
       }
       const scratch = prepareScratch(p);
       return spawn(launcher, argv, {
@@ -27480,7 +30326,7 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
         stdio: ["pipe", "pipe", "pipe", fd, ...bridge === void 0 ? [] : [bridge]]
       });
     } finally {
-      if (bridge !== void 0) fs8.closeSync(bridge);
+      if (bridge !== void 0) fs13.closeSync(bridge);
     }
   });
 }
@@ -27581,7 +30427,7 @@ ${this.tail.toString("utf8")}` : h + this.tail.toString("utf8");
   }
 };
 function normalise(argv) {
-  const name = path9.basename(argv[0]).replace(/\.(exe|cmd|bat)$/i, "");
+  const name = path14.basename(argv[0]).replace(/\.(exe|cmd|bat)$/i, "");
   return [name, ...argv.slice(1)].join(" ");
 }
 function matchDeny(argv, deny2) {
@@ -27599,10 +30445,10 @@ function buildEnv(policy, rootsReal) {
     if (exact || wildcard && !secretish.test(k)) env[k] = v;
   }
   if (policy.shell.sanitizePath && env.PATH) {
-    env.PATH = env.PATH.split(path9.delimiter).filter((p) => path9.isAbsolute(p) && !rootsReal.some((r) => isInside(r, p))).join(path9.delimiter);
+    env.PATH = env.PATH.split(path14.delimiter).filter((p) => path14.isAbsolute(p) && !rootsReal.some((r) => isInside(r, p))).join(path14.delimiter);
   }
   Object.assign(env, { GIT_TERMINAL_PROMPT: "0", GIT_PAGER: "cat", PAGER: "cat", GIT_CONFIG_NOSYSTEM: "1", GIT_OPTIONAL_LOCKS: "0" });
-  if (policy.profile !== "open") env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : "/dev/null";
+  if ((policy.baseProfile ?? policy.profile) !== "open") env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : "/dev/null";
   delete env.GIT_EXTERNAL_DIFF;
   delete env.GIT_SSH_COMMAND;
   delete env.LD_PRELOAD;
@@ -27618,9 +30464,9 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
   if (!sh.enabled) throw new PolicyError("shell_disabled", "shell execution is disabled by policy");
   if (a.argv === void 0 === (a.command === void 0)) throw new PolicyError("bad_input", "provide exactly one of argv or command");
   if (active.size + opening >= sh.maxConcurrent) throw new PolicyError("busy", `too many concurrent commands (limit ${sh.maxConcurrent})`);
-  const checkedPath = (v) => policy.shellWorker && (v === "/work" || v.startsWith("/work/")) ? path9.join(policy.roots[0], v.slice(5)) : v;
+  const checkedPath = (v) => policy.shellWorker && (v === "/work" || v.startsWith("/work/")) ? path14.join(policy.roots[0], v.slice(5)) : v;
   const cwdR = resolveSafe(policy, checkedPath(a.cwd ?? "."), "read");
-  if (!fs9.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd is not a directory");
+  if (!fs14.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd is not a directory");
   const timeout = Math.min(a.timeout_ms ?? sh.timeoutMs, sh.maxTimeoutMs);
   if (a.stdin !== void 0 && Buffer.byteLength(a.stdin) > 64 * 1024) throw new PolicyError("stdin_too_large", "stdin limited to 64 KiB");
   if (a.stdin !== void 0 && a.stdin_file !== void 0) throw new PolicyError("bad_input", "stdin and stdin_file are mutually exclusive");
@@ -27669,8 +30515,8 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
   }
   const allow = sh.allowCommands ?? [];
   if (allow.length) {
-    const name = a.argv ? path9.basename(String(a.argv[0])) : String(file).endsWith("/sh") ? String(a.command ?? "").trim().split(/\s+/)[0] : path9.basename(String(file));
-    const base = path9.basename(name);
+    const name = a.argv ? path14.basename(String(a.argv[0])) : String(file).endsWith("/sh") ? String(a.command ?? "").trim().split(/\s+/)[0] : path14.basename(String(file));
+    const base = path14.basename(name);
     if (!anyMatch(allow, name) && !anyMatch(allow, base)) throw new PolicyError("command_not_allowed", `komut izin listesinde de\u011Fil: ${base}`);
   }
   const selected = { ...vars.select(policy, owner, a.inherit_vars), ...a.user_env ?? {} };
@@ -27686,22 +30532,22 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
   }
   if (a.is_bg) return runBackground();
   function runBackground() {
-    const dir = path9.join(cwdR.root, "home", "tmp");
-    fs9.mkdirSync(dir, { recursive: true, mode: 448 });
+    const dir = path14.join(cwdR.root, "home", "tmp");
+    fs14.mkdirSync(dir, { recursive: true, mode: 448 });
     bgSeq += 1;
     const label = String(a.session_id ?? owner).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "session";
     const name = `hardtools-bg-out-${label}-${bgSeq}.txt`;
-    const abs = path9.join(dir, name);
-    const fd = fs9.openSync(abs, "a", 384);
+    const abs = path14.join(dir, name);
+    const fd = fs14.openSync(abs, "a", 384);
     let child;
     try {
       child = policy.shellWorker ? spawnWorkspaceShell(policy, cwdR.abs, file, args, selected, lease) : spawn2(file, args, { cwd: cwdR.abs, env: Object.assign(buildEnv(policy, policy.roots), selected), shell: false, detached: true, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     } catch (e) {
-      fs9.closeSync(fd);
+      fs14.closeSync(fd);
       lease?.close();
       return Promise.reject(e instanceof PolicyError ? e : new Error(`spawn failed: ${e.message}`));
     }
-    const write = fs9.createWriteStream(abs, { fd, flags: "a" });
+    const write = fs14.createWriteStream(abs, { fd, flags: "a" });
     write.write(`# ${(/* @__PURE__ */ new Date()).toISOString()} ${shown}
 `);
     child.stdout?.pipe(write, { end: false });
@@ -27761,7 +30607,7 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
       active.delete(child);
       killTree(child, "SIGKILL");
       const ok = !timedOut && signal === null && code !== null && expected.includes(code);
-      const duration_ms = Date.now() - started, cwd = path9.relative(cwdR.root, cwdR.abs) || ".";
+      const duration_ms = Date.now() - started, cwd = path14.relative(cwdR.root, cwdR.abs) || ".";
       const stdout = out?.text(), stderr = err?.text();
       const text = a.output_format === "json" ? JSON.stringify({ ok, exit_code: code, signal, timed_out: timedOut, duration_ms, cwd, stdout, stderr, omitted_bytes: { stdout: out?.dropped, stderr: err?.dropped } }) : [
         `exit_code=${code ?? "null"}${signal ? ` signal=${signal}` : ""}${timedOut ? " TIMED_OUT" : ""} duration_ms=${duration_ms} cwd=${cwd}${a.expected_exit_codes ? ` expected=${ok}` : ""}`,
@@ -27913,8 +30759,8 @@ async function imageSearch(p, a, get = fetchBytes) {
 }
 
 // src/share.ts
-import crypto7 from "node:crypto";
-import path10 from "node:path";
+import crypto12 from "node:crypto";
+import path15 from "node:path";
 var SHARE_CWD = "/_tmp/hardtools-share/";
 var sharePrefix = `hardtools-share://local${SHARE_CWD}`;
 var shareTemplate = sharePrefix + "{id}";
@@ -27933,15 +30779,15 @@ var resource = (s) => ({ uri: sharePrefix + s.id, mimeType: s.mimeType, blob: s.
 function sourceFile(p, a) {
   if (a.path === void 0 === (a.source_path === void 0)) throw new PolicyError("bad_input", "supply path (in the share cwd) OR source_path (in a workspace root)");
   let abs;
-  if (a.source_path !== void 0) abs = path10.resolve(p.roots[0], a.source_path);
+  if (a.source_path !== void 0) abs = path15.resolve(p.roots[0], a.source_path);
   else {
     const rel2 = a.path.startsWith(SHARE_CWD) ? a.path.slice(SHARE_CWD.length) : a.path;
     if (!rel2 || /[\\:\0]/.test(rel2) || rel2.split("/").some((c) => !c || c === "." || c === "..")) throw new PolicyError("bad_share_path", `path must be a file inside ${SHARE_CWD}`);
-    abs = path10.join(p.roots[0], SHARE_CWD.slice(1), rel2);
+    abs = path15.join(p.roots[0], SHARE_CWD.slice(1), rel2);
   }
   const r = resolveSafe(p, abs, "read");
   if (!r.exists) throw new PolicyError("not_found", `no such source file; stage path under ${SHARE_CWD} or use source_path`);
-  if (r.abs !== abs || path10.relative(r.root, r.abs).split(path10.sep).some((c) => [".git", ".ht-trash"].includes(c.toLowerCase())))
+  if (r.abs !== abs || path15.relative(r.root, r.abs).split(path15.sep).some((c) => [".git", ".ht-trash"].includes(c.toLowerCase())))
     throw new PolicyError("share_protected", "links, trash and version-control metadata cannot be shared");
   return r.abs;
 }
@@ -27995,7 +30841,7 @@ var Shares = class {
       return { content: [{ type: "text", text: "REVOKED: future downloads and resource reads are disabled" }] };
     }
     if (!p.fs.writeEnabled) throw new PolicyError("write_disabled", "creating a share requires write permission");
-    const abs = sourceFile(p, a), name = (a.name ?? path10.basename(abs)).normalize("NFC");
+    const abs = sourceFile(p, a), name = (a.name ?? path15.basename(abs)).normalize("NFC");
     if (!name || name.startsWith(".") || /[\\/<>:"|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(name) || Buffer.byteLength(name) > 180)
       throw new PolicyError("bad_name", "supply a safe display filename (at most 180 bytes)");
     const ttl = a.ttl_minutes ?? 10;
@@ -28004,8 +30850,8 @@ var Shares = class {
     const bytes = readBytesNoFollow(abs, Math.min(p.fs.maxReadBytes, MAX_FILE), true);
     if ([...this.items.values()].reduce((n, s2) => n + s2.bytes.length, bytes.length) > MAX_TOTAL) throw new PolicyError("share_limit", "share memory quota reached");
     const warnings = enforceSecrets(p, bytes.toString("latin1"), "shared file");
-    const id = crypto7.randomBytes(32).toString("base64url");
-    const s = { owner, id, bytes, name, mimeType: mime[path10.extname(name).toLowerCase()] ?? "application/octet-stream", expires: this.now() + ttl * 6e4, sha256: crypto7.createHash("sha256").update(bytes).digest("hex") };
+    const id = crypto12.randomBytes(32).toString("base64url");
+    const s = { owner, id, bytes, name, mimeType: mime[path15.extname(name).toLowerCase()] ?? "application/octet-stream", expires: this.now() + ttl * 6e4, sha256: crypto12.createHash("sha256").update(bytes).digest("hex") };
     this.items.set(id, s);
     this.save();
     const url = origin && origin + SHARE_CWD + id;
@@ -28037,8 +30883,8 @@ ${text}` }] : [{ type: "text", text }, { type: "resource", resource: resource(s)
 };
 
 // src/envs.ts
-import fs10 from "node:fs";
-import path11 from "node:path";
+import fs15 from "node:fs";
+import path16 from "node:path";
 var ENV_PREFIX = "env-";
 var SCRATCH_ENTRY = /* @__PURE__ */ new Set([".hardtools", ".ht-trash", ".recycle"]);
 var KEEP_RECYCLED = 3;
@@ -28047,24 +30893,24 @@ function envBase(policy) {
   const fromEnv = (process.env.HARDTOOLS_ENVS_DIR ?? "").trim();
   const root = policy.roots[0];
   if (fromEnv) {
-    const base = path11.resolve(fromEnv);
-    if (isInside(root, base)) return path11.join(path11.dirname(root), "envs");
+    const base = path16.resolve(fromEnv);
+    if (isInside(root, base)) return path16.join(path16.dirname(root), "envs");
     return base;
   }
-  const parent = path11.dirname(root);
-  if (path11.basename(parent) === "envs") return parent;
-  return path11.join(parent, "envs");
+  const parent = path16.dirname(root);
+  if (path16.basename(parent) === "envs") return parent;
+  return path16.join(parent, "envs");
 }
 function currentEnvName(policy) {
   const root = policy.roots[0];
-  return isInside(envBase(policy), root) ? path11.basename(root) : null;
+  return isInside(envBase(policy), root) ? path16.basename(root) : null;
 }
 function stamp() {
   return (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-").replace("T", "-").replace("Z", "");
 }
 function realOrSelf(p) {
   try {
-    return fs10.realpathSync(p);
+    return fs15.realpathSync(p);
   } catch {
     return p;
   }
@@ -28073,28 +30919,28 @@ function recycleRoot(policy, base) {
   const root = policy.roots[0];
   let entries;
   try {
-    entries = fs10.readdirSync(root);
+    entries = fs15.readdirSync(root);
   } catch {
     return { files: 0 };
   }
   if (!entries.length) return { files: 0 };
-  const bin = path11.join(base, ".recycle");
-  fs10.mkdirSync(bin, { recursive: true, mode: 448 });
-  const dest = path11.join(bin, `${path11.basename(root)}-${stamp()}`);
-  fs10.mkdirSync(dest, { recursive: true, mode: 448 });
+  const bin = path16.join(base, ".recycle");
+  fs15.mkdirSync(bin, { recursive: true, mode: 448 });
+  const dest = path16.join(bin, `${path16.basename(root)}-${stamp()}`);
+  fs15.mkdirSync(dest, { recursive: true, mode: 448 });
   let moved = 0;
   for (const entry of entries) {
     if (SCRATCH_ENTRY.has(entry)) continue;
     try {
-      fs10.renameSync(path11.join(root, entry), path11.join(dest, entry));
+      fs15.renameSync(path16.join(root, entry), path16.join(dest, entry));
       moved++;
     } catch {
     }
   }
-  const kept = fs10.readdirSync(bin).sort();
+  const kept = fs15.readdirSync(bin).sort();
   for (const old of kept.slice(0, Math.max(0, kept.length - KEEP_RECYCLED))) {
     try {
-      fs10.rmSync(path11.join(bin, old), { recursive: true, force: true });
+      fs15.rmSync(path16.join(bin, old), { recursive: true, force: true });
     } catch {
     }
   }
@@ -28108,24 +30954,24 @@ function createEnv(policy, o = {}) {
   if (base === current || isInside(current, base)) throw new PolicyError("bad_env_dir", "the environment directory must be outside the current workspace");
   if (policy.protectedDirs.some((d) => isInside(d, base) || isInside(base, d))) throw new PolicyError("bad_env_dir", "the environment directory overlaps an audit or configuration directory");
   if (o.label !== void 0 && !LABEL.test(o.label)) throw new PolicyError("bad_input", "label must be 1\u201324 chars of a-z, 0-9 and '-'");
-  fs10.mkdirSync(base, { recursive: true, mode: 448 });
+  fs15.mkdirSync(base, { recursive: true, mode: 448 });
   const name = `${ENV_PREFIX}${stamp()}${o.label ? `-${o.label}` : ""}`;
-  const root = path11.join(base, name);
-  fs10.mkdirSync(root, { recursive: true, mode: 448 });
+  const root = path16.join(base, name);
+  fs15.mkdirSync(root, { recursive: true, mode: 448 });
   let recycled;
   let carriedFiles = 0;
   if (o.rotate) ({ recycled, files: carriedFiles } = recycleRoot(policy, base));
   else {
     for (const entry of (() => {
       try {
-        return fs10.readdirSync(current);
+        return fs15.readdirSync(current);
       } catch {
         return [];
       }
     })()) {
       if (SCRATCH_ENTRY.has(entry)) continue;
       try {
-        fs10.renameSync(path11.join(current, entry), path11.join(root, entry));
+        fs15.renameSync(path16.join(current, entry), path16.join(root, entry));
         carriedFiles++;
       } catch {
       }
@@ -28136,9 +30982,9 @@ function createEnv(policy, o = {}) {
 }
 
 // src/transfer.ts
-import crypto8 from "node:crypto";
-import fs11 from "node:fs";
-import path12 from "node:path";
+import crypto13 from "node:crypto";
+import fs16 from "node:fs";
+import path17 from "node:path";
 var DEFAULT_SOURCES = ["/home/claude", "/mnt/user-data/uploads", "/mnt/user-data", "/data/uploads"];
 var MAX_TRANSFER = 64 << 20;
 function transferSources() {
@@ -28147,16 +30993,16 @@ function transferSources() {
   const seen = /* @__PURE__ */ new Set();
   for (const p of list) {
     try {
-      seen.add(fs11.realpathSync(p));
+      seen.add(fs16.realpathSync(p));
     } catch {
-      seen.add(path12.resolve(p));
+      seen.add(path17.resolve(p));
     }
   }
   return [...seen];
 }
 function realpathOrNull(p) {
   try {
-    return fs11.realpathSync(p);
+    return fs16.realpathSync(p);
   } catch {
     return null;
   }
@@ -28165,19 +31011,19 @@ function htTransferFile(policy, a) {
   const sources = transferSources();
   if ((a.action ?? "copy") === "sources") {
     return JSON.stringify({
-      sources: sources.map((dir) => ({ dir, exists: fs11.existsSync(dir) })),
+      sources: sources.map((dir) => ({ dir, exists: fs16.existsSync(dir) })),
       hint: "Set HARDTOOLS_TRANSFER_SOURCES (comma-separated) to add more. On a remote host only paths that exist on that host can be read."
     }, null, 2);
   }
   if (!a.source_path || !a.dest_path) throw new PolicyError("bad_input", "source_path and dest_path are required");
-  if (!path12.isAbsolute(a.source_path)) throw new PolicyError("bad_input", "source_path must be absolute and inside a configured source directory");
+  if (!path17.isAbsolute(a.source_path)) throw new PolicyError("bad_input", "source_path must be absolute and inside a configured source directory");
   const source = realpathOrNull(a.source_path);
   if (!source) throw new PolicyError("not_found", `source does not exist on this host: ${a.source_path}`);
   const owner = sources.find((dir) => isInside(dir, source));
   if (!owner) throw new PolicyError("source_denied", `source is outside the transfer sources (${sources.join(", ")})`);
   let st;
   try {
-    st = fs11.statSync(source);
+    st = fs16.statSync(source);
   } catch {
     throw new PolicyError("not_found", "source is not readable");
   }
@@ -28186,13 +31032,13 @@ function htTransferFile(policy, a) {
   if (st.size > limit) throw new PolicyError("too_large", `source is ${st.size} bytes; limit is ${limit}`);
   const dest = resolveSafe(policy, a.dest_path, "write");
   if (dest.exists && !a.overwrite) throw new PolicyError("exists", `destination exists: ${a.dest_path} (pass overwrite=true to replace it)`);
-  const data = fs11.readFileSync(source, { flag: "r" });
+  const data = fs16.readFileSync(source, { flag: "r" });
   if (data.length > limit) throw new PolicyError("too_large", `source grew past the limit while reading (${data.length} bytes)`);
-  const sha256 = crypto8.createHash("sha256").update(data).digest("hex");
-  fs11.mkdirSync(path12.dirname(dest.abs), { recursive: true });
-  const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto8.randomBytes(4).toString("hex")}`;
-  fs11.writeFileSync(tmp, data, { mode: 420, flag: "wx" });
-  fs11.renameSync(tmp, dest.abs);
+  const sha256 = crypto13.createHash("sha256").update(data).digest("hex");
+  fs16.mkdirSync(path17.dirname(dest.abs), { recursive: true });
+  const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto13.randomBytes(4).toString("hex")}`;
+  fs16.writeFileSync(tmp, data, { mode: 420, flag: "wx" });
+  fs16.renameSync(tmp, dest.abs);
   return JSON.stringify({
     action: "copy",
     from: source,
@@ -28206,9 +31052,9 @@ function htTransferFile(policy, a) {
 }
 
 // src/user-input.ts
-import crypto9 from "node:crypto";
-import fs12 from "node:fs";
-import path13 from "node:path";
+import crypto14 from "node:crypto";
+import fs17 from "node:fs";
+import path18 from "node:path";
 var MAX_TEXT = 8192;
 var MAX_ARRAY_ITEMS = 100;
 var MAX_ARRAY_BYTES = 32768;
@@ -28325,18 +31171,18 @@ var UserInputs = class {
         if (r.secret || r.fields?.some((f) => f.secret)) continue;
         items.push({ ...r, owner: this.owners.get(r.id) ?? "" });
       }
-      fs12.mkdirSync(path13.dirname(this.store), { recursive: true, mode: 448 });
+      fs17.mkdirSync(path18.dirname(this.store), { recursive: true, mode: 448 });
       const tmp = this.store + ".tmp";
-      fs12.writeFileSync(tmp, JSON.stringify({ v: 1, items }), { mode: 384 });
-      fs12.renameSync(tmp, this.store);
+      fs17.writeFileSync(tmp, JSON.stringify({ v: 1, items }), { mode: 384 });
+      fs17.renameSync(tmp, this.store);
     } catch {
     }
   }
   restore() {
     if (!this.store) return;
     try {
-      if (!fs12.existsSync(this.store)) return;
-      const data = JSON.parse(fs12.readFileSync(this.store, "utf8"));
+      if (!fs17.existsSync(this.store)) return;
+      const data = JSON.parse(fs17.readFileSync(this.store, "utf8"));
       const now = Date.now();
       for (const raw of data.items ?? []) {
         const r = raw;
@@ -28376,7 +31222,7 @@ var UserInputs = class {
       }
     }
     if (this.byId.size >= MAX_REQUESTS) throw new PolicyError("too_many_requests", "too many open input requests; clear one first");
-    const id = crypto9.randomBytes(24).toString("base64url");
+    const id = crypto14.randomBytes(24).toString("base64url");
     const now = Date.now();
     const choices = normalizeChoices(o.choices);
     const def = o.default === void 0 ? void 0 : String(o.default).slice(0, MAX_TEXT);
@@ -28619,8 +31465,8 @@ var UserInputs = class {
   }
   // ---- browser UI -------------------------------------------------------------------
   /** Serve /ui/input/<id>. Returns false when the path is not ours. */
-  handle(req, res, path23, origin) {
-    const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path23);
+  handle(req, res, path25, origin) {
+    const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path25);
     if (!m) return false;
     const id = m[1];
     const req_ = this.byId.get(id);
@@ -28667,7 +31513,7 @@ var UserInputs = class {
           }).join("") : "";
           page2(200, shell(`<p>Kaydedildi. Sohbete d\xF6n${secrets ? "" : `; de\u011Fer <code>$HT_USER_INPUT</code> olarak kullan\u0131labilir`}.</p>${summary2 ? `<ul class="m">${summary2}</ul>` : ""}${secrets ? `<p class="m">Gizli de\u011Ferler bu sayfada tekrar g\xF6sterilmez; modelin g\xF6rece\u011Fi \xE7\u0131kt\u0131da maskelenir.</p>` : ""}`));
         } catch (e) {
-          return page2(400, shell(`<p class="e">${esc3(e.message)}</p><p class="m"><a href="${esc3(path23)}">Geri d\xF6n</a></p>`));
+          return page2(400, shell(`<p class="e">${esc3(e.message)}</p><p class="m"><a href="${esc3(path25)}">Geri d\xF6n</a></p>`));
         }
       });
       req.on("error", () => {
@@ -28692,10 +31538,10 @@ var UserInputs = class {
     };
     const mins = Math.max(1, Math.round((req_.expiresAt - Date.now()) / 6e4));
     const body = req_.fields ? `<p class="q">${esc3(req_.title)}</p>${req_.help ? `<p class="m">${esc3(req_.help)}</p>` : ""}
-<form method="post" action="${esc3(path23)}" autocomplete="off"><fieldset>${req_.fields.map(field).join("")}</fieldset>
+<form method="post" action="${esc3(path25)}" autocomplete="off"><fieldset>${req_.fields.map(field).join("")}</fieldset>
 <button type="submit">G\xF6nder</button><button type="submit" name="action" value="cancel" formnovalidate>Vazge\xE7</button></form>
 <p class="m">Yan\u0131tlar <code>$HT_USER_INPUT</code> (JSON) ve her alan i\xE7in <code>$HT_USER_INPUT_ADI</code> olarak komutlara ge\xE7er. Bu ba\u011Flant\u0131 tek kullan\u0131ml\u0131kt\u0131r, ~${mins} dk ge\xE7erlidir.</p>` : `<p class="q">${esc3(req_.title)}</p>
-<form method="post" action="${esc3(path23)}" autocomplete="off">${field({ name: req_.secret ? "secret" : "value", title: "Yan\u0131t", kind: req_.kind, secret: req_.secret, required: true, ...req_.choices ? { choices: req_.choices } : {}, ...req_.default !== void 0 ? { default: req_.default } : {}, ...req_.placeholder ? { placeholder: req_.placeholder } : {} })}
+<form method="post" action="${esc3(path25)}" autocomplete="off">${field({ name: req_.secret ? "secret" : "value", title: "Yan\u0131t", kind: req_.kind, secret: req_.secret, required: true, ...req_.choices ? { choices: req_.choices } : {}, ...req_.default !== void 0 ? { default: req_.default } : {}, ...req_.placeholder ? { placeholder: req_.placeholder } : {} })}
 <button type="submit">G\xF6nder</button><button type="submit" name="action" value="cancel" formnovalidate>Vazge\xE7</button></form>
 <p class="m">${req_.secret ? "Bu de\u011Fer gizli kabul edilir: sohbete geri d\xF6nmez, denetim kayd\u0131na yaz\u0131lmaz, komut \xE7\u0131kt\u0131s\u0131nda maskelenir." : `T\xFCr: ${esc3(req_.kind)}. De\u011Fer <code>$HT_USER_INPUT</code> olarak komutlara ge\xE7er.`} ~${mins} dk ge\xE7erlidir.</p>`;
     page2(200, shell(body));
@@ -28704,23 +31550,23 @@ var UserInputs = class {
 };
 
 // src/undo.ts
-import fs13 from "node:fs";
-import path14 from "node:path";
+import fs18 from "node:fs";
+import path19 from "node:path";
 var MAX_OPS = 10;
 var MAX_OP_BYTES = 4 << 20;
 var MAX_FILES = 400;
 var SKIP = /* @__PURE__ */ new Set([".git", ".ht-trash", "node_modules"]);
 function captureAbs(policy, abs, rel2, out, budget) {
-  const st = fs13.lstatSync(abs);
+  const st = fs18.lstatSync(abs);
   if (st.isSymbolicLink()) {
     budget.files++;
     return;
   }
   if (st.isDirectory()) {
     out.push({ path: rel2, kind: "dir", mode: st.mode & 511 });
-    for (const name of fs13.readdirSync(abs).sort()) {
+    for (const name of fs18.readdirSync(abs).sort()) {
       if (SKIP.has(name)) continue;
-      captureAbs(policy, path14.join(abs, name), path14.join(rel2, name), out, budget);
+      captureAbs(policy, path19.join(abs, name), path19.join(rel2, name), out, budget);
     }
     return;
   }
@@ -28731,7 +31577,7 @@ function captureAbs(policy, abs, rel2, out, budget) {
   budget.files++;
   budget.bytes += st.size;
   if (budget.files > MAX_FILES || budget.bytes > MAX_OP_BYTES) return;
-  out.push({ path: rel2, kind: "file", data: fs13.readFileSync(abs), mode: st.mode & 511 });
+  out.push({ path: rel2, kind: "file", data: fs18.readFileSync(abs), mode: st.mode & 511 });
 }
 function touchedPaths(tool, args) {
   const out = [], push = (v) => {
@@ -28839,7 +31685,7 @@ var UndoJournal = class {
     return n;
   }
 };
-var rel = (policy, abs) => policy.roots.map((r) => isInside(r, abs) ? path14.relative(r, abs) || "." : null).find(Boolean) ?? abs;
+var rel = (policy, abs) => policy.roots.map((r) => isInside(r, abs) ? path19.relative(r, abs) || "." : null).find(Boolean) ?? abs;
 var human = (e) => `${new Date(e.at).toISOString().replace("T", " ").slice(0, 19)} \xB7 ${e.tool} \xB7 ${e.paths.length} path(s)${e.complete ? "" : ` \xB7 NOT UNDOABLE (${e.reason})`}`;
 function htUndo(policy, journal, owner, a) {
   const action = a.action ?? "list";
@@ -28866,22 +31712,22 @@ ${items.map((e, i) => `${i + 1}. ${human(e)}`).join("\n")}`;
     }
     try {
       if (s.kind === "dir") {
-        fs13.mkdirSync(target.abs, { recursive: true, mode: s.mode ?? 493 });
+        fs18.mkdirSync(target.abs, { recursive: true, mode: s.mode ?? 493 });
         continue;
       }
       if (!s.data) {
-        if (fs13.existsSync(target.abs)) {
-          const st = fs13.lstatSync(target.abs);
-          if (st.isDirectory()) fs13.rmdirSync(target.abs);
-          else fs13.unlinkSync(target.abs);
+        if (fs18.existsSync(target.abs)) {
+          const st = fs18.lstatSync(target.abs);
+          if (st.isDirectory()) fs18.rmdirSync(target.abs);
+          else fs18.unlinkSync(target.abs);
           done.push(`- ${rel(policy, target.abs)}`);
         }
         continue;
       }
-      fs13.mkdirSync(path14.dirname(target.abs), { recursive: true });
+      fs18.mkdirSync(path19.dirname(target.abs), { recursive: true });
       const tmp = `${target.abs}.undo-${process.pid}`;
-      fs13.writeFileSync(tmp, s.data, { mode: s.mode ?? 420 });
-      fs13.renameSync(tmp, target.abs);
+      fs18.writeFileSync(tmp, s.data, { mode: s.mode ?? 420 });
+      fs18.renameSync(tmp, target.abs);
       done.push(`~ ${rel(policy, target.abs)}`);
     } catch (e) {
       failed.push(`${rel(policy, s.path)} (${e.message.slice(0, 60)})`);
@@ -29010,9 +31856,9 @@ ${items.map((i) => `${i.id} ${i.status.padEnd(9)} ${i.tool} @ ${new Date(i.run_a
 }
 
 // src/memory.ts
-import crypto10 from "node:crypto";
-import fs14 from "node:fs";
-import path15 from "node:path";
+import crypto15 from "node:crypto";
+import fs19 from "node:fs";
+import path20 from "node:path";
 var MAX_ENTRIES = 200;
 var MAX_VALUE = 8 * 1024;
 var MAX_TOTAL2 = 256 * 1024;
@@ -29023,14 +31869,14 @@ var AccountMemory = class {
   }
   file(owner) {
     if (!this.dir) return null;
-    const tag = crypto10.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
-    return path15.join(this.dir, `${tag}.json`);
+    const tag = crypto15.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
+    return path20.join(this.dir, `${tag}.json`);
   }
   read(owner) {
     const f = this.file(owner);
     if (!f) return { entries: [] };
     try {
-      const d = JSON.parse(fs14.readFileSync(f, "utf8"));
+      const d = JSON.parse(fs19.readFileSync(f, "utf8"));
       return { entries: Array.isArray(d?.entries) ? d.entries : [] };
     } catch {
       return { entries: [] };
@@ -29039,10 +31885,10 @@ var AccountMemory = class {
   write(owner, s) {
     const f = this.file(owner);
     if (!f) throw new PolicyError("memory_unavailable", "not defteri yolu yap\u0131land\u0131r\u0131lmad\u0131");
-    fs14.mkdirSync(path15.dirname(f), { recursive: true, mode: 448 });
+    fs19.mkdirSync(path20.dirname(f), { recursive: true, mode: 448 });
     const tmp = `${f}.tmp-${process.pid}`;
-    fs14.writeFileSync(tmp, JSON.stringify(s), { mode: 384 });
-    fs14.renameSync(tmp, f);
+    fs19.writeFileSync(tmp, JSON.stringify(s), { mode: 384 });
+    fs19.renameSync(tmp, f);
   }
   set(owner, key, value) {
     if (!/^[\w.:/-]{1,120}$/.test(key)) throw new PolicyError("bad_input", "key: 1-120 karakter (harf, rakam, _ . : / -)");
@@ -29103,9 +31949,9 @@ ${items.map((i) => `${i.key} \xB7 ${i.bytes} bayt \xB7 ${new Date(i.updated).toI
 }
 
 // src/persist.ts
-import crypto11 from "node:crypto";
-import fs15 from "node:fs";
-import path16 from "node:path";
+import crypto16 from "node:crypto";
+import fs20 from "node:fs";
+import path21 from "node:path";
 var StateFile = class {
   constructor(file, keyPath) {
     this.file = file;
@@ -29119,13 +31965,13 @@ var StateFile = class {
   key() {
     const p = this.keyPath ?? `${this.file}.key`;
     try {
-      const b = fs15.readFileSync(p);
+      const b = fs20.readFileSync(p);
       if (b.length === 32) return b;
     } catch {
     }
-    const k = crypto11.randomBytes(32);
-    fs15.mkdirSync(path16.dirname(p), { recursive: true, mode: 448 });
-    fs15.writeFileSync(p, k, { mode: 384 });
+    const k = crypto16.randomBytes(32);
+    fs20.mkdirSync(path21.dirname(p), { recursive: true, mode: 448 });
+    fs20.writeFileSync(p, k, { mode: 384 });
     return k;
   }
   /** Bozuk/eski/eksik dosya: sessizce varsayılana döner (sunucu açılmaz diye durmaz). */
@@ -29133,14 +31979,14 @@ var StateFile = class {
     if (!this.file) return fallback;
     let raw;
     try {
-      raw = fs15.readFileSync(this.file);
+      raw = fs20.readFileSync(this.file);
     } catch {
       return fallback;
     }
     try {
       if (raw.subarray(0, 4).toString() !== "HT1:") return fallback;
       const iv = raw.subarray(4, 16), tag = raw.subarray(16, 32), body = raw.subarray(32);
-      const d = crypto11.createDecipheriv("aes-256-gcm", this.key(), iv);
+      const d = crypto16.createDecipheriv("aes-256-gcm", this.key(), iv);
       d.setAuthTag(tag);
       return JSON.parse(Buffer.concat([d.update(body), d.final()]).toString("utf8"));
     } catch {
@@ -29150,21 +31996,21 @@ var StateFile = class {
   write(value) {
     if (!this.file) return;
     try {
-      const iv = crypto11.randomBytes(12);
-      const c = crypto11.createCipheriv("aes-256-gcm", this.key(), iv);
+      const iv = crypto16.randomBytes(12);
+      const c = crypto16.createCipheriv("aes-256-gcm", this.key(), iv);
       const body = Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]);
-      fs15.mkdirSync(path16.dirname(this.file), { recursive: true, mode: 448 });
+      fs20.mkdirSync(path21.dirname(this.file), { recursive: true, mode: 448 });
       const tmp = `${this.file}.tmp-${process.pid}`;
-      fs15.writeFileSync(tmp, Buffer.concat([Buffer.from("HT1:"), iv, c.getAuthTag(), body]), { mode: 384 });
-      fs15.renameSync(tmp, this.file);
+      fs20.writeFileSync(tmp, Buffer.concat([Buffer.from("HT1:"), iv, c.getAuthTag(), body]), { mode: 384 });
+      fs20.renameSync(tmp, this.file);
     } catch {
     }
   }
 };
 
 // src/workspaces.ts
-import fs16 from "node:fs";
-import path17 from "node:path";
+import fs21 from "node:fs";
+import path22 from "node:path";
 var MAX_DIRS = 200;
 var MAX_COUNT_FILES = 5e4;
 var SCRATCH = /* @__PURE__ */ new Set([".hardtools", ".ht-trash", "node_modules", ".recycle"]);
@@ -29175,7 +32021,7 @@ function measure(dir) {
     if (files >= MAX_COUNT_FILES || depth > 8) return;
     let names;
     try {
-      names = fs16.readdirSync(d);
+      names = fs21.readdirSync(d);
     } catch {
       return;
     }
@@ -29183,10 +32029,10 @@ function measure(dir) {
       if (files >= MAX_COUNT_FILES) return;
       if (SCRATCH.has(name) && name !== ".hardtools") continue;
       const scratch = inScratch || name === ".hardtools";
-      const abs = path17.join(d, name);
+      const abs = path22.join(d, name);
       let st;
       try {
-        st = fs16.lstatSync(abs);
+        st = fs21.lstatSync(abs);
       } catch {
         continue;
       }
@@ -29206,31 +32052,31 @@ function measure(dir) {
 }
 function readMarker(dir) {
   try {
-    return JSON.parse(fs16.readFileSync(path17.join(dir, ".ht-owner"), "utf8"));
+    return JSON.parse(fs21.readFileSync(path22.join(dir, ".ht-owner"), "utf8"));
   } catch {
     return {};
   }
 }
 function writeMarker(dir, owner, user) {
   try {
-    fs16.writeFileSync(path17.join(dir, ".ht-owner"), JSON.stringify({ owner, user, at: Date.now() }), { mode: 384 });
+    fs21.writeFileSync(path22.join(dir, ".ht-owner"), JSON.stringify({ owner, user, at: Date.now() }), { mode: 384 });
   } catch {
   }
 }
 function scanWorkspaces(base, current, ownerFor, userFor) {
   let names = [];
   try {
-    names = fs16.readdirSync(base);
+    names = fs21.readdirSync(base);
   } catch {
     return [];
   }
   const out = [];
   for (const name of names.slice(0, MAX_DIRS)) {
     if (!/^(a|u)-[0-9a-f]{16}$/.test(name)) continue;
-    const dir = path17.join(base, name);
+    const dir = path22.join(base, name);
     let st;
     try {
-      st = fs16.lstatSync(dir);
+      st = fs21.lstatSync(dir);
     } catch {
       continue;
     }
@@ -29238,30 +32084,30 @@ function scanWorkspaces(base, current, ownerFor, userFor) {
     const m = readMarker(dir), owner = m.owner ?? ownerFor?.(dir);
     const user = m.user ?? (owner ? userFor?.(owner) : void 0);
     const { files, bytes, scratchFiles, scratchBytes } = measure(dir);
-    out.push({ rel: name, dir, kind: name.startsWith("a-") ? "account" : "session", owner, user, files, bytes, scratchFiles, scratchBytes, lastUsed: st.mtimeMs, current: path17.resolve(dir) === path17.resolve(current) });
+    out.push({ rel: name, dir, kind: name.startsWith("a-") ? "account" : "session", owner, user, files, bytes, scratchFiles, scratchBytes, lastUsed: st.mtimeMs, current: path22.resolve(dir) === path22.resolve(current) });
   }
   return out.sort((a, b) => (b.current ? 1 : 0) - (a.current ? 1 : 0) || b.lastUsed - a.lastUsed);
 }
 var kb = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
 var when = (ms) => new Date(ms).toISOString().replace("T", " ").slice(0, 16);
 function adoptInto(from, to) {
-  if (path17.resolve(from) === path17.resolve(to)) throw new PolicyError("bad_input", "kaynak ve hedef ayn\u0131 dizin");
-  if (!fs16.existsSync(from)) throw new PolicyError("not_found", `dizin yok: ${from}`);
+  if (path22.resolve(from) === path22.resolve(to)) throw new PolicyError("bad_input", "kaynak ve hedef ayn\u0131 dizin");
+  if (!fs21.existsSync(from)) throw new PolicyError("not_found", `dizin yok: ${from}`);
   let moved = 0, skipped = 0;
-  for (const name of fs16.readdirSync(from)) {
+  for (const name of fs21.readdirSync(from)) {
     if (NEVER_MOVE.has(name)) continue;
-    const src = path17.join(from, name), dst = path17.join(to, name);
-    if (fs16.existsSync(dst)) {
+    const src = path22.join(from, name), dst = path22.join(to, name);
+    if (fs21.existsSync(dst)) {
       skipped++;
       continue;
     }
     try {
-      fs16.renameSync(src, dst);
+      fs21.renameSync(src, dst);
       moved++;
     } catch {
       try {
-        fs16.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
-        fs16.rmSync(src, { recursive: true, force: true });
+        fs21.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
+        fs21.rmSync(src, { recursive: true, force: true });
         moved++;
       } catch {
         skipped++;
@@ -29274,18 +32120,18 @@ function htWorkspace(ctx, a) {
   const entries = ctx.entries?.() ?? scanWorkspaces(ctx.base, ctx.current);
   const mine = entries.filter((e) => e.current || e.user === ctx.user || ctx.user === "operator" && e.user === void 0);
   if ((a.action ?? "list") === "list") {
-    if (!mine.length) return `WORKSPACE: k\xF6k ${path17.relative(ctx.base, ctx.current) || "."} (bo\u015F liste).`;
+    if (!mine.length) return `WORKSPACE: k\xF6k ${path22.relative(ctx.base, ctx.current) || "."} (bo\u015F liste).`;
     const shown = [...mine].sort((x, y) => (y.current ? 1 : 0) - (x.current ? 1 : 0) || y.bytes - x.bytes || y.lastUsed - x.lastUsed);
     const LIMIT = 25, hidden = Math.max(0, shown.length - LIMIT);
     const lines = shown.slice(0, LIMIT).map((e) => `${e.current ? "*" : " "} ${e.rel}  ${e.kind === "account" ? "hesap" : "sohbet"}  ${String(e.files).padStart(6)} dosya  ${(kb(e.bytes) + (e.scratchBytes ? ` +${kb(e.scratchBytes)} iskelet` : "")).padStart(9)}  son: ${when(e.lastUsed)}${e.user ? `  hesap: ${e.user}` : ""}`);
-    return `WORKSPACE: mevcut k\xF6k ${path17.relative(ctx.base, ctx.current) || "."} \xB7 ${mine.length} dizin ( * = bu sohbetin k\xF6k\xFC )
+    return `WORKSPACE: mevcut k\xF6k ${path22.relative(ctx.base, ctx.current) || "."} \xB7 ${mine.length} dizin ( * = bu sohbetin k\xF6k\xFC )
 ${lines.join("\n")}${hidden ? `
 \u2026 +${hidden} dizin daha (en b\xFCy\xFCk/en yeni ${LIMIT} tanesi g\xF6sterildi; tamam\u0131 /workspaces sayfas\u0131nda)` : ""}
 Devam etmek i\xE7in: ht_workspace {action:"adopt", dir:"<rel>"} \u2014 dosyalar mevcut k\xF6ke kopyalan\u0131r, var olan\u0131n \xFCzerine yaz\u0131lmaz.`;
   }
   if (a.action === "adopt") {
     if (!a.dir || !/^(a|u)-[0-9a-f]{16}$/.test(a.dir)) throw new PolicyError("bad_input", "dir: a-\u2026 ya da u-\u2026 bi\xE7iminde olmal\u0131 (listeden se\xE7)");
-    const src = path17.join(ctx.base, a.dir);
+    const src = path22.join(ctx.base, a.dir);
     if (!isInside(ctx.base, src)) throw new PolicyError("bad_input", "dizin taban k\xF6k\xFCn d\u0131\u015F\u0131nda");
     const entry = entries.find((e) => e.rel === a.dir);
     if (!entry) throw new PolicyError("not_found", `dizin listede yok: ${a.dir}`);
@@ -29293,7 +32139,7 @@ Devam etmek i\xE7in: ht_workspace {action:"adopt", dir:"<rel>"} \u2014 dosyalar 
     if (!(entry.user === ctx.user || unknown2)) throw new PolicyError("denied_path", `bu dizin ba\u015Fka bir hesaba ait (${entry.user}); devral\u0131namaz`);
     const r = adoptInto(src, ctx.current);
     if (unknown2) writeMarker(src, "adopted-by:" + ctx.user, ctx.user);
-    return `WORKSPACE adopt ${a.dir}: ${r.moved} \xF6\u011Fe ta\u015F\u0131nd\u0131, ${r.skipped} atland\u0131 (var olan korunur) \u2192 ${path17.relative(ctx.base, ctx.current) || "."}`;
+    return `WORKSPACE adopt ${a.dir}: ${r.moved} \xF6\u011Fe ta\u015F\u0131nd\u0131, ${r.skipped} atland\u0131 (var olan korunur) \u2192 ${path22.relative(ctx.base, ctx.current) || "."}`;
   }
   throw new PolicyError("bad_input", "action: list|adopt");
 }
@@ -29455,8 +32301,8 @@ ${why}`;
 }
 
 // src/server.ts
-import crypto12 from "node:crypto";
-import path18 from "node:path";
+import crypto17 from "node:crypto";
+import path23 from "node:path";
 var usesProject = /* @__PURE__ */ new Set(["ht_transfer_file", "ht_new_shell_env", "ht_stop", "ht_read", "ht_write", "ht_edit", "ht_glob", "ht_search", "ht_move", "ht_mkdir", "ht_trash", "ht_empty_trash", "ht_shell", "ht_share"]);
 var createWorkspace = (inputStore, shared) => ({
   // Değişkenler sahiplik (hesap) düzeyinde: aynı hesabın yeni sohbeti sırlarını kaybetmez.
@@ -29472,21 +32318,23 @@ var createWorkspace = (inputStore, shared) => ({
 });
 var asText = (text) => ({ content: [{ type: "text", text }] });
 function createServer(policy, audit, workspace = createWorkspace(), owner = "stdio", origin, opts = {}) {
+  assertKnownTools(policy, ALL_TOOLS);
   const server = new McpServer({ name: "hardtools", version: VERSION });
   const allowed = opts.tools ?? null;
   const disabled = new Set(opts.settings?.store.get(opts.settings.user).disabledTools ?? []);
-  const ALWAYS_ON = /* @__PURE__ */ new Set(["ht_list_all_tools", "ht_manage_tool", "ht_status"]);
+  const ALWAYS_ON = new Set(ALWAYS_ON_TOOLS);
   const handlers = /* @__PURE__ */ new Map();
   const registered = /* @__PURE__ */ new Set();
   const register = ((name, cfg, cb) => {
     if (allowed && !allowed.has(name)) return void 0;
+    if (toolDisabledByPolicy(policy, name)) return void 0;
     if (disabled.has(name) && !ALWAYS_ON.has(name)) return void 0;
     registered.add(name);
     handlers.set(name, cb);
     return server.registerTool(name, cfg, cb);
   });
-  const ownerTag = crypto12.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
-  const stateFile = (name) => opts.state ? new StateFile(path18.join(opts.state.dir, `${name}-${ownerTag}.enc`), opts.state.keyPath) : void 0;
+  const ownerTag = crypto17.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
+  const stateFile = (name) => opts.state ? new StateFile(path23.join(opts.state.dir, `${name}-${ownerTag}.enc`), opts.state.keyPath) : void 0;
   const undoJournal = workspace.undo ?? new UndoJournal(stateFile("undo"));
   workspace.undo = undoJournal;
   const UNDOABLE = /* @__PURE__ */ new Set(["ht_write", "ht_edit", "ht_move", "ht_trash", "ht_mkdir"]);
@@ -29505,6 +32353,7 @@ function createServer(policy, audit, workspace = createWorkspace(), owner = "std
     const t0 = Date.now();
     let release;
     try {
+      limiterFor(policy).check(tool);
       if (policy.shellWorker && usesProject.has(tool)) {
         const previous = workspace.projectReady;
         workspace.projectReady = new Promise((resolve) => {
@@ -30033,7 +32882,10 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   }, wrap("ht_list_all_tools", (a) => {
     const all = opts.settings?.all ?? [];
     const off = new Set(opts.settings?.store.get(opts.settings.user).disabledTools ?? []);
-    const rows = all.map((n) => ({ name: n, enabled: !off.has(n), alwaysOn: ALWAYS_ON.has(n) }));
+    const rows = all.map((n) => {
+      const byPolicy = toolDisabledByPolicy(policy, n);
+      return { name: n, enabled: !off.has(n) && !byPolicy, alwaysOn: ALWAYS_ON.has(n), ...byPolicy ? { disabledByPolicy: true } : {} };
+    });
     const pick2 = (a.filter ?? "all") === "enabled" ? rows.filter((r) => r.enabled) : a.filter === "disabled" ? rows.filter((r) => !r.enabled) : rows;
     return JSON.stringify({
       filter: a.filter ?? "all",
@@ -30055,6 +32907,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   }, wrap("ht_manage_tool", (a) => {
     if (!opts.settings) throw new PolicyError("settings_unavailable", "bu ba\u011Flant\u0131da kullan\u0131c\u0131 ayarlar\u0131 yok");
     if (ALWAYS_ON.has(a.tool)) throw new PolicyError("tool_protected", `${a.tool} kapat\u0131lamaz (y\xF6netim arac\u0131)`);
+    if (a.enabled && toolDisabledByPolicy(policy, a.tool)) throw new PolicyError("tool_disabled_by_policy", `${a.tool} operat\xF6r politikas\u0131yla kapat\u0131lm\u0131\u015F; kullan\u0131c\u0131 a\xE7amaz`);
     const { settings, changed } = opts.settings.store.setTool(opts.settings.user, a.tool, a.enabled, opts.settings.user);
     return JSON.stringify({
       tool: a.tool,
@@ -30078,6 +32931,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
     return workspace.inputs.mask(JSON.stringify({
       version: VERSION,
       profile: policy.profile,
+      ...policy.custom ? { baseProfile: policy.baseProfile, custom: { extends: policy.custom.extends, lock: policy.custom.lock, toolRules: Object.keys(policy.custom.tools) } } : {},
       roots: policy.roots,
       fs: { writeEnabled: policy.fs.writeEnabled, secretScan: policy.fs.secretScan, requireHashForOverwrite: policy.fs.requireHashForOverwrite, denyWrite: policy.fs.denyWrite },
       ...opts.sessionId ? { session: opts.sessionId } : {},
@@ -30094,1746 +32948,6 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   return server;
 }
 
-// src/localauth.ts
-import crypto13 from "node:crypto";
-import fs17 from "node:fs";
-import path19 from "node:path";
-var USER_RE = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
-var MIN_PASSWORD = 10;
-var MAX_ACCOUNTS = 200;
-var MAX_FAILS = 8;
-var SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-var normUser = (v) => String(v ?? "").trim().toLowerCase();
-var normCode = (v) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-function passwordProblem(user, password) {
-  const pw = String(password ?? "");
-  if (pw.length < MIN_PASSWORD) return `Parola en az ${MIN_PASSWORD} karakter olmal\u0131.`;
-  if (pw.length > 200) return "Parola \xE7ok uzun.";
-  if (pw.toLowerCase().includes(user.toLowerCase())) return "Parola kullan\u0131c\u0131 ad\u0131n\u0131 i\xE7ermemeli.";
-  const kinds = [/[a-zçğıöşü]/, /[A-ZÇĞİÖŞÜ]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) => re.test(pw)).length;
-  if (kinds < 2) return "Parola en az iki t\xFCr karakter i\xE7ermeli (harf, rakam, i\u015Faret).";
-  return null;
-}
-var LocalAccounts = class {
-  /**
-   * @param opts.store  Hesap dosyası (durum dizininde, 0600). Yoksa hesaplar yalnızca bellekte tutulur.
-   * @param opts.signup "first" (varsayılan: yalnızca hiç hesap yokken kayıt), "open", "off".
-   */
-  constructor(opts = {}) {
-    this.opts = opts;
-    this.file = opts.store;
-    this.load();
-  }
-  opts;
-  items = /* @__PURE__ */ new Map();
-  invites = [];
-  fails = /* @__PURE__ */ new Map();
-  file;
-  /** Dosyanın son görülen hâli: operatör CLI'ı dosyayı değiştirdiğinde sunucu kendini tazeler. */
-  stamp = "";
-  /**
-   * Hesap dosyası dışarıdan (operatör CLI'ı) değiştiyse yeniden yükle.
-   * Sunucu bellekteki kopyayı kullanıyor; CLI ile açılan hesap/davet kodu yeniden
-   * başlatma beklemeden geçerli olmalı (canlıda tam bu yüzden "kod geçersiz" oluyordu).
-   */
-  refresh() {
-    if (!this.file) return;
-    try {
-      const st = fs17.statSync(this.file);
-      const sig = `${st.mtimeMs}:${st.size}`;
-      if (sig !== this.stamp) this.load();
-    } catch {
-    }
-  }
-  /** Operatörün panelden/araçtan seçtiği kayıt modu (dosyada); yoksa ortam değişkeni geçerlidir. */
-  signupFile;
-  get signupMode() {
-    if (this.signupFile) return this.signupFile;
-    return this.envSignup();
-  }
-  envSignup() {
-    const v = (this.opts.signup ?? "first").trim().toLowerCase();
-    return v === "open" || v === "off" ? v : "first";
-  }
-  /** Yürürlükteki kayıt modu ve kaynağı (panelde/araçta gösterilir). */
-  signupInfo() {
-    this.refresh();
-    return { mode: this.signupMode, source: this.signupFile ? "operator" : "env" };
-  }
-  /**
-   * Kayıt modunu değiştirir; `null` ortam değişkenine geri döner.
-   * "off" kaydı tamamen kapatır, "open" herkese açar, "first" yalnızca hiç hesap yokken açar.
-   */
-  setSignup(mode) {
-    this.refresh();
-    this.signupFile = mode ?? void 0;
-    this.save();
-    return this.signupInfo();
-  }
-  /** Kayıt sayfası gösterilsin mi? ("first" modunda yalnızca ilk hesap için.) */
-  canRegister() {
-    this.refresh();
-    const mode = this.signupMode;
-    if (mode === "off") return false;
-    if (mode === "open") return this.items.size < MAX_ACCOUNTS;
-    return this.items.size === 0;
-  }
-  count() {
-    this.refresh();
-    return this.items.size;
-  }
-  list() {
-    this.refresh();
-    return [...this.items.keys()].sort();
-  }
-  get(user) {
-    this.refresh();
-    return this.items.get(normUser(user));
-  }
-  /** Bu kullanıcı adı yerel bir hesap mı? (GitHub login'leriyle çakışma denetimi için.) */
-  has(user) {
-    this.refresh();
-    return this.items.has(normUser(user));
-  }
-  /** Bağlantı anahtarından kullanıcı adı (MCP /lc/<anahtar> yolu). */
-  userForConnector(token) {
-    this.refresh();
-    if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) return null;
-    for (const a of this.items.values()) {
-      if (a.connector.length === token.length && crypto13.timingSafeEqual(Buffer.from(a.connector), Buffer.from(token))) return a.user;
-    }
-    return null;
-  }
-  connectorFor(user) {
-    this.refresh();
-    return this.items.get(normUser(user))?.connector ?? null;
-  }
-  /**
-   * Hesap oluşturur. `reserved` içindeki adlar (bilinen GitHub login'leri) reddedilir:
-   * aynı ad iki kimlik türünde birleşirse ayarlar/çalışma alanı karışırdı.
-   */
-  create(user, password, reserved = () => false) {
-    this.refresh();
-    const u = normUser(user);
-    if (!USER_RE.test(u)) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 3-32 karakter olmal\u0131; k\xFC\xE7\xFCk harf, rakam, nokta, tire, alt \xE7izgi." };
-    if (this.items.has(u)) return { ok: false, error: "Bu kullan\u0131c\u0131 ad\u0131 zaten var." };
-    if (reserved(u)) return { ok: false, error: "Bu ad GitHub hesab\u0131na ait; ba\u015Fka bir ad se\xE7." };
-    const pwProblem = passwordProblem(u, password);
-    if (pwProblem) return { ok: false, error: pwProblem };
-    if (this.items.size >= MAX_ACCOUNTS) return { ok: false, error: "Hesap s\u0131n\u0131r\u0131na ula\u015F\u0131ld\u0131." };
-    const salt = crypto13.randomBytes(16).toString("base64url");
-    const hash = crypto13.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
-    const account = {
-      user: u,
-      salt,
-      hash,
-      createdAt: Date.now(),
-      lastLogin: 0,
-      connector: crypto13.randomBytes(32).toString("base64url")
-    };
-    this.items.set(u, account);
-    this.save();
-    return { ok: true, account };
-  }
-  /** Parola doğrulama; hatalı denemeler kullanıcı başına 10 dakika kilitler. */
-  verify(user, password) {
-    this.refresh();
-    const u = normUser(user);
-    const now = Date.now();
-    const f = this.fails.get(u);
-    if (f && f.n >= MAX_FAILS && f.until > now) return { ok: false, error: "\xC7ok fazla hatal\u0131 deneme; birka\xE7 dakika sonra tekrar dene." };
-    const a = this.items.get(u);
-    if (!a) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F." };
-    const want = Buffer.from(a.hash, "base64url");
-    const got = crypto13.scryptSync(String(password ?? ""), a.salt, 64, SCRYPT);
-    const ok = want.length === got.length && crypto13.timingSafeEqual(want, got);
-    if (!ok) {
-      const n = (f && f.until > now ? f.n : 0) + 1;
-      this.fails.set(u, { n, until: n >= MAX_FAILS ? now + 10 * 6e4 : now + 6e4 });
-      return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F." };
-    }
-    this.fails.delete(u);
-    a.lastLogin = now;
-    this.save();
-    return { ok: true };
-  }
-  /** Parola değiştirme (mevcut parola doğrulanarak). */
-  changePassword(user, current, next) {
-    const u = normUser(user);
-    const v = this.verify(u, current);
-    if (!v.ok) return v;
-    const problem = passwordProblem(u, next);
-    if (problem) return { ok: false, error: problem };
-    const a = this.items.get(u);
-    a.salt = crypto13.randomBytes(16).toString("base64url");
-    a.hash = crypto13.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
-    a.pvAt = Date.now();
-    this.save();
-    return { ok: true };
-  }
-  /** Bağlantı anahtarını yeniler (sızdıysa eski URL çalışmaz). */
-  rotateConnector(user) {
-    this.refresh();
-    const a = this.items.get(normUser(user));
-    if (!a) return null;
-    a.connector = crypto13.randomBytes(32).toString("base64url");
-    this.save();
-    return a.connector;
-  }
-  /** Tek kullanımlık kayıt kodu üretir; kodu yalnızca bir kez döndürür (dosyada özeti durur). */
-  createInvite(ttlMs = 24 * 36e5) {
-    const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto13.randomInt(32)]).join("");
-    const hash = crypto13.createHash("sha256").update(normCode(code)).digest("base64url");
-    this.invites = this.invites.filter((i) => i.exp > Date.now());
-    this.invites.push({ hash, exp: Date.now() + Math.max(ttlMs, 6e4) });
-    this.save();
-    return `${code.slice(0, 4)}-${code.slice(4)}`;
-  }
-  inviteCount() {
-    this.refresh();
-    return this.invites.filter((i) => i.exp > Date.now()).length;
-  }
-  /** Kodu doğrular ve tüketir. Geçersiz/süresi dolmuşsa false. */
-  redeemInvite(code) {
-    this.refresh();
-    const hash = crypto13.createHash("sha256").update(normCode(code)).digest("base64url");
-    const now = Date.now();
-    const i = this.invites.findIndex((v) => v.exp > now && v.hash.length === hash.length && crypto13.timingSafeEqual(Buffer.from(v.hash), Buffer.from(hash)));
-    if (i === -1) return false;
-    this.invites.splice(i, 1);
-    this.save();
-    return true;
-  }
-  /** Operatörün parola sıfırlaması (mevcut parolayı bilmeden). */
-  adminSetPassword(user, next) {
-    this.refresh();
-    const u = normUser(user);
-    const a = this.items.get(u);
-    if (!a) return { ok: false, error: "B\xF6yle bir hesap yok." };
-    const problem = passwordProblem(u, next);
-    if (problem) return { ok: false, error: problem };
-    a.salt = crypto13.randomBytes(16).toString("base64url");
-    a.hash = crypto13.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
-    a.pvAt = Date.now();
-    this.fails.delete(u);
-    this.save();
-    return { ok: true };
-  }
-  /** Hesabı siler (bağlantı anahtarı da geçersiz olur). */
-  remove(user) {
-    this.refresh();
-    const ok = this.items.delete(normUser(user));
-    if (ok) this.save();
-    return ok;
-  }
-  /** Hesap hatalı denemeler yüzünden kilitli mi? (Panelde gösterilir.) */
-  isLocked(user) {
-    const f = this.fails.get(normUser(user));
-    return Boolean(f && f.n >= MAX_FAILS && f.until > Date.now());
-  }
-  /** Kilitliyse aç (hatalı deneme sayacı bellektedir; yeniden başlatma da temizler). */
-  unlock(user) {
-    return this.fails.delete(normUser(user));
-  }
-  load() {
-    if (!this.file) return;
-    this.items = /* @__PURE__ */ new Map();
-    this.invites = [];
-    this.signupFile = void 0;
-    this.fails.clear();
-    try {
-      const d = JSON.parse(fs17.readFileSync(this.file, "utf8"));
-      const su = String(d.signup ?? "").toLowerCase();
-      if (su === "first" || su === "open" || su === "off") this.signupFile = su;
-      if (Array.isArray(d.invites)) this.invites = d.invites.filter((i) => i && typeof i.hash === "string" && typeof i.exp === "number");
-      for (const a of d.items ?? []) {
-        if (a && typeof a.user === "string" && typeof a.hash === "string" && typeof a.salt === "string") {
-          this.items.set(normUser(a.user), { ...a, user: normUser(a.user), connector: a.connector ?? "" });
-        }
-      }
-    } catch {
-    }
-    try {
-      const st = fs17.statSync(this.file);
-      this.stamp = `${st.mtimeMs}:${st.size}`;
-    } catch {
-      this.stamp = "";
-    }
-  }
-  save() {
-    if (!this.file) return;
-    try {
-      const dir = path19.dirname(this.file);
-      fs17.mkdirSync(dir, { recursive: true, mode: 448 });
-      const tmp = `${this.file}.tmp`;
-      const live = this.invites.filter((i) => i.exp > Date.now());
-      fs17.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...this.items.values()], ...live.length ? { invites: live } : {}, ...this.signupFile ? { signup: this.signupFile } : {} }), { mode: 384 });
-      fs17.renameSync(tmp, this.file);
-      fs17.chmodSync(this.file, 384);
-      const st = fs17.statSync(this.file);
-      this.stamp = `${st.mtimeMs}:${st.size}`;
-    } catch {
-    }
-  }
-};
-
-// src/local-cli.ts
-import crypto14 from "node:crypto";
-import fs18 from "node:fs";
-import path20 from "node:path";
-var LOCAL_CLI_USAGE = `Kullan\u0131m:
-  --local-user list
-  --local-user invite [--ttl <dakika>]
-  --local-user add <kullan\u0131c\u0131> [--password-stdin | --password <parola>]
-  --local-user passwd <kullan\u0131c\u0131> [--password-stdin | --password <parola>]
-  --local-user del <kullan\u0131c\u0131>`;
-function randomPassword(len = 24) {
-  const abc = "abcdefghijkmnopqrstuvwxyz", ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ", num = "23456789", sym = "!@#$%*-_=+";
-  const all = abc + ABC + num + sym;
-  const pick2 = (s) => s[crypto14.randomInt(s.length)];
-  const chars = [pick2(abc), pick2(ABC), pick2(num), pick2(sym)];
-  while (chars.length < len) chars.push(pick2(all));
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = crypto14.randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join("");
-}
-async function readStdin() {
-  const chunks = [];
-  for await (const c of process.stdin) chunks.push(c);
-  return Buffer.concat(chunks).toString("utf8");
-}
-async function localUserCli(argv, opts = {}) {
-  const [sub, ...rest] = argv;
-  const flag = (name) => {
-    const i = rest.indexOf(name);
-    if (i === -1) return void 0;
-    const v = rest[i + 1];
-    return v && !v.startsWith("--") ? v : "";
-  };
-  const positional = rest.filter((v, i) => !v.startsWith("--") && !(i > 0 && rest[i - 1] === "--ttl" && false));
-  const userArg = rest.find((v) => !v.startsWith("--"));
-  const store = opts.stateDir ? path20.join(opts.stateDir, "local-accounts.json") : void 0;
-  if (!store) {
-    console.error("Durum dizini bulunamad\u0131 (HARDTOOLS_STATE_DIR ya da denetim dizini gerekli).");
-    return 1;
-  }
-  const accounts = new LocalAccounts({ store, signup: process.env.HARDTOOLS_LOCAL_SIGNUP });
-  const newPassword = async (user) => {
-    let pw = "";
-    if (rest.includes("--password-stdin")) pw = (await readStdin()).split("\n")[0];
-    else if (flag("--password")) pw = flag("--password");
-    else if (process.env.HARDTOOLS_NEW_PASSWORD) pw = process.env.HARDTOOLS_NEW_PASSWORD;
-    else return { pw: randomPassword(), generated: true };
-    pw = pw.replace(/[\r\n]+$/, "");
-    const problem = passwordProblem(user, pw);
-    if (problem) return { error: problem };
-    return { pw, generated: false };
-  };
-  switch (sub) {
-    case "list": {
-      const names = accounts.list();
-      if (!names.length) console.log("Yerel hesap yok.");
-      for (const n of names) {
-        const a = accounts.get(n);
-        const last = a.lastLogin ? new Date(a.lastLogin).toISOString() : "hi\xE7";
-        console.log(`${n}	son giri\u015F: ${last}	kay\u0131t: ${new Date(a.createdAt).toISOString()}`);
-      }
-      const invites = accounts.inviteCount();
-      if (invites) console.log(`Bekleyen davet kodu: ${invites}`);
-      return 0;
-    }
-    case "invite": {
-      const ttlMin = Number(flag("--ttl") ?? "1440") || 1440;
-      const code = accounts.createInvite(Math.min(Math.max(ttlMin, 5), 60 * 24 * 30) * 6e4);
-      console.log(code);
-      console.error(`Tek kullan\u0131ml\u0131k kay\u0131t kodu (${ttlMin} dakika). Kullan\u0131c\u0131 /local sayfas\u0131ndaki "Hesap a\xE7" b\xF6l\xFCm\xFCne bu kodu yazs\u0131n.`);
-      return 0;
-    }
-    case "add":
-    case "passwd": {
-      if (!userArg) {
-        console.error(LOCAL_CLI_USAGE);
-        return 2;
-      }
-      const user = userArg.trim().toLowerCase();
-      const existing = accounts.has(user);
-      if (sub === "add" && existing) {
-        console.error(`"${user}" zaten var. Parola s\u0131f\u0131rlamak i\xE7in: --local-user passwd ${user}`);
-        return 1;
-      }
-      if (sub === "passwd" && !existing) {
-        console.error(`"${user}" yok. Hesap a\xE7mak i\xE7in: --local-user add ${user}`);
-        return 1;
-      }
-      const pwRes = await newPassword(user);
-      if ("error" in pwRes) {
-        console.error(`Parola politikas\u0131: ${pwRes.error}`);
-        return 1;
-      }
-      if (sub === "add") {
-        const r = accounts.create(user, pwRes.pw);
-        if (!r.ok) {
-          console.error(r.error);
-          return 1;
-        }
-        console.log(`Hesap a\xE7\u0131ld\u0131: ${r.account.user}`);
-      } else {
-        const r = accounts.adminSetPassword(user, pwRes.pw);
-        if (!r.ok) {
-          console.error(r.error ?? "Parola de\u011Fi\u015Ftirilemedi.");
-          return 1;
-        }
-        console.log(`Parola g\xFCncellendi: ${user}`);
-      }
-      if (pwRes.generated) console.log(`Parola (bir kez g\xF6sterilir, kaydedilmez): ${pwRes.pw}`);
-      if (pwRes.generated) console.error("Bu parolay\u0131 kullan\u0131c\u0131ya ilet; panelden de\u011Fi\u015Ftirebilir.");
-      return 0;
-    }
-    case "del": {
-      if (!userArg) {
-        console.error(LOCAL_CLI_USAGE);
-        return 2;
-      }
-      const user = userArg.trim().toLowerCase();
-      if (!accounts.remove(user)) {
-        console.error(`"${user}" yok.`);
-        return 1;
-      }
-      console.log(`Silindi: ${user}`);
-      return 0;
-    }
-    default:
-      console.error(LOCAL_CLI_USAGE);
-      return 2;
-  }
-  void positional;
-  void fs18;
-}
-
-// src/settings.ts
-import crypto15 from "node:crypto";
-import fs19 from "node:fs";
-import path21 from "node:path";
-var ALL_TOOLS = [
-  "ht_read",
-  "ht_write",
-  "ht_edit",
-  "ht_glob",
-  "ht_search",
-  "ht_mkdir",
-  "ht_move",
-  "ht_trash",
-  "ht_empty_trash",
-  "ht_shell",
-  "ht_fetch",
-  "ht_fetch_html",
-  "ht_image_search",
-  "ht_share",
-  "ht_transfer_file",
-  "ht_status",
-  "ht_stop",
-  "ht_new_shell_env",
-  "ht_add_var",
-  "ht_list_vars",
-  "ht_delete_var",
-  "ht_user_input",
-  "ht_ask",
-  "ht_undo",
-  "ht_schedule",
-  "ht_memory",
-  "ht_workspace",
-  "ht_operator",
-  "ht_list_all_tools",
-  "ht_manage_tool"
-];
-var clampInt = (v, lo, hi) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
-};
-var defaultSettings = () => ({
-  disabledTools: [],
-  networkEnabled: true,
-  allowlistEnabled: false,
-  shareTtlMinutes: 0,
-  shellMaxOutputBytes: 0,
-  scheduleMaxS: 3600,
-  allowedCommands: [],
-  allowedUrls: [],
-  updatedAt: 0
-});
-var browserForm = (req) => /text\/html/i.test(String(req.headers.accept ?? ""));
-function safeNext(v) {
-  const s = String(v ?? "").trim();
-  if (!s || s.length > 2048) return "";
-  if (!s.startsWith("/") || s.startsWith("//")) return "";
-  if (/[\\\u0000-\u001f]/.test(s)) return "";
-  return s;
-}
-var MAX_LIST = 200;
-var norm = (v) => v.trim().slice(0, 512);
-var uniq = (a) => [...new Set(a.map(norm).filter(Boolean))].slice(0, MAX_LIST);
-var UserSettingsStore = class {
-  users = /* @__PURE__ */ new Map();
-  grants = /* @__PURE__ */ new Map();
-  // grant id -> login
-  revoked = /* @__PURE__ */ new Set();
-  // çıkış yapılan grant'lar
-  /** Çıkış zamanı (ms): bundan önce verilmiş oturum çerezleri geçersizdir. */
-  signedOut = /* @__PURE__ */ new Map();
-  store;
-  keyPath;
-  key;
-  mtime = 0;
-  constructor(opts = {}) {
-    this.store = opts.store;
-    this.keyPath = opts.keyPath;
-    this.load();
-  }
-  // ---- kalıcılık ---------------------------------------------------------------------------
-  load() {
-    try {
-      if (this.store && fs19.existsSync(this.store)) {
-        const d = JSON.parse(fs19.readFileSync(this.store, "utf8"));
-        for (const [u, at] of Object.entries(d.signedOut ?? {})) this.signedOut.set(u, Number(at) || 0);
-        for (const [u, s] of Object.entries(d.users ?? {})) this.users.set(u, { ...defaultSettings(), ...s });
-        for (const [g, u] of Object.entries(d.grants ?? {})) this.grants.set(g, u);
-        for (const g of d.revoked ?? []) this.revoked.add(g);
-      }
-    } catch {
-    }
-  }
-  save() {
-    if (!this.store) return;
-    try {
-      fs19.mkdirSync(path21.dirname(this.store), { recursive: true, mode: 448 });
-      const items = Object.fromEntries(this.users);
-      const grants = Object.fromEntries(this.grants);
-      const tmp = this.store + ".tmp";
-      const signedOut = Object.fromEntries(this.signedOut);
-      fs19.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
-      fs19.renameSync(tmp, this.store);
-    } catch {
-    }
-  }
-  // ---- kullanıcılar ------------------------------------------------------------------------
-  /** Dosya dışarıdan değiştiyse (elle düzenleme) bellekteki kopyayı tazele. */
-  refreshIfChanged() {
-    if (!this.store) return;
-    try {
-      const m = fs19.statSync(this.store).mtimeMs;
-      if (m !== this.mtime) {
-        this.mtime = m;
-        this.users.clear();
-        this.grants.clear();
-        this.revoked.clear();
-        this.load();
-        this.mtime = fs19.statSync(this.store).mtimeMs;
-      }
-    } catch {
-    }
-  }
-  get(user) {
-    this.refreshIfChanged();
-    const s = this.users.get(user);
-    return s ? { ...s, disabledTools: [...s.disabledTools], allowedCommands: [...s.allowedCommands], allowedUrls: [...s.allowedUrls] } : defaultSettings();
-  }
-  patch(user, p, by) {
-    const cur = this.get(user);
-    const next = {
-      ...cur,
-      ...p,
-      disabledTools: p.disabledTools ? uniq(p.disabledTools.filter((n) => ALL_TOOLS.includes(n))) : cur.disabledTools,
-      allowedCommands: p.allowedCommands ? uniq(p.allowedCommands) : cur.allowedCommands,
-      allowedUrls: p.allowedUrls ? uniq(p.allowedUrls) : cur.allowedUrls,
-      shareTtlMinutes: clampInt(p.shareTtlMinutes ?? cur.shareTtlMinutes, 0, 60),
-      shellMaxOutputBytes: clampInt(p.shellMaxOutputBytes ?? cur.shellMaxOutputBytes, 0, 1 << 20),
-      scheduleMaxS: clampInt(p.scheduleMaxS ?? cur.scheduleMaxS, 0, 3600),
-      updatedAt: Date.now(),
-      ...by ? { updatedBy: by } : {}
-    };
-    this.users.set(user, next);
-    this.save();
-    return next;
-  }
-  /** Aracı aç/kapat; değişen durumu döndürür. */
-  setTool(user, name, enabled, by) {
-    if (!ALL_TOOLS.includes(name)) throw new Error(`unknown tool: ${name}`);
-    const cur = this.get(user);
-    const has = cur.disabledTools.includes(name);
-    if (enabled && !has) return { settings: cur, changed: false };
-    if (!enabled && has) return { settings: cur, changed: false };
-    const disabledTools = enabled ? cur.disabledTools.filter((n) => n !== name) : [...cur.disabledTools, name];
-    return { settings: this.patch(user, { disabledTools }, by), changed: true };
-  }
-  // ---- grant <-> kullanıcı -----------------------------------------------------------------
-  bindGrant(grant, login) {
-    if (!grant || !login) return;
-    this.grants.set(grant, login.toLowerCase());
-    this.revoked.delete(grant);
-    this.save();
-  }
-  loginForGrant(grant) {
-    return this.grants.get(grant);
-  }
-  isRevoked(grant) {
-    return this.revoked.has(grant);
-  }
-  /** Çıkış: bu kullanıcının tüm grant'larını iptal et (MCP bağlantısı düşer). */
-  revokeUser(user) {
-    let n = 0;
-    for (const [g, u] of this.grants) if (u === user) {
-      this.grants.delete(g);
-      this.revoked.add(g);
-      n++;
-    }
-    this.save();
-    return n;
-  }
-  /** Çıkış: bu kullanıcıya ait, şu ana kadar verilmiş tüm oturum çerezleri geçersiz olur. */
-  signOut(user) {
-    this.signedOut.set(user, Date.now());
-    this.save();
-  }
-  /** Çerez, kullanıcının son çıkışından önce mi verilmiş? (`at` milisaniye) */
-  isSignedOutBefore(user, atMs) {
-    const t = this.signedOut.get(user);
-    return Boolean(t) && atMs < t;
-  }
-  // ---- imzalı çerez -----------------------------------------------------------------------
-  signingKey() {
-    if (this.key) return this.key;
-    try {
-      if (this.keyPath && fs19.existsSync(this.keyPath)) this.key = fs19.readFileSync(this.keyPath);
-    } catch {
-    }
-    if (!this.key || this.key.length < 32) {
-      this.key = crypto15.randomBytes(32);
-      try {
-        if (this.keyPath) {
-          fs19.mkdirSync(path21.dirname(this.keyPath), { recursive: true, mode: 448 });
-          fs19.writeFileSync(this.keyPath, this.key, { mode: 384 });
-        }
-      } catch {
-      }
-    }
-    return this.key;
-  }
-  /**
-   * İmzalı oturum çerezi. Sürüm 2: veriliş zamanı (`iat`) ve kimlik türü (`k`) imzaya dahildir.
-   * - `iat`, yerel hesapta parola değişimi/silme sonrası eski oturumların düşmesini sağlar.
-   * - `k` = "l" yerel hesap, "g" GitHub, "t" statik token: silinen yerel hesabın çerezi geçersiz olur.
-   */
-  cookieFor(user, ttlS = 12 * 3600, kind = "g") {
-    const iat = Date.now(), exp = Math.floor(iat / 1e3) + ttlS;
-    const body = `2.${Buffer.from(user).toString("base64url")}.${exp}.${iat}.${kind}`;
-    const sig = crypto15.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
-    return `${body}.${sig}`;
-  }
-  /** Çerezden kimlik ve veriliş zamanı (saniye). Geçersiz/imzalı bozuksa null. */
-  sessionFromCookie(value) {
-    if (!value) return null;
-    const parts = value.split(".");
-    if (parts.length !== 6 || parts[0] !== "2") return null;
-    const [ver, b64, exp, iat, kind, sig] = parts;
-    const body = `${ver}.${b64}.${exp}.${iat}.${kind}`;
-    const want = crypto15.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
-    if (sig.length !== want.length || !crypto15.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
-    if (Number(exp) * 1e3 < Date.now()) return null;
-    try {
-      const user = Buffer.from(b64, "base64url").toString("utf8");
-      if (!user) return null;
-      return { user, at: Number(iat) || 0, kind: kind === "l" ? "l" : kind === "t" ? "t" : "g" };
-    } catch {
-      return null;
-    }
-  }
-  /** Bu ad bir kullanıcı kaydı olarak biliniyor mu? (Yerel hesapla çakışmayı engellemek için.) */
-  hasUser(name) {
-    return this.users.has(name) || this.grants.has(name);
-  }
-  userFromCookie(value) {
-    return this.sessionFromCookie(value)?.user ?? null;
-  }
-};
-var SettingsUI = class _SettingsUI {
-  o;
-  pending = /* @__PURE__ */ new Map();
-  constructor(o) {
-    this.o = o;
-  }
-  get store() {
-    return this.o.store;
-  }
-  origin(req) {
-    return this.o.origin?.(req) ?? `http://${req.headers.host ?? "localhost"}`;
-  }
-  html(res, code, body, extra = {}) {
-    res.writeHead(code, {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-frame-options": "DENY",
-      "referrer-policy": "no-referrer",
-      "x-content-type-options": "nosniff",
-      "content-security-policy": PAGE_CSP,
-      ...extra
-    });
-    res.end(body);
-  }
-  /** Tam doğrulanmış oturum (kullanıcı + çerez türü); geçerli değilse null. */
-  sessionUser(req) {
-    const raw = String(req.headers.cookie ?? "");
-    const m = /(?:^|;\s*)ht_s=([^;]+)/.exec(raw);
-    const s = this.o.store.sessionFromCookie(m?.[1]);
-    if (!s) return null;
-    if (this.o.store.isSignedOutBefore(s.user, s.at)) return null;
-    if (s.kind === "l") {
-      const a = this.o.local?.get(s.user);
-      if (!a) return null;
-      if (a.pvAt && s.at < a.pvAt) return null;
-    }
-    return { user: s.user, kind: s.kind };
-  }
-  cookieUser(req) {
-    return this.sessionUser(req)?.user ?? null;
-  }
-  setCookie(res, value, secure, maxAgeS) {
-    res.setHeader("set-cookie", `ht_s=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeS}${secure ? "; Secure" : ""}`);
-  }
-  /** Oturum ömrü (saniye): HARDTOOLS_SESSION_TTL_HOURS ile ayarlanabilir (varsayılan 7 gün). */
-  sessionTtlS() {
-    const v = Number(process.env.HARDTOOLS_SESSION_TTL_HOURS);
-    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 7 * 24 * 3600;
-  }
-  /** Yönetici paneli oturum ömrü (saniye): HARDTOOLS_OP_TTL_HOURS (varsayılan 12 saat). */
-  opTtlS() {
-    const v = Number(process.env.HARDTOOLS_OP_TTL_HOURS);
-    return Number.isFinite(v) && v >= 1 ? Math.min(Math.floor(v), 365) * 3600 : 12 * 3600;
-  }
-  /**
-   * Kaydırmalı oturum: geçerli çerezle gelen HER istek ömrü tazeler. Kullanıcı aralıklarla
-   * kullandığı sürece oturum "7 gün kullanılmazsa" değil, "7 gün boyunca sürekli kullanılmazsa"
-   * biter — uzun aralıklarla kullanımda tekrar giriş yapmak gerekmez.
-   */
-  refreshSession(req, res, origin) {
-    const s = this.sessionUser(req);
-    if (!s) return;
-    const ttl = this.sessionTtlS();
-    this.setCookie(res, this.o.store.cookieFor(s.user, ttl, s.kind), origin.startsWith("https://"), ttl);
-  }
-  /** Yönetici paneli için kaydırmalı oturum (ht_op çerezi ömrü tazeler). */
-  refreshOpCookie(req, res, origin) {
-    const parts = this.opCookieParts(req);
-    if (!parts) return;
-    this.opSetCookie(res, origin, parts.jti);
-  }
-  async handle(req, res, pathname) {
-    const origin = this.origin(req);
-    this.refreshSession(req, res, origin);
-    if (pathname === "/settings") return this.index(req, res, origin), true;
-    if (pathname === "/settings/login") return await this.startLogin(req, res, origin), true;
-    if (pathname === "/settings/poll") return await this.poll(req, res, origin), true;
-    if (pathname === "/settings/token") return await this.tokenLogin(req, res, origin), true;
-    if (pathname === "/settings/save") return await this.save(req, res, origin), true;
-    if (pathname === "/settings/logout") return await this.logout(req, res, origin), true;
-    if (pathname === "/workspaces") return await this.workspacesPage(req, res, origin), true;
-    if (pathname === "/") return this.dashboard(req, res, origin), true;
-    if (pathname === "/local") {
-      const next = new URL(req.url ?? "/", "http://x").searchParams.get("next") ?? "";
-      return this.localPage(req, res, "", next), true;
-    }
-    if (pathname === "/local/login") return await this.localLogin(req, res, origin), true;
-    if (pathname === "/local/register") return await this.localRegister(req, res, origin), true;
-    if (pathname === "/local/connector") return await this.localConnector(req, res, origin), true;
-    if (pathname === "/local/password") return await this.localPassword(req, res, origin), true;
-    if (pathname === "/operator") return this.operatorPage(req, res), true;
-    if (pathname === "/operator/login") return await this.operatorLogin(req, res, origin), true;
-    if (pathname === "/operator/invite") return await this.operatorInvite(req, res, origin), true;
-    if (pathname === "/operator/add") return await this.operatorAdd(req, res, origin), true;
-    if (pathname === "/operator/passwd") return await this.operatorPasswd(req, res, origin), true;
-    if (pathname === "/operator/unlock") return await this.operatorUnlock(req, res, origin), true;
-    if (pathname === "/operator/signup") return await this.operatorSignup(req, res, origin), true;
-    if (pathname === "/operator/del") return await this.operatorDel(req, res, origin), true;
-    if (pathname === "/operator/logout") return await this.operatorLogout(req, res, origin), true;
-    const linkMatch = /^\/operator\/link\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (linkMatch) return await this.operatorLoginLinkPage(req, res, origin, linkMatch[1]), true;
-    const revealMatch = /^\/operator\/r\/([A-Za-z0-9_-]{8,64})$/.exec(pathname);
-    if (revealMatch) return this.operatorRevealLinkPage(req, res, revealMatch[1]), true;
-    return false;
-  }
-  /**
-   * Form gönderiminden sonra çapraz origin'e devam edilecekse 303 kullanılmaz: CSP form-action
-   * yönlendirme zincirini de denetlediği için OAuth akışı (… → claude.ai) tarayıcıda kesiliyordu.
-   * Bunun yerine kısa bir "devam ediliyor" sayfası döner; gezinme CSP form-action kuralına girmez.
-   */
-  continuePage(res, to, note) {
-    const body = `${heading("Devam ediliyor")}
-<p class="muted">${esc2(note)}</p>
-<div class="card"><p><a class="btn" href="${esc2(to)}" data-once>Devam et</a></p>
-<p class="muted" style="margin-bottom:0"><code>${esc2(to)}</code></p></div>
-<meta http-equiv="refresh" content="0;url=${esc2(to)}">`;
-    this.html(res, 200, page({
-      title: "Devam ediliyor",
-      subtitle: "devam",
-      body,
-      script: `try{location.replace(${JSON.stringify(to)});}catch(e){}`
-    }));
-  }
-  /** Panel (/): çalışma alanları, ayarlar ve MCP adresi tek yerde; adresi kopyalama düğmesi. */
-  dashboard(req, res, origin) {
-    if (req.method !== "GET") return this.html(res, 405, page({ title: "Panel", body: `<p class="e">Yaln\u0131z GET.</p>` }));
-    const user = this.cookieUser(req);
-    const localConnector = user && this.o.local?.has(user) ? this.o.local.get(user)?.connector ?? "" : "";
-    const mcpUrl = localConnector ? `${origin}/lc/${localConnector}` : `${origin}/mcp`;
-    const tiles = [
-      { href: "/workspaces", title: "\xC7al\u0131\u015Fma alanlar\u0131", note: "Hesab\u0131n k\xF6kleri, eski sohbetlerin i\u015Fi, devralma." },
-      { href: "/settings", title: "Ayarlar", note: "Ara\xE7lar, a\u011F, allowlist ve oturum." },
-      ...user ? [{ href: "/settings", title: `Hesap: ${user}`, note: "Bu oturumun kimli\u011Fi." }] : [{ href: "/local", title: "Yerel hesap", note: "GitHub olmadan giri\u015F yap ya da hesap a\xE7." }]
-    ].map((t) => `<a class="tile" href="${t.href}"><b>${esc2(t.title)}</b><span>${esc2(t.note)}</span></a>`).join("");
-    const body = `${heading("Panel", user ? `Giri\u015F: ${user}` : "Ba\u011Flant\u0131 adresini kopyala, sayfalara g\xF6z at.")}
-<div class="card">
-<h2 style="margin-top:0">MCP adresi</h2>
-<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
-<div class="copybox"><input id="mcp" type="text" readonly value="${esc2(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
-<p class="muted" style="margin-bottom:0">${localConnector ? 'Anahtar s\u0131zd\u0131ysa <a href="/local">yerel hesap sayfas\u0131ndan</a> yenileyebilirsin.' : `Sunucu: <code>${esc2(origin)}</code>`}</p>
-</div>
-<h2>Sayfalar</h2>
-<div class="tiles">${tiles}</div>
-${user ? `<form method="post" action="/settings/logout" style="margin:0"><p class="muted" style="margin:0"><button class="ghost" type="submit">\xE7\u0131k\u0131\u015F yap</button></p></form>` : `<p class="muted"><a href="/settings">giri\u015F yap</a> \xB7 <a href="/local">yerel hesap</a></p>`}`;
-    this.html(res, 200, page({ title: "Panel", subtitle: "panel", body }));
-  }
-  /** /local — yerel hesap girişi ve (izinliyse) kayıt. */
-  /** Form gövdesi ya da adres çubuğundan gelen `next` (yalnız aynı origin yolu kabul edilir). */
-  formNext(req, body) {
-    const fromBody = body?.get("next");
-    if (fromBody) return safeNext(fromBody);
-    const q = new URL(req.url ?? "/", "http://x").searchParams.get("next");
-    return q ? safeNext(q) : "";
-  }
-  localPage(req, res, notice = "", next = "") {
-    const la = this.o.local;
-    const canReg = Boolean(la?.canRegister());
-    const keep = safeNext(next);
-    const me = this.cookieUser(req);
-    const mine = me && la?.has(me) ? la.get(me) : void 0;
-    const body = `${heading("Yerel hesap", "GitHub hesab\u0131n yoksa ya da GitHub giri\u015Fi \xE7al\u0131\u015Fm\u0131yorsa buradan gir.")}
-${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}</p>` : ""}
-${mine ? `<div class="card">
-<h2 style="margin-top:0">Giri\u015F: ${esc2(mine.user)}</h2>
-<p class="muted">Bu taray\u0131c\u0131 ${esc2(mine.user)} hesab\u0131yla giri\u015F yapm\u0131\u015F. Ba\u011Flant\u0131 adresin:</p>
-<div class="copybox"><input id="lc" type="text" readonly value="${esc2(this.origin(req) + "/lc/" + mine.connector)}"><button type="button" data-copy="#lc">Kopyala</button></div>
-<form method="post" action="/local/connector"><p><button type="submit" data-once>Ba\u011Flant\u0131 anahtar\u0131n\u0131 yenile</button></p></form>
-<p class="muted" style="margin-bottom:0"><form method="post" action="/settings/logout" style="display:inline"><button class="ghost" type="submit">\xE7\u0131k\u0131\u015F yap</button></form> \xB7 <a href="/">panel</a></p>
-</div>` : `<div class="card">
-<h2 style="margin-top:0">Giri\u015F</h2>
-<form method="post" action="/local/login" autocomplete="on">
-  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
-  <label for="lu">Kullan\u0131c\u0131 ad\u0131</label>
-  <input id="lu" name="user" type="text" autocomplete="username" required>
-  <label for="lp">Parola</label>
-  <input id="lp" name="password" type="password" autocomplete="current-password" required>
-  <p><button class="primary" type="submit">Giri\u015F yap</button></p>
-</form>
-<p class="muted" style="margin-bottom:0">Parolan\u0131 unuttuysan <a href="/operator">y\xF6netici paneli</a> yenisini \xFCretir; hesab\u0131n hi\xE7 yoksa a\u015Fa\u011F\u0131dan a\xE7.</p>`}
-</div>
-${mine ? "" : canReg ? `<div class="card">
-<h2 style="margin-top:0">Hesap a\xE7</h2>
-<p class="muted">${la?.count() === 0 ? "Bu sunucuda hen\xFCz yerel hesap yok: ilk hesab\u0131 sen a\xE7acaks\u0131n." : "Yeni yerel hesap a\xE7."} Parola en az 10 karakter, iki t\xFCr karakter i\xE7ermeli.</p>
-<form method="post" action="/local/register" autocomplete="off">
-  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
-  <label for="ru">Kullan\u0131c\u0131 ad\u0131 (3-32 karakter)</label>
-  <input id="ru" name="user" type="text" autocomplete="username" required>
-  <label for="rp">Parola</label>
-  <input id="rp" name="password" type="password" autocomplete="new-password" required>
-  <p><button type="submit">Hesap a\xE7</button></p>
-</form>
-</div>` : `<div class="card">
-<h2 style="margin-top:0">Hesap a\xE7</h2>
-<p class="muted">Bu sunucuda kay\u0131t <strong>davet koduna</strong> ba\u011Fl\u0131 (${la?.count() ?? 0} yerel hesap var). Kodu y\xF6netici \xFCretir; sen yaln\u0131zca bir kez kullanabilirsin.</p>
-<form method="post" action="/local/register" autocomplete="off">
-  ${keep ? `<input type="hidden" name="next" value="${esc2(keep)}">` : ""}
-  <label for="rc">Davet kodu</label>
-  <input id="rc" name="code" type="text" placeholder="XXXX-XXXX" autocomplete="off" required>
-  <label for="ru">Kullan\u0131c\u0131 ad\u0131 (3-32 karakter)</label>
-  <input id="ru" name="user" type="text" autocomplete="username" required>
-  <label for="rp">Parola</label>
-  <input id="rp" name="password" type="password" autocomplete="new-password" required>
-  <p><button type="submit">Hesap a\xE7</button></p>
-</form>
-<p class="muted" style="margin-bottom:0">Kod yoksa <a href="/operator">y\xF6netici panelinden</a> \xFCret (taray\u0131c\u0131dan; terminal gerekmez).</p>
-</div>`}
-${mine ? `<div class="card">
-<h2 style="margin-top:0">Parola de\u011Fi\u015Ftir</h2>
-<form method="post" action="/local/password" autocomplete="off">
-  <label for="cp">Mevcut parola</label>
-  <input id="cp" name="current" type="password" autocomplete="current-password" required>
-  <label for="np">Yeni parola</label>
-  <input id="np" name="next" type="password" autocomplete="new-password" required>
-  <p><button type="submit">Parolay\u0131 de\u011Fi\u015Ftir</button></p>
-</form>
-</div>` : ""}
-<p class="muted"><a href="/">panel</a> \xB7 <a href="/settings/login">GitHub ile giri\u015F</a> \xB7 <a href="/operator">y\xF6netici paneli</a></p>`;
-    this.html(res, 200, page({ title: "Yerel hesap", subtitle: "local", body }));
-  }
-  /** Form gönderimi aynı origin'den mi? Origin yoksa/webview "null" ise kabul edilir. */
-  sameOriginForm(req, origin) {
-    const o = req.headers.origin;
-    if (!o || o === "null") return true;
-    try {
-      return new URL(o).origin === new URL(origin).origin;
-    } catch {
-      return false;
-    }
-  }
-  async localLogin(req, res, origin) {
-    if (req.method !== "POST") return this.localPage(req, res);
-    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", this.formNext(req));
-    const la = this.o.local;
-    if (!la) return this.localPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", this.formNext(req));
-    const p = await this.body(req);
-    const keep = this.formNext(req, p);
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    const pw = p?.get("password") ?? "";
-    const r = la.verify(user, pw);
-    if (!r.ok) {
-      this.o.audit?.({ ev: "local_login_failed", user });
-      return this.localPage(req, res, `Hata: ${r.error}`, keep);
-    }
-    this.o.audit?.({ ev: "local_login", user });
-    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
-    const to = keep;
-    if (to && browserForm(req)) return this.continuePage(res, to, "Giri\u015F tamam. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
-    res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
-    res.end();
-  }
-  async localRegister(req, res, origin) {
-    if (req.method !== "POST") return this.localPage(req, res);
-    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", this.formNext(req));
-    const la = this.o.local;
-    if (!la) return this.localPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", this.formNext(req));
-    const openReg = la.canRegister();
-    const p = await this.body(req);
-    const keep = this.formNext(req, p);
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    if (!openReg) {
-      const code = p?.get("code") ?? "";
-      if (!code.trim()) return this.localPage(req, res, "Hata: kay\u0131t davet koduna ba\u011Fl\u0131; kodu yaz.", keep);
-      if (!la.redeemInvite(code)) return this.localPage(req, res, "Hata: davet kodu ge\xE7ersiz ya da s\xFCresi dolmu\u015F.", keep);
-    }
-    const r = la.create(user, p?.get("password") ?? "", (n) => Boolean(this.o.reservedLogin?.(n)));
-    if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`, keep);
-    this.o.audit?.({ ev: "local_account_created", user: r.account.user });
-    this.setCookie(res, this.o.store.cookieFor(r.account.user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
-    const to = keep;
-    if (to && browserForm(req)) return this.continuePage(res, to, "Hesap a\xE7\u0131ld\u0131. Ba\u011Flant\u0131 ak\u0131\u015F\u0131na d\xF6n\xFCl\xFCyor\u2026");
-    res.writeHead(303, { location: to || "/", "cache-control": "no-store" });
-    res.end();
-  }
-  /** Oturum sahibi kendi parolasını değiştirir (mevcut parola doğrulanır). */
-  async localPassword(req, res, origin) {
-    if (req.method !== "POST") return this.localPage(req, res);
-    if (!this.sameOriginForm(req, origin)) return this.localPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.");
-    const user = this.cookieUser(req);
-    const la = this.o.local;
-    if (!user || !la?.has(user)) return this.localPage(req, res, "Hata: parola de\u011Fi\u015Ftirmek i\xE7in giri\u015F yap.");
-    const p = await this.body(req);
-    const r = la.changePassword(user, p?.get("current") ?? "", p?.get("next") ?? "");
-    if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`);
-    this.o.audit?.({ ev: "local_password_changed", user });
-    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
-    return this.localPage(req, res, "Parola de\u011Fi\u015Fti.");
-  }
-  /** Bağlantı anahtarını yenile (sızmışsa eski adres çalışmaz). */
-  async localConnector(req, res, _origin) {
-    if (req.method !== "POST") return this.localPage(req, res);
-    const user = this.cookieUser(req);
-    const la = this.o.local;
-    if (!user || !la?.has(user)) return this.localPage(req, res, "Hata: yerel hesap oturumu yok.");
-    la.rotateConnector(user);
-    this.o.audit?.({ ev: "local_connector_rotated", user });
-    res.writeHead(303, { location: "/", "cache-control": "no-store" });
-    res.end();
-  }
-  /** /workspaces — hangi hesap hangi kökte, ne kadar iş var, eski kökü devral. */
-  async workspacesPage(req, res, origin) {
-    const user = this.cookieUser(req);
-    if (!user) return this.loginPage(res, "\xC7al\u0131\u015Fma alanlar\u0131n\u0131 g\xF6rmek i\xE7in giri\u015F yap.");
-    const cur = () => this.o.workspaces?.current(user) ?? "";
-    const ws = this.o.workspaces;
-    if (!ws) return this.html(res, 404, page({ title: "\xC7al\u0131\u015Fma alanlar\u0131", body: `<p class="e">Bu sunucuda \xE7al\u0131\u015Fma alan\u0131 listesi kapal\u0131.</p>` }));
-    let notice = "";
-    if (req.method === "POST") {
-      if (!this.sameOriginForm(req, origin)) notice = "Hata: form ba\u015Fka bir siteden g\xF6nderildi.";
-      else {
-        const p = await this.body(req);
-        const dir = p?.get("adopt");
-        if (!dir) notice = "Hata: devral\u0131nacak dizin se\xE7ilmedi.";
-        else {
-          try {
-            notice = ws.adopt(user, dir);
-          } catch (e) {
-            notice = `Hata: ${e.message}`;
-          }
-        }
-      }
-    }
-    const rows = ws.list(user);
-    const kb2 = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
-    const body = `${heading("\xC7al\u0131\u015Fma alanlar\u0131", "Bu hesaba ba\u011Fl\u0131 t\xFCm Claude sohbetleri ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131 g\xF6r\xFCr (hesab\u0131nda tek k\xF6k). A\u015Fa\u011F\u0131daki eski dizinler \xF6nceki s\xFCr\xFCmlerden kalan i\u015Flerdir: Devral, se\xE7ilen dizinin dosyalar\u0131n\u0131 hesap k\xF6k\xFCne ta\u015F\u0131r; var olan\u0131n \xFCzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri d\xF6n\xFC\u015F\xFCm kutusu ta\u015F\u0131nmaz.")}
-${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}</p>` : ""}
-<div class="card"><div class="tablewrap"><table>
-<thead><tr><th>Dizin</th><th>T\xFCr</th><th>Dosya</th><th>Boyut</th><th>Son kullan\u0131m</th><th></th></tr></thead>
-<tbody>${rows.map((r) => `<tr${r.current ? ' style="font-weight:600"' : ""}>
-<td><code>${esc2(r.rel)}</code>${r.current ? ' <span class="pill">bu hesap</span>' : ""}${esc2(r.rel) === path21.basename(cur()) ? ' <span class="pill on">etkin</span>' : ""}</td>
-<td>${r.kind === "account" ? "hesap" : "sohbet"}${r.user ? ` \xB7 ${esc2(r.user)}` : ""}</td>
-<td>${r.files}${r.scratchFiles ? ` <span class="muted">(+${r.scratchFiles} iskelet)</span>` : ""}</td><td>${kb2(r.bytes)}${r.scratchBytes ? ` <span class="muted">+ ${kb2(r.scratchBytes)} iskelet</span>` : ""}</td><td>${new Date(r.lastUsed).toISOString().replace("T", " ").slice(0, 16)}</td>
-<td>${r.current ? "" : `<form method="post" action="/workspaces" style="margin:0" onsubmit="return confirm('${esc2(r.rel)} dizinindeki dosyalar hesap k\xF6k\xFCne ta\u015F\u0131nacak. Var olan dosyalar korunur. Devam?')"><input type="hidden" name="adopt" value="${esc2(r.rel)}"><button type="submit" data-once>Devral</button></form>`}</td>
-</tr>`).join("") || `<tr><td colspan="6" class="muted">Kay\u0131t yok.</td></tr>`}</tbody></table></div></div>
-<p class="muted">Ayn\u0131 listeyi modelden de isteyebilirsin: <code>ht_workspace {"action":"list"}</code> \xB7 devam: <code>ht_workspace {"action":"adopt","dir":"u-\u2026"}</code></p>
-<p class="muted"><a href="/">panel</a> \xB7 <a href="/settings">ayarlar</a></p>`;
-    this.html(res, 200, page({ title: "\xC7al\u0131\u015Fma alanlar\u0131", subtitle: "workspaces", body, wide: true }));
-  }
-  // ---- Yönetici (operatör) paneli ---------------------------------------------------------
-  //
-  // Neden var: davet kodu, parola sıfırlama ve hesap açma yalnızca CLI ile yapılabiliyordu.
-  // Fly.io panosunda web terminal yok (kaldırıldı), yani yalnızca tarayıcısı olan biri kod
-  // üretemiyordu. Panel HARDTOOLS_OPERATOR_TOKEN ile korunur; MCP bearer'ından AYRIDIR:
-  // tarayıcıda oturum açan biri MCP anahtarını ele geçirmemeli.
-  opReveals = /* @__PURE__ */ new Map();
-  opFails = /* @__PURE__ */ new Map();
-  /** Çıkış yapılan panel oturumları: çerez kopyalanmış olsa da süresi dolana kadar geçersiz kalır. */
-  opRevoked = /* @__PURE__ */ new Map();
-  /** ht_operator için tarayıcıda onaylanmış "araç oturumu" (grant). */
-  opGrantExp = 0;
-  /** Tek kullanımlık giriş bağlantıları (id → son kullanma). */
-  opLoginLinks = /* @__PURE__ */ new Map();
-  /** Tek seferlik gösterim bağlantıları (parola/kod): panel oturumu gerektirmez. */
-  opRevealLinks = /* @__PURE__ */ new Map();
-  static OP_MAX_FAILS = 6;
-  opSecret() {
-    return (this.o.operatorPanel?.token ?? "").trim();
-  }
-  /** Panel yalnız gerçek bir anahtar tanımlıysa açılır (kısa/boş değer paneli kilitlemez, kapatır). */
-  opEnabled() {
-    return this.opSecret().length >= 16;
-  }
-  /** Çerez imzası anahtarı = operatör anahtarının özeti → anahtar değişince tüm panel oturumları düşer. */
-  opMac(exp, jti) {
-    return crypto15.createHmac("sha256", crypto15.createHash("sha256").update(this.opSecret()).digest()).update(`ht_op|${exp}|${jti}`).digest("base64url");
-  }
-  /** Çerezden (exp, jti) çiftini okur; imza ve süre geçerliyse döner. */
-  opCookieParts(req) {
-    if (!this.opEnabled()) return null;
-    const m = /(?:^|;\s*)ht_op=([^;]+)/.exec(String(req.headers.cookie ?? ""));
-    const [exp, jti, mac2] = (m?.[1] ?? "").split(".");
-    if (!exp || !jti || !mac2) return null;
-    if (!/^\d{1,16}$/.test(exp) || Number(exp) <= Date.now()) return null;
-    const now = Date.now();
-    for (const [k, v] of this.opRevoked) if (v < now) this.opRevoked.delete(k);
-    if (this.opRevoked.has(jti)) return null;
-    const want = Buffer.from(this.opMac(exp, jti)), got = Buffer.from(mac2);
-    if (want.length !== got.length || !crypto15.timingSafeEqual(want, got)) return null;
-    return { exp, jti };
-  }
-  opAuthed(req) {
-    return this.opCookieParts(req) !== null;
-  }
-  opSetCookie(res, origin, jti, ttlS = this.opTtlS()) {
-    const exp = String(Date.now() + ttlS * 1e3);
-    const id = jti ?? crypto15.randomBytes(9).toString("base64url");
-    res.setHeader("set-cookie", `ht_op=${exp}.${id}.${this.opMac(exp, id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlS}${origin.startsWith("https://") ? "; Secure" : ""}`);
-  }
-  /**
-   * Üretilen kod/parola POST yanıtında değil, kısa ömürlü bir kimlikle gösterilir:
-   * sayfa yenilendiğinde form yeniden gönderilmez (ikinci hesap/kod üretilmez).
-   */
-  opReveal(text, note) {
-    const now = Date.now();
-    for (const [k, v] of this.opReveals) if (v.exp < now) this.opReveals.delete(k);
-    if (this.opReveals.size > 50) this.opReveals.clear();
-    const id = crypto15.randomBytes(9).toString("base64url");
-    this.opReveals.set(id, { text, note, exp: now + 18e4 });
-    return id;
-  }
-  opThrottled(ip) {
-    const f = this.opFails.get(ip);
-    return Boolean(f && f.n >= _SettingsUI.OP_MAX_FAILS && f.until > Date.now());
-  }
-  opFail(ip) {
-    const now = Date.now();
-    const f = this.opFails.get(ip);
-    if (!f || f.until <= now) this.opFails.set(ip, { n: 1, until: now + 10 * 6e4 });
-    else {
-      f.n += 1;
-      f.until = now + 10 * 6e4;
-    }
-    if (this.opFails.size > 512) this.opFails.clear();
-  }
-  // ---- ht_operator köprüsü: panelin yaptığı her şey, sohbetten ----------------------------
-  opGrantActive() {
-    return this.opEnabled() && this.opGrantExp > Date.now();
-  }
-  opGrantLeftS() {
-    return Math.max(0, Math.round((this.opGrantExp - Date.now()) / 1e3));
-  }
-  opGrantOpen(seconds = 1800) {
-    this.opGrantExp = Date.now() + seconds * 1e3;
-  }
-  opLoginLink(origin) {
-    const now = Date.now();
-    for (const [k, v] of this.opLoginLinks) if (v < now) this.opLoginLinks.delete(k);
-    if (this.opLoginLinks.size > 20) this.opLoginLinks.clear();
-    const id = crypto15.randomBytes(12).toString("base64url");
-    const minutes = 15;
-    this.opLoginLinks.set(id, now + minutes * 6e4);
-    return { url: `${origin}/operator/link/${id}`, minutes };
-  }
-  opRevealLink(origin, text, note) {
-    const now = Date.now();
-    for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
-    if (this.opRevealLinks.size > 50) this.opRevealLinks.clear();
-    const id = crypto15.randomBytes(12).toString("base64url");
-    const minutes = 5;
-    this.opRevealLinks.set(id, { text, note, exp: now + minutes * 6e4 });
-    return { url: `${origin}/operator/r/${id}`, minutes };
-  }
-  accountsAsRows() {
-    const la = this.o.local;
-    if (!la) return [];
-    return la.list().map((u) => {
-      const a = la.get(u);
-      return { user: a.user, createdAt: a.createdAt, lastLogin: a.lastLogin, locked: la.isLocked(u), connector: a.connector };
-    });
-  }
-  /** ht_operator aracının gördüğü yüzey: panelin TÜM işlevleri buradan geçer. */
-  operatorHost() {
-    const la = () => this.o.local;
-    const reserved = this.o.reservedLogin ?? (() => false);
-    return {
-      enabled: () => this.opEnabled(),
-      checkToken: (t) => {
-        if (!this.opEnabled()) return false;
-        const want = Buffer.from(this.opSecret()), got = Buffer.from(String(t ?? "").trim());
-        return want.length === got.length && crypto15.timingSafeEqual(want, got);
-      },
-      grantActive: () => this.opGrantActive(),
-      grantLeftS: () => this.opGrantLeftS(),
-      loginLink: (origin) => this.opLoginLink(origin),
-      revealLink: (origin, text, note) => this.opRevealLink(origin, text, note),
-      accounts: () => this.accountsAsRows(),
-      account: (u) => this.accountsAsRows().find((a) => a.user === u.trim().toLowerCase()),
-      upsertAccount: (user, password) => {
-        const store = la();
-        if (!store) return { ok: false, error: "bu sunucuda yerel hesaplar kapal\u0131" };
-        const u = user.trim().toLowerCase();
-        const exists = store.has(u);
-        let last = "";
-        for (let i = 0; i < 5; i++) {
-          const pw = password || randomPassword(20);
-          const r = exists ? store.adminSetPassword(u, pw) : store.create(u, pw, reserved);
-          if (r.ok) return { ok: true, created: !exists, password: pw };
-          last = r.error ?? "i\u015Flem ba\u015Far\u0131s\u0131z";
-          if (password) break;
-        }
-        return { ok: false, error: last };
-      },
-      removeAccount: (u) => Boolean(la()?.remove(u)),
-      unlockAccount: (u) => Boolean(la()?.unlock(u)),
-      rotateConnector: (u) => la()?.rotateConnector(u) ?? null,
-      createInvite: (ttlMin) => {
-        const store = la();
-        if (!store) throw new Error("yerel hesaplar kapal\u0131");
-        return store.createInvite(Math.max(5, ttlMin) * 6e4);
-      },
-      inviteCount: () => la()?.inviteCount() ?? 0,
-      signupInfo: () => la()?.signupInfo() ?? { mode: "kapal\u0131", source: "env" },
-      setSignup: (mode) => {
-        const store = la();
-        if (!store) throw new Error("yerel hesaplar kapal\u0131");
-        return store.setSignup(mode);
-      },
-      logout: () => {
-        this.opGrantExp = 0;
-        this.opRevoked.clear();
-      },
-      audit: (ev) => this.o.audit?.(ev)
-    };
-  }
-  opDisabledPage(req, res) {
-    const body = `${heading("Y\xF6netici paneli kapal\u0131", "Davet kodu ve hesap i\u015Flemleri i\xE7in bir y\xF6netici anahtar\u0131 tan\u0131mla.")}
-<div class="card">
-<p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter). Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
-<ol>
-<li>Fly.io panosunda uygulamay\u0131 a\xE7 \u2192 <b>Secrets</b> \u2192 <b>Add secret</b>.</li>
-<li>Ad: <code>HARDTOOLS_OPERATOR_TOKEN</code> \xB7 De\u011Fer: en az 16 karakter rastgele bir metin.</li>
-<li>Kaydet \u2192 makine yeniden ba\u015Flar (<b>Machines</b> \u2192 <b>Restart</b> de yeter).</li>
-<li>Bu sayfay\u0131 yenile ve anahtar\u0131 gir.</li>
-</ol>
-<p class="muted" style="margin-bottom:0">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
-</div>
-<p class="muted"><a href="/local">yerel hesap</a> \xB7 <a href="/">panel</a></p>`;
-    this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body }));
-  }
-  operatorPage(req, res, notice = "", kind = "ok") {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
-    const origin = this.origin(req);
-    const authed = this.opAuthed(req);
-    if (authed) this.refreshOpCookie(req, res, origin);
-    const noticeHtml = notice ? `<p class="${kind === "err" ? "e" : "ok"}">${esc2(notice)}</p>` : "";
-    const revealId = new URL(req.url ?? "/", "http://x").searchParams.get("reveal");
-    const rev = revealId ? this.opReveals.get(revealId) : void 0;
-    const revealHtml = rev ? `<div class="card"><p class="muted" style="margin-top:0">${esc2(rev.note)} \u2014 bu de\u011Fer 3 dakika boyunca g\xF6r\xFCn\xFCr, sonra bir daha g\xF6sterilmez.</p>
-<div class="copybox"><input id="rev" type="text" readonly value="${esc2(rev.text)}"><button type="button" data-copy="#rev">Kopyala</button></div></div>` : "";
-    if (!authed) {
-      const body2 = `${heading("Y\xF6netici giri\u015Fi", "Davet kodu \xFCretmek ve hesaplar\u0131 y\xF6netmek i\xE7in y\xF6netici anahtar\u0131n\u0131 gir.")}
-${noticeHtml}
-<div class="card">
-<form method="post" action="/operator/login" autocomplete="off">
-  <label for="opt">Y\xF6netici anahtar\u0131 (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
-  <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
-  <p class="row" style="margin-bottom:0"><button class="primary" type="submit">Giri\u015F</button><a class="btn" href="/local">yerel hesap</a></p>
-</form>
-</div>
-<p class="muted">Anahtar sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> olarak tan\u0131ml\u0131d\u0131r (Fly.io \u2192 Secrets). Kaybettiysen panodan yeni bir de\u011Fer gir; makine yeniden ba\u015Flarken eski oturumlar da d\xFC\u015Fer.</p>`;
-      return this.html(res, 200, page({ title: "Y\xF6netici giri\u015Fi", subtitle: "operator", body: body2 }));
-    }
-    const la = this.o.local;
-    const accounts = la ? la.list().map((u) => la.get(u)).filter(Boolean) : [];
-    const when2 = (t) => t ? new Date(t).toISOString().replace("T", " ").slice(0, 16) : "\u2014";
-    const rows = accounts.map((a) => `<tr>
-<td><code>${esc2(a.user)}</code></td>
-<td>${when2(a.createdAt)}</td>
-<td>${when2(a.lastLogin)}</td>
-<td>${la && la.isLocked(a.user) ? '<span class="pill off">kilitli</span>' : '<span class="pill on">a\xE7\u0131k</span>'}</td>
-<td>
-<form method="post" action="/operator/passwd" style="margin:0" onsubmit="return confirm('${esc2(a.user)} i\xE7in yeni bir parola \xFCretilsin mi? Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz olur.')"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Parola s\u0131f\u0131rla</button></form>
-<form method="post" action="/operator/unlock" style="margin:0"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Kilidi a\xE7</button></form>
-<form method="post" action="/operator/del" style="margin:0" onsubmit="return confirm('${esc2(a.user)} hesab\u0131 silinsin mi? MCP adresi \xE7al\u0131\u015Fmay\u0131 b\u0131rak\u0131r; dosyalar\u0131 diskte kal\u0131r.')"><input type="hidden" name="user" value="${esc2(a.user)}"><button type="submit" data-once>Sil</button></form>
-</td></tr>`).join("");
-    const viaTool = new URL(req.url ?? "/", "http://x").searchParams.get("tool") === "1";
-    const toolHtml = viaTool ? `<p class="ok">Y\xF6netici oturumu a\xE7\u0131ld\u0131. <code>ht_operator</code> arac\u0131 30 dakika boyunca anahtars\u0131z \xE7al\u0131\u015F\u0131r.</p>` : "";
-    const signup = la?.signupInfo();
-    const body = `${heading("Y\xF6netici paneli", "Davet kodu, hesap ve parola i\u015Flemleri. Bu sayfa MCP anahtar\u0131yla de\u011Fil, ayr\u0131 bir y\xF6netici anahtar\u0131yla korunur.")}
-${noticeHtml}${toolHtml}${revealHtml}
-<div class="card">
-<h2 style="margin-top:0">Davet kodu \xFCret</h2>
-<p class="muted">Tek kullan\u0131ml\u0131kt\u0131r; kod yaln\u0131zca bir kez g\xF6sterilir ve s\xFCresi dolunca ge\xE7ersiz olur. Kullan\u0131c\u0131 kodu <a href="/local">/local</a> sayfas\u0131ndaki <b>Hesap a\xE7</b> b\xF6l\xFCm\xFCne yazar.</p>
-<form method="post" action="/operator/invite">
-  <label for="ttl">Ge\xE7erlilik</label>
-  <select id="ttl" name="ttl">
-    <option value="30">30 dakika</option>
-    <option value="1440" selected>24 saat</option>
-    <option value="10080">7 g\xFCn</option>
-    <option value="43200">30 g\xFCn</option>
-  </select>
-  <p style="margin-bottom:0"><button class="primary" type="submit" data-once>Kod \xFCret</button></p>
-</form>
-<p class="muted" style="margin-bottom:0">Bekleyen kod: <b>${la ? la.inviteCount() : 0}</b> \xB7 Hesap: <b>${accounts.length}</b> \xB7 Ara\xE7 oturumu: <b>${this.opGrantActive() ? this.opGrantLeftS() + " sn" : "yok"}</b></p>
-</div>
-<div class="card">
-<h2 style="margin-top:0">Hesap a\xE7 (kodsuz)</h2>
-<form method="post" action="/operator/add" autocomplete="off">
-  <label for="nu">Kullan\u0131c\u0131 ad\u0131</label>
-  <input id="nu" name="user" type="text" required placeholder="kucuk-harf-ve-rakam">
-  <label for="np">Parola <span class="muted">(bo\u015F b\u0131rak\u0131rsan g\xFC\xE7l\xFC parola \xFCretilir)</span></label>
-  <input id="np" name="password" type="password" autocomplete="new-password" placeholder="bo\u015F = \xFCret">
-  <p style="margin-bottom:0"><button class="primary" type="submit" data-once>Hesab\u0131 a\xE7</button></p>
-</form>
-</div>
-<div class="card">
-<h2 style="margin-top:0">Kay\u0131t modu</h2>
-<p class="muted">\u015Eu an: <b>${esc2(signup?.mode ?? "\u2014")}</b> (${signup?.source === "operator" ? "operat\xF6r se\xE7imi" : "ortam de\u011Fi\u015Fkeni"}). <code>first</code> = yaln\u0131zca hi\xE7 hesap yokken kay\u0131t; <code>open</code> = herkese a\xE7\u0131k; <code>off</code> = kay\u0131t kapal\u0131 (yaln\u0131zca panel/ara\xE7 hesap a\xE7ar).</p>
-<form method="post" action="/operator/signup">
-  <label for="sg">Yeni mod</label>
-  <select id="sg" name="signup">
-    <option value="first"${signup?.mode === "first" ? " selected" : ""}>first \u2014 ilk hesap</option>
-    <option value="open"${signup?.mode === "open" ? " selected" : ""}>open \u2014 herkese a\xE7\u0131k</option>
-    <option value="off"${signup?.mode === "off" ? " selected" : ""}>off \u2014 kapal\u0131</option>
-    <option value="env">ortam de\u011Fi\u015Fkenine d\xF6n</option>
-  </select>
-  <p style="margin-bottom:0"><button type="submit" data-once>Kaydet</button></p>
-</form>
-</div>
-<div class="card">
-<h2 style="margin-top:0">Hesaplar</h2>
-<div class="tablewrap"><table>
-<thead><tr><th>Hesap</th><th>Olu\u015Fturma</th><th>Son giri\u015F</th><th>Durum</th><th></th></tr></thead>
-<tbody>${rows || `<tr><td colspan="5" class="muted">Hesap yok.</td></tr>`}</tbody></table></div>
-<p class="muted" style="margin-bottom:0">"Parola s\u0131f\u0131rla" g\xFC\xE7l\xFC bir parola \xFCretir ve bir kez g\xF6sterir; parola hi\xE7bir yerde saklanmaz (yaln\u0131zca scrypt \xF6zeti).</p>
-</div>
-<form method="post" action="/operator/logout" style="margin:0"><p class="muted" style="margin:0"><button class="ghost" type="submit">y\xF6netici \xE7\u0131k\u0131\u015F\u0131</button></p></form>
-<p class="muted"><a href="/">panel</a> \xB7 <a href="/local">yerel hesap</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a></p>`;
-    this.html(res, 200, page({ title: "Y\xF6netici paneli", subtitle: "operator", body, wide: true }));
-    void origin;
-  }
-  /**
-   * ht_operator "login" bağlantısı: tek kullanımlık, 15 dakika. Kullanıcı tarayıcıda anahtarı
-   * yazınca 30 dakikalık araç oturumu (grant) + panel çerezi açılır.
-   */
-  async operatorLoginLinkPage(req, res, origin, id) {
-    if (!this.opEnabled()) return this.opDisabledPage(req, res);
-    const exp = this.opLoginLinks.get(id);
-    const valid = typeof exp === "number" && exp > Date.now();
-    const notice = (msg, kind = "ok") => {
-      const body = `${heading(valid ? "Y\xF6netici giri\u015Fi" : "Ba\u011Flant\u0131n\u0131n s\xFCresi doldu", valid ? "Bu ba\u011Flant\u0131 tek kullan\u0131ml\u0131kt\u0131r ve 15 dakika ge\xE7erlidir." : 'Yeni bir ba\u011Flant\u0131 \xFCretmek i\xE7in sohbetten ht_operator {"action":"login"} \xE7al\u0131\u015Ft\u0131r.')}
-<p class="${kind === "err" ? "e" : "ok"}">${esc2(msg)}</p>
-${valid ? `<div class="card">
-<form method="post" action="/operator/link/${esc2(id)}" autocomplete="off">
-  <label for="opt">Y\xF6netici anahtar\u0131 (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
-  <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
-  <p class="row" style="margin-bottom:0"><button class="primary" type="submit">Giri\u015F yap</button><a class="btn" href="/operator">panele git</a></p>
-</form></div>` : ""}
-<p class="muted"><a href="/operator">y\xF6netici paneli</a> \xB7 <a href="/local">yerel hesap</a></p>`;
-      this.html(res, valid ? 200 : 410, page({ title: "Y\xF6netici giri\u015Fi", subtitle: "operator", body }));
-    };
-    if (req.method !== "POST") return notice("");
-    if (!valid) return notice("Bu ba\u011Flant\u0131 kullan\u0131lamaz.", "err");
-    if (!this.sameOriginForm(req, origin)) return notice("Form ba\u015Fka bir siteden g\xF6nderildi.", "err");
-    const ip = req.socket.remoteAddress ?? "?";
-    if (this.opThrottled(ip)) {
-      this.o.audit?.({ ev: "operator_login_throttled", ip, via: "tool_link" });
-      return notice("\xC7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", "err");
-    }
-    const p = await this.body(req);
-    const given = Buffer.from((p?.get("token") ?? "").trim());
-    const want = Buffer.from(this.opSecret());
-    if (given.length !== want.length || !crypto15.timingSafeEqual(given, want)) {
-      this.opFail(ip);
-      this.o.audit?.({ ev: "operator_login_failed", ip, via: "tool_link" });
-      return notice("Anahtar yanl\u0131\u015F.", "err");
-    }
-    this.opFails.delete(ip);
-    this.opLoginLinks.delete(id);
-    this.opGrantOpen(1800);
-    this.o.audit?.({ ev: "operator_login", ip, via: "tool_link" });
-    this.opSetCookie(res, origin);
-    res.writeHead(303, { location: "/operator?tool=1", "cache-control": "no-store" });
-    res.end();
-  }
-  /** Tek seferlik gösterim bağlantısı: parola ya da davet kodunun tamamı burada görünür. */
-  operatorRevealLinkPage(req, res, id) {
-    const now = Date.now();
-    for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
-    const r = this.opRevealLinks.get(id);
-    const body = r ? `${heading("Tek seferlik bilgi", "Bu sayfa yaln\u0131zca k\u0131sa bir s\xFCre a\xE7\u0131kt\u0131r; ba\u011Flant\u0131y\u0131 kimseyle payla\u015Fma.")}
-<div class="card"><p class="muted" style="margin-top:0">${esc2(r.note)}</p>
-<div class="copybox"><input id="rv" type="text" readonly value="${esc2(r.text)}"><button type="button" data-copy="#rv">Kopyala</button></div>
-<p class="muted" style="margin-bottom:0">Kalan s\xFCre: ${Math.max(0, Math.round((r.exp - now) / 1e3))} sn \xB7 <a href="/operator">y\xF6netici paneli</a></p></div>` : `${heading("Ba\u011Flant\u0131 ge\xE7ersiz", "S\xFCresi dolmu\u015F ya da daha \xF6nce kullan\u0131lm\u0131\u015F olabilir.")}
-<p class="muted">Yeni bir ba\u011Flant\u0131 i\xE7in sohbetten ilgili ht_operator \xE7a\u011Fr\u0131s\u0131n\u0131 yeniden \xE7al\u0131\u015Ft\u0131r.</p>
-<p class="muted"><a href="/operator">y\xF6netici paneli</a></p>`;
-    this.html(res, r ? 200 : 410, page({ title: "Tek seferlik bilgi", subtitle: "operator", body }));
-  }
-  async operatorLogin(req, res, origin) {
-    if (req.method !== "POST" || !this.opEnabled()) return this.operatorPage(req, res);
-    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
-    const ip = req.socket.remoteAddress ?? "?";
-    if (this.opThrottled(ip)) {
-      this.o.audit?.({ ev: "operator_login_throttled", ip });
-      return this.operatorPage(req, res, "Hata: \xE7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", "err");
-    }
-    const p = await this.body(req);
-    const given = Buffer.from((p?.get("token") ?? "").trim());
-    const want = Buffer.from(this.opSecret());
-    if (given.length !== want.length || !crypto15.timingSafeEqual(given, want)) {
-      this.opFail(ip);
-      this.o.audit?.({ ev: "operator_login_failed", ip });
-      return this.operatorPage(req, res, "Hata: anahtar yanl\u0131\u015F.", "err");
-    }
-    this.opFails.delete(ip);
-    this.o.audit?.({ ev: "operator_login", ip });
-    this.opSetCookie(res, origin);
-    res.writeHead(303, { location: "/operator", "cache-control": "no-store" });
-    res.end();
-  }
-  /** POST + yetki denetimi ortak ön adımı. */
-  async opGuard(req, res, origin) {
-    if (!this.opAuthed(req)) {
-      this.operatorPage(req, res, "Hata: y\xF6netici oturumu yok.", "err");
-      return false;
-    }
-    if (req.method !== "POST") {
-      this.operatorPage(req, res);
-      return false;
-    }
-    if (!this.sameOriginForm(req, origin)) {
-      this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
-      return false;
-    }
-    return await this.body(req);
-  }
-  opRedirect(res, path23) {
-    res.writeHead(303, { location: path23, "cache-control": "no-store" });
-    res.end();
-  }
-  async operatorInvite(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
-    const mins = Math.min(43200, Math.max(5, Math.round(Number(p?.get("ttl")) || 1440)));
-    const code = la.createInvite(mins * 6e4);
-    this.o.audit?.({ ev: "operator_invite_created", ttl_min: mins });
-    return this.opRedirect(res, `/operator?reveal=${this.opReveal(code, `Tek kullan\u0131ml\u0131k kay\u0131t kodu (${mins} dakika) \u2014 /local \u2192 Hesap a\xE7`)}`);
-  }
-  async operatorAdd(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    const given = (p?.get("password") ?? "").trim();
-    const reserved = this.o.reservedLogin ?? (() => false);
-    let last = "";
-    for (let i = 0; i < (given ? 1 : 4); i++) {
-      const pw = given || randomPassword(20);
-      const r = la.create(user, pw, reserved);
-      if (r.ok) {
-        this.o.audit?.({ ev: "operator_account_created", user });
-        return this.opRedirect(res, `/operator?reveal=${this.opReveal(`${user} / ${pw}`, "Yeni hesap: kullan\u0131c\u0131 ad\u0131 / parola")}`);
-      }
-      last = r.error;
-      if (given) break;
-    }
-    return this.operatorPage(req, res, `Hata: ${last}`, "err");
-  }
-  async operatorPasswd(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
-    const pw = (p?.get("password") ?? "").trim() || randomPassword(20);
-    const r = la.adminSetPassword(user, pw);
-    if (!r.ok) return this.operatorPage(req, res, `Hata: ${r.error}`, "err");
-    this.o.audit?.({ ev: "operator_password_reset", user });
-    return this.opRedirect(res, `/operator?reveal=${this.opReveal(`${user} / ${pw}`, "Yeni parola \u2014 eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz")}`);
-  }
-  async operatorSignup(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    if (!la) return this.operatorPage(req, res, "Hata: bu sunucuda yerel hesaplar kapal\u0131.", "err");
-    const v = String(p?.get("signup") ?? "").trim().toLowerCase();
-    if (!["first", "open", "off", "env"].includes(v)) return this.operatorPage(req, res, "Hata: ge\xE7ersiz kay\u0131t modu.", "err");
-    const r = la.setSignup(v === "env" ? null : v);
-    this.o.audit?.({ ev: "operator_signup_mode", mode: r.mode, source: r.source });
-    return this.operatorPage(req, res, `Kay\u0131t modu: ${r.mode} (${r.source === "operator" ? "operat\xF6r" : "ortam"})`);
-  }
-  async operatorUnlock(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
-    la.unlock(user);
-    this.o.audit?.({ ev: "operator_unlock", user });
-    return this.operatorPage(req, res, `Kilidi a\xE7\u0131ld\u0131: ${user}`);
-  }
-  async operatorDel(req, res, origin) {
-    const p = await this.opGuard(req, res, origin);
-    if (p === false) return;
-    const la = this.o.local;
-    const user = (p?.get("user") ?? "").trim().toLowerCase();
-    if (!la || !la.has(user)) return this.operatorPage(req, res, "Hata: b\xF6yle bir hesap yok.", "err");
-    la.remove(user);
-    this.o.audit?.({ ev: "operator_account_deleted", user });
-    return this.operatorPage(req, res, `${user} silindi. Disk \xFCzerindeki dosyalar\u0131 silinmedi (\xE7al\u0131\u015Fma alan\u0131 k\xF6k\xFC elle silinebilir).`);
-  }
-  async operatorLogout(req, res, origin) {
-    if (req.method !== "POST") return this.operatorPage(req, res);
-    if (!this.sameOriginForm(req, origin)) return this.operatorPage(req, res, "Hata: form ba\u015Fka bir siteden g\xF6nderildi.", "err");
-    const parts = this.opCookieParts(req);
-    if (parts) {
-      this.opRevoked.set(parts.jti, Number(parts.exp));
-      if (this.opRevoked.size > 256) this.opRevoked.clear();
-    }
-    this.opGrantExp = 0;
-    this.o.audit?.({ ev: "operator_logout" });
-    this.opClearCookie(res);
-    return this.opRedirect(res, "/operator");
-  }
-  opClearCookie(res) {
-    res.setHeader("set-cookie", "ht_op=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
-  }
-  async body(req) {
-    const chunks = [];
-    let size = 0;
-    for await (const c of req) {
-      size += c.length;
-      if (size > 64 * 1024) return null;
-      chunks.push(c);
-    }
-    return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
-  }
-  loginPage(res, error2 = "") {
-    const gh = Boolean(this.o.github?.clientId);
-    const body = `${heading("Ayarlar \xB7 giri\u015F", "Ayarlar hesab\u0131na ba\u011Fl\u0131d\u0131r: ara\xE7lar, a\u011F ve allowlist senin hesab\u0131nda saklan\u0131r.")}
-${error2 ? `<p class="e">${esc2(error2)}</p>` : ""}
-<div class="card">
-<h2 style="margin-top:0">GitHub ile giri\u015F</h2>
-${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
-<p><a class="btn" href="/settings/login" data-once>GitHub ile giri\u015F yap</a></p>` : `<p class="muted">Bu sunucuda GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F. Operat\xF6r token'\u0131 ile gir.</p>`}
-</div>
-<div class="card">
-<h2 style="margin-top:0">GitHub hesab\u0131n yok mu?</h2>
-<p class="muted">Yerel hesapla girebilirsin. GitHub giri\u015Fi bozuldu\u011Funda da bu yol \xE7al\u0131\u015F\u0131r.</p>
-<form method="post" action="/local/login" autocomplete="on">
-  <label for="lu">Kullan\u0131c\u0131 ad\u0131</label>
-  <input id="lu" name="user" type="text" autocomplete="username" required>
-  <label for="lp">Parola</label>
-  <input id="lp" name="password" type="password" autocomplete="current-password" required>
-  <p class="row"><button class="primary" type="submit">Yerel hesapla gir</button><a class="btn" href="/local">Hesap a\xE7</a></p>
-</form>
-</div>
-<div class="card">
-<h2 style="margin-top:0">Operat\xF6r giri\u015Fi</h2>
-<form method="post" action="/settings/token" autocomplete="off">
-  <label for="t">Eri\u015Fim token'\u0131 (<code>HARDTOOLS_HTTP_TOKEN</code> \u2014 <code>Bearer</code> \xF6neki olmadan)</label>
-  <input id="t" name="token" type="password" autocomplete="off" required>
-  <p><button class="primary" type="submit">Giri\u015F</button></p>
-</form>
-</div>`;
-    this.html(res, 200, page({ title: "Ayarlar \xB7 giri\u015F", subtitle: "settings", body }));
-  }
-  index(req, res, origin) {
-    if (req.method !== "GET") return this.html(res, 405, page({ title: "Ayarlar", body: `<p class="e">Yaln\u0131z GET.</p>` }));
-    const user = this.cookieUser(req);
-    if (!user) return this.loginPage(res);
-    const s = this.o.store.get(user);
-    const toolRows = ALL_TOOLS.map((name) => {
-      const enabled = !s.disabledTools.includes(name);
-      return `<label class="chip"><input type="checkbox" name="tool" value="${esc2(name)}"${enabled ? " checked" : ""}> <code>${esc2(name)}</code></label>`;
-    }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc2(c)}</code><form method="post" action="/settings/save" style="margin:0"><input type="hidden" name="removeCommand" value="${esc2(c)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
-    const urlRows = s.allowedUrls.map((u) => `<li><code>${esc2(u)}</code><form method="post" action="/settings/save" style="margin:0"><input type="hidden" name="removeUrl" value="${esc2(u)}"><button class="ghost" type="submit" data-once>Kald\u0131r</button></form></li>`).join("");
-    const body = `${heading("Ayarlar", `Kullan\u0131c\u0131: ${user}`)}
-<p class="muted"><a href="/">panel</a> \xB7 <a href="/workspaces">\xE7al\u0131\u015Fma alanlar\u0131</a></p>
-<form method="post" action="/settings/save" autocomplete="off">
-
-<div class="card">
-<h2 style="margin-top:0">Ara\xE7lar</h2>
-<p class="muted">Kapatt\u0131\u011F\u0131n ara\xE7lar MCP listesinde g\xF6r\xFCnmez ve \xE7a\u011Fr\u0131lamaz. <code>ht_list_all_tools</code> ve <code>ht_manage_tool</code> her zaman a\xE7\u0131kt\u0131r.</p>
-<div class="grid">${toolRows}</div>
-</div>
-
-<div class="card">
-<h2 style="margin-top:0">A\u011F istekleri</h2>
-<label class="chip"><input type="checkbox" name="networkEnabled" value="1"${s.networkEnabled ? " checked" : ""}> <span>\u0130nternet istekleri a\xE7\u0131k (<code>ht_fetch</code>, <code>ht_fetch_html</code>, <code>ht_image_search</code>)</span></label>
-<label class="chip" style="margin-top:.5rem"><input type="checkbox" name="allowlistEnabled" value="1"${s.allowlistEnabled ? " checked" : ""}> <span>Allowlist zorunlu olsun (a\u015Fa\u011F\u0131dakiler d\u0131\u015F\u0131na \xE7\u0131kma)</span></label>
-<p class="muted" style="margin-top:.6rem">Allowlist a\xE7\u0131kken yaln\u0131zca listelenen alan adlar\u0131na ve yaln\u0131zca listelenen komutlara izin verilir.</p>
-</div>
-
-<p class="row"><button class="primary" type="submit">Kaydet</button><span class="muted">Son g\xFCncelleme: ${s.updatedAt ? esc2(new Date(s.updatedAt).toISOString().replace("T", " ").slice(0, 19)) : "\u2014"}</span></p>
-</form>
-
-<div class="card">
-<h2 style="margin-top:0">\u0130zinli komutlar</h2>
-<p class="muted">Liste yaln\u0131zca "Allowlist zorunlu olsun" a\xE7\u0131kken uygulan\u0131r. Joker desteklenir: <code>*</code> (hepsi), <code>git*</code> (git ile ba\u015Flayanlar), <code>py?hon</code>.</p>
-<ul class="clean">${cmdRows || `<li class="muted">Hen\xFCz kay\u0131t yok.</li>`}</ul>
-<form method="post" action="/settings/save" autocomplete="off" style="margin:0">
-  <input type="hidden" name="form" value="list">
-  <label for="newCommand">Komut ekle</label>
-  <input id="newCommand" name="addCommand" type="text" placeholder="\xF6r. git, node, git*, *">
-  <p class="row" style="margin-top:.6rem"><button class="primary" type="submit" data-once>Komut ekle</button></p>
-</form>
-</div>
-
-<div class="card">
-<h2 style="margin-top:0">Ara\xE7 b\xFCt\xE7eleri</h2>
-<p class="muted">Bu de\u011Ferler yaln\u0131zca profilin izin verdi\u011Fi s\u0131n\u0131r\u0131 <strong>a\u015Fa\u011F\u0131 \xE7eker</strong>; politika hi\xE7bir zaman gev\u015Fetilmez.</p>
-<label for="shareTtlMinutes">Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 s\xFCresi (dakika; 0 = ara\xE7 varsay\u0131lan\u0131)</label>
-<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
-<label for="shellMaxOutputBytes">Kabuk \xE7\u0131kt\u0131 b\xFCt\xE7esi (bayt; 0 = profil varsay\u0131lan\u0131)</label>
-<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
-<label for="scheduleMaxS">Zamanlanm\u0131\u015F \xE7a\u011Fr\u0131 i\xE7in en uzun gecikme (saniye, 0\u20133600)</label>
-<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
-</div>
-
-<div class="card">
-<h2 style="margin-top:0">\u0130zinli URL / alan adlar\u0131</h2>
-<p class="muted">A\u011F allowlist'i yaln\u0131zca "Allowlist zorunlu olsun" a\xE7\u0131kken uygulan\u0131r; liste bo\u015Fsa k\u0131s\u0131t uygulanmaz. Joker desteklenir: <code>*</code>, <code>*.github.com</code>, <code>api*.example.com</code>.</p>
-<ul class="clean">${urlRows || `<li class="muted">Hen\xFCz kay\u0131t yok.</li>`}</ul>
-<form method="post" action="/settings/save" autocomplete="off" style="margin:0">
-  <input type="hidden" name="form" value="list">
-  <label for="newUrl">URL veya alan ad\u0131 ekle</label>
-  <input id="newUrl" name="addUrl" type="text" placeholder="\xF6r. api.github.com, *.github.com, *">
-  <p class="row" style="margin-top:.6rem"><button class="primary" type="submit" data-once>URL ekle</button></p>
-</form>
-</div>
-
-<div class="card">
-<h2 style="margin-top:0">\xC7\u0131k\u0131\u015F</h2>
-<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> ile listeden sil.</p>
-<form method="post" action="/settings/logout" autocomplete="off">
-  <button class="primary" type="submit" data-once>\xC7\u0131k\u0131\u015F yap ve ba\u011Flant\u0131y\u0131 kes</button>
-</form>
-</div>
-<p class="muted"><a href="${esc2(origin)}/connect">ba\u011Flanma sayfas\u0131</a></p>`;
-    this.html(res, 200, page({ title: "Ayarlar", subtitle: "settings", body, actions: `<form method="post" action="/settings/logout" style="margin:0"><button class="ghost" type="submit" data-once>\xC7\u0131k\u0131\u015F</button></form>` }));
-  }
-  async save(req, res, origin) {
-    if (req.method !== "POST") return this.html(res, 405, page({ title: "Ayarlar", body: `<p class="e">Yaln\u0131z POST.</p>` }));
-    const user = this.cookieUser(req);
-    if (!user) return this.loginPage(res, "Oturum sona erdi, tekrar giri\u015F yap.");
-    const p = await this.body(req);
-    if (!p) return this.html(res, 413, page({ title: "Ayarlar", body: `<p class="e">\u0130stek \xE7ok b\xFCy\xFCk.</p>` }));
-    const cur = this.o.store.get(user);
-    const removeCommand = p.get("removeCommand"), removeUrl = p.get("removeUrl");
-    if (removeCommand) {
-      this.o.store.patch(user, { allowedCommands: cur.allowedCommands.filter((c) => c !== removeCommand) }, user);
-      return this.redirect(res, origin);
-    }
-    if (removeUrl) {
-      this.o.store.patch(user, { allowedUrls: cur.allowedUrls.filter((u) => u !== removeUrl) }, user);
-      return this.redirect(res, origin);
-    }
-    if (p.get("form") === "list") {
-      const addCmd = p.get("addCommand"), addUrl2 = p.get("addUrl");
-      const allowedCommands2 = addCmd ? uniq([...cur.allowedCommands, addCmd]) : cur.allowedCommands;
-      const allowedUrls2 = addUrl2 ? uniq([...cur.allowedUrls, addUrl2]) : cur.allowedUrls;
-      this.o.store.patch(user, { allowedCommands: allowedCommands2, allowedUrls: allowedUrls2 }, user);
-      this.o.audit?.({ ev: "settings_save", user, list: true });
-      return this.redirect(res, origin);
-    }
-    const tools = p.getAll("tool");
-    const disabledTools = ALL_TOOLS.filter((n) => !tools.includes(n));
-    const addCommand = p.get("addCommand"), addUrl = p.get("addUrl");
-    const allowedCommands = addCommand ? uniq([...cur.allowedCommands, addCommand]) : cur.allowedCommands;
-    const allowedUrls = addUrl ? uniq([...cur.allowedUrls, addUrl]) : cur.allowedUrls;
-    const networkEnabled = p.get("networkEnabled") === "1", allowlistEnabled = p.get("allowlistEnabled") === "1";
-    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? 0, 0, 60);
-    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? 0, 0, 1 << 20);
-    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? 3600, 0, 3600);
-    this.o.store.patch(user, { disabledTools, networkEnabled, allowlistEnabled, allowedCommands, allowedUrls, shareTtlMinutes, shellMaxOutputBytes, scheduleMaxS }, user);
-    this.o.audit?.({ ev: "settings_save", user, tools: ALL_TOOLS.length - disabledTools.length, network: networkEnabled, allowlist: allowlistEnabled });
-    return this.redirect(res, origin);
-  }
-  redirect(res, origin) {
-    res.writeHead(303, { location: `${origin}/settings`, "cache-control": "no-store" });
-    res.end();
-  }
-  async logout(req, res, origin) {
-    if (req.method !== "POST") return this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body: `${heading("\xC7\u0131k\u0131\u015F yap")}
-<div class="card"><p class="muted">Bu taray\u0131c\u0131daki oturum kapat\u0131lacak. Oturumu kapatmak i\xE7in d\xFC\u011Fmeye bas.</p>
-<form method="post" action="/settings/logout"><p><button class="primary" type="submit">\xC7\u0131k\u0131\u015F yap</button></p></form>
-<p class="muted" style="margin-bottom:0"><a href="${esc2(origin)}/">panel</a></p></div>` }));
-    const user = this.cookieUser(req);
-    let revoked = 0;
-    if (user) {
-      revoked = this.o.store.revokeUser(user);
-      this.o.store.signOut(user);
-    }
-    this.o.audit?.({ ev: "settings_logout", user: user ?? "-", revoked });
-    res.setHeader("set-cookie", "ht_s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
-    const body = `${heading("\xC7\u0131k\u0131\u015F yap\u0131ld\u0131")}
-<div class="card">
-<p>${revoked} MCP oturumu sunucuda iptal edildi; ba\u011Flant\u0131 d\xFC\u015Ft\xFC.</p>
-<p><strong>Son ad\u0131m (Claude taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
-<p><a class="btn" href="${esc2(origin)}/settings">Tekrar giri\u015F</a></p>
-</div>`;
-    this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body }));
-  }
-  async tokenLogin(req, res, origin) {
-    if (req.method !== "POST") return this.loginPage(res);
-    const p = await this.body(req);
-    const given = String(p?.get("token") ?? "").trim();
-    const want = this.o.operatorToken ?? "";
-    if (!want || given.length !== want.length || !crypto15.timingSafeEqual(Buffer.from(given), Buffer.from(want)))
-      return this.loginPage(res, "Token yanl\u0131\u015F.");
-    const user = "operator";
-    this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "t"), origin.startsWith("https://"), this.sessionTtlS());
-    this.o.audit?.({ ev: "settings_login", user, via: "token" });
-    return this.redirect(res, origin);
-  }
-  // ---- GitHub device flow (ayarlar için) ----------------------------------------------------
-  gh() {
-    return (this.o.github?.webBase ?? "https://github.com").replace(/\/+$/, "");
-  }
-  ghApi() {
-    return (this.o.github?.apiBase ?? "https://api.github.com").replace(/\/+$/, "");
-  }
-  async startLogin(req, res, origin) {
-    const gh = this.o.github;
-    if (!gh?.clientId) return this.loginPage(res, "GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F.");
-    const dc = await this.ghJson(`${this.gh()}/login/device/code`, {
-      method: "POST",
-      headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: gh.clientId, scope: "read:user user:email" }).toString()
-    });
-    if (!dc || typeof dc.device_code !== "string") return this.loginPage(res, "GitHub'dan kod al\u0131namad\u0131, tekrar dene.");
-    const t = crypto15.randomBytes(18).toString("base64url");
-    this.pending.set(t, {
-      deviceCode: dc.device_code,
-      userCode: String(dc.user_code),
-      verifyUri: typeof dc.verification_uri === "string" ? dc.verification_uri : `${this.gh()}/login/device`,
-      intervalS: Math.max(5, Math.min(30, Number(dc.interval) || 5)),
-      exp: Date.now() + 6e5,
-      nextPoll: 0
-    });
-    for (const [k, v] of this.pending) if (v.exp < Date.now() || this.pending.size > 32) this.pending.delete(k);
-    const next = `/settings/poll?t=${encodeURIComponent(t)}`;
-    const body = `${heading("GitHub ile giri\u015F")}
-<div class="card">
-<p><strong>1.</strong> <a href="${esc2(this.pending.get(t).verifyUri)}" target="_blank" rel="noreferrer">${esc2(this.pending.get(t).verifyUri)}</a> adresini a\xE7.</p>
-<p><strong>2.</strong> Kodu gir: <code class="code">${esc2(this.pending.get(t).userCode)}</code></p>
-<p><strong>3.</strong> Bu sayfa kendili\u011Finden devam eder.</p>
-</div>
-<meta http-equiv="refresh" content="5;url=${esc2(next)}">`;
-    this.html(res, 200, page({ title: "Ayarlar \xB7 GitHub", subtitle: "settings", body }));
-  }
-  async poll(req, res, origin) {
-    const t = new URL(req.url ?? "/", origin).searchParams.get("t") ?? "";
-    const p = this.pending.get(t);
-    if (!p) return this.loginPage(res, "Giri\u015F oturumu bulunamad\u0131, tekrar dene.");
-    if (p.exp < Date.now()) {
-      this.pending.delete(t);
-      return this.loginPage(res, "Kodun s\xFCresi doldu, tekrar dene.");
-    }
-    if (Date.now() < 0) return this.loginPage(res);
-    if (Date.now() < p.nextPoll) return this.html(res, 200, page({ title: "Bekleniyor", body: `<p class="muted">GitHub onay\u0131 bekleniyor\u2026</p><meta http-equiv="refresh" content="5;url=/settings/poll?t=${encodeURIComponent(t)}">` }));
-    p.nextPoll = Date.now() + p.intervalS * 1e3;
-    const tok = await this.ghJson(`${this.gh()}/login/oauth/access_token`, {
-      method: "POST",
-      headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: this.o.github.clientId, device_code: p.deviceCode, grant_type: "urn:ietf:params:oauth:grant-type:device_code" }).toString()
-    });
-    const err = typeof tok?.error === "string" ? tok.error : "";
-    if (err === "authorization_pending" || err === "slow_down") {
-      if (err === "slow_down") p.intervalS = Math.min(30, p.intervalS + 5);
-      return this.html(res, 200, page({ title: "Bekleniyor", body: `<p class="muted">GitHub onay\u0131 bekleniyor\u2026</p><meta http-equiv="refresh" content="5;url=/settings/poll?t=${encodeURIComponent(t)}">` }));
-    }
-    if (!tok || typeof tok.access_token !== "string") {
-      this.pending.delete(t);
-      return this.loginPage(res, "GitHub giri\u015Fi reddedildi ya da s\xFCresi doldu.");
-    }
-    const headers = { authorization: `Bearer ${tok.access_token}`, accept: "application/vnd.github+json", "user-agent": "hardtools-settings" };
-    const who = await this.ghJson(`${this.ghApi()}/user`, { headers });
-    const login = String(who?.login ?? "").toLowerCase();
-    if (!login) {
-      this.pending.delete(t);
-      return this.loginPage(res, "GitHub kimli\u011Fi okunamad\u0131.");
-    }
-    const allowed = this.o.github?.allowAny ? true : (this.o.github?.allowedLogins ?? []).map((v) => v.toLowerCase()).includes(login);
-    if (!allowed) {
-      this.pending.delete(t);
-      return this.loginPage(res, `Bu GitHub hesab\u0131na izin verilmiyor (${login}).`);
-    }
-    this.pending.delete(t);
-    this.setCookie(res, this.o.store.cookieFor(login, this.sessionTtlS()), origin.startsWith("https://"), this.sessionTtlS());
-    this.o.audit?.({ ev: "settings_login", user: login, via: "github" });
-    return this.redirect(res, origin);
-  }
-  async ghJson(url, init) {
-    try {
-      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(1e4) });
-      return await r.json();
-    } catch {
-      return null;
-    }
-  }
-};
-
 // src/index.ts
 function arg(name) {
   const i = process.argv.indexOf(name);
@@ -31846,17 +32960,20 @@ async function main() {
     console.log(VERSION);
     return;
   }
+  const pi = process.argv.indexOf("--policy");
+  if (pi !== -1) process.exit(runPolicyCli(process.argv.slice(pi + 1), { configPath: defaultConfigPath(), knownTools: ALL_TOOLS }));
   if (arg("--verify")) {
-    const r = verifyAuditFile(arg("--verify"), arg("--expect-head"));
+    const r = verifyAuditChain(arg("--verify"), arg("--expect-head"));
     console.log(JSON.stringify(r));
     process.exit(r.ok ? 0 : 2);
   }
   const profile = arg("--profile");
   const httpMode = process.argv.includes("--http");
   let policy = loadPolicy({ profile });
+  assertKnownTools(policy, ALL_TOOLS);
   if (process.argv.includes("--local-user")) {
     const i = process.argv.indexOf("--local-user");
-    const stateDir2 = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path22.join(policy.audit.dir, "state") : void 0);
+    const stateDir2 = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path24.join(policy.audit.dir, "state") : void 0);
     process.exit(await localUserCli(process.argv.slice(i + 1).filter((a) => !["--password-stdin"].includes(a) || true), { stateDir: stateDir2 }));
   }
   if (httpMode) {
@@ -31871,12 +32988,12 @@ async function main() {
       await probeWorkspaceHttps(policy);
     }
   }
-  const audit = new Audit(policy.audit.dir, policy.audit.failClosed);
+  const audit = new Audit(policy.audit.dir, policy.audit.failClosed, void 0, { maxBytes: policy.audit.maxSegmentBytes, keep: policy.audit.keepSegments });
   audit.write({ ev: "start", version: VERSION, profile: policy.profile, transport: httpMode ? "http" : "stdio", roots: policy.roots, shell: policy.shell.enabled, write: policy.fs.writeEnabled, ...policy.shellWorker && { workspaceHttps: Boolean(policy.workspaceHttps) } });
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
   if (!httpMode) {
     const stdioRoot = policy.roots[0];
-    const stdioOpts = stdioRoot && stdioRoot !== path22.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : void 0;
+    const stdioOpts = stdioRoot && stdioRoot !== path24.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : void 0;
     await createServer(policy, audit, void 0, void 0, void 0, stdioOpts).connect(new StdioServerTransport());
     return;
   }
@@ -31900,7 +33017,7 @@ async function main() {
   const loginFree = isPublic && (publicMode === "key" || publicTools !== null || anonAll);
   const loginRequired = isPublic && !loginFree;
   if (isPublic) console.error(`[hardtools] public connector mode=${publicMode}; tools=${publicTools ? [...publicTools].join(",") : "all"}; ${loginFree ? "no OAuth challenge" : "login required (bearer or OAuth)"}${anonAll && !publicTools ? " (HARDTOOLS_PUBLIC_ANON: tam set giri\u015Fsiz)" : ""}`);
-  const keyId = publicKey ? crypto16.createHash("sha256").update(publicKey).digest("hex").slice(0, 12) : "open";
+  const keyId = publicKey ? crypto18.createHash("sha256").update(publicKey).digest("hex").slice(0, 12) : "open";
   const publicOwner = (viaKey) => viaKey ? `public:${keyId}` : "public";
   const token = process.env.HARDTOOLS_HTTP_TOKEN ?? "";
   const operatorConfigured = (process.env.HARDTOOLS_OPERATOR_TOKEN ?? "").trim().length >= 16;
@@ -31919,11 +33036,11 @@ async function main() {
   const ghLogins = (process.env.HARDTOOLS_OAUTH_ALLOWED_LOGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const ghEmails = (process.env.HARDTOOLS_OAUTH_ALLOWED_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const ghAllowAny = ["1", "true", "yes", "*"].includes((process.env.HARDTOOLS_OAUTH_ALLOW_ANY ?? "").trim().toLowerCase()) || ghLogins.includes("*") || ghEmails.includes("*");
-  const stateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path22.join(policy.audit.dir, "state") : void 0);
-  const stateFile = (name) => stateDir ? path22.join(stateDir, name) : void 0;
-  const memoryDir = stateDir ? path22.join(stateDir, "memory") : void 0;
-  const persistKey = stateDir ? path22.join(stateDir, "persist.key") : void 0;
-  const persistFile = (name) => stateDir ? new StateFile(path22.join(stateDir, name), persistKey) : void 0;
+  const stateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path24.join(policy.audit.dir, "state") : void 0);
+  const stateFile = (name) => stateDir ? path24.join(stateDir, name) : void 0;
+  const memoryDir = stateDir ? path24.join(stateDir, "memory") : void 0;
+  const persistKey = stateDir ? path24.join(stateDir, "persist.key") : void 0;
+  const persistFile = (name) => stateDir ? new StateFile(path24.join(stateDir, name), persistKey) : void 0;
   const undoState = persistFile("undo.enc"), schedState = persistFile("schedule.enc");
   let github;
   if (ghId) {
@@ -31981,13 +33098,13 @@ async function main() {
   const sharedUndo = new UndoJournal(undoState);
   const perSession = (process.env.HARDTOOLS_PER_SESSION_WORKSPACE ?? "0").trim() === "1";
   const baseRoot = policy.roots[0];
-  const baseIsFsRoot = Boolean(baseRoot) && baseRoot === path22.parse(baseRoot).root;
+  const baseIsFsRoot = Boolean(baseRoot) && baseRoot === path24.parse(baseRoot).root;
   const sessionBase = baseRoot && !baseIsFsRoot ? baseRoot : void 0;
   const sessionsFile = stateFile("sessions.json");
   const sessMap = /* @__PURE__ */ new Map();
   if (sessionsFile) {
     try {
-      const d = JSON.parse(fs20.readFileSync(sessionsFile, "utf8"));
+      const d = JSON.parse(fs22.readFileSync(sessionsFile, "utf8"));
       for (const r of d.items ?? []) if (r?.sid && r?.dir) sessMap.set(r.sid, { owner: r.owner ?? "", dir: r.dir, last: r.last ?? 0 });
     } catch {
     }
@@ -32000,45 +33117,45 @@ async function main() {
       try {
         const now = Date.now();
         for (const [sid, r] of sessMap) if (now - r.last > 7 * 24 * 36e5) sessMap.delete(sid);
-        fs20.mkdirSync(path22.dirname(sessionsFile), { recursive: true, mode: 448 });
+        fs22.mkdirSync(path24.dirname(sessionsFile), { recursive: true, mode: 448 });
         const tmp = sessionsFile + ".tmp";
-        fs20.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...sessMap].map(([sid, r]) => ({ sid, ...r })) }), { mode: 384 });
-        fs20.renameSync(tmp, sessionsFile);
+        fs22.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...sessMap].map(([sid, r]) => ({ sid, ...r })) }), { mode: 384 });
+        fs22.renameSync(tmp, sessionsFile);
       } catch {
       }
     }, 250);
     sessSaveTimer.unref?.();
   };
   const mkRoot = (dir, owner) => {
-    fs20.mkdirSync(dir, { recursive: true, mode: 448 });
+    fs22.mkdirSync(dir, { recursive: true, mode: 448 });
     if (owner) writeMarker(dir, owner, userFor(owner));
     return dir;
   };
   const accountRootForUser = (user) => {
-    const dir = path22.join(baseRoot, "a-" + crypto16.createHash("sha256").update("user\0" + user.toLowerCase()).digest("hex").slice(0, 16));
+    const dir = path24.join(baseRoot, "a-" + crypto18.createHash("sha256").update("user\0" + user.toLowerCase()).digest("hex").slice(0, 16));
     mkRoot(dir);
     writeMarker(dir, "user:" + user, user);
     return dir;
   };
   const accountRoot = (owner) => accountRootForUser(userFor(owner));
-  const sessionRoot = (sid, owner) => mkRoot(path22.join(sessionBase, "u-" + crypto16.createHash("sha256").update("sid\0" + sid).digest("hex").slice(0, 16)), owner);
+  const sessionRoot = (sid, owner) => mkRoot(path24.join(sessionBase, "u-" + crypto18.createHash("sha256").update("sid\0" + sid).digest("hex").slice(0, 16)), owner);
   const countFiles = (dir, limit = 25) => {
     let n = 0;
     const walk = (d, depth) => {
       if (n >= limit || depth > 3) return;
       let names;
       try {
-        names = fs20.readdirSync(d);
+        names = fs22.readdirSync(d);
       } catch {
         return;
       }
       for (const name of names) {
         if (n >= limit) return;
         if (name.startsWith(".")) continue;
-        const abs = path22.join(d, name);
+        const abs = path24.join(d, name);
         let st;
         try {
-          st = fs20.lstatSync(abs);
+          st = fs22.lstatSync(abs);
         } catch {
           continue;
         }
@@ -32051,14 +33168,14 @@ async function main() {
     return n;
   };
   const adoptLatestSession = (owner, accountDir) => {
-    const marker = path22.join(accountDir, ".ht-adopted");
-    if (fs20.existsSync(marker) || countFiles(accountDir) > 0) return void 0;
-    const mine = [...sessMap.entries()].filter(([, r]) => r.owner === owner && r.dir !== accountDir && fs20.existsSync(r.dir)).sort((a, b) => b[1].last - a[1].last);
+    const marker = path24.join(accountDir, ".ht-adopted");
+    if (fs22.existsSync(marker) || countFiles(accountDir) > 0) return void 0;
+    const mine = [...sessMap.entries()].filter(([, r]) => r.owner === owner && r.dir !== accountDir && fs22.existsSync(r.dir)).sort((a, b) => b[1].last - a[1].last);
     for (const [, rec] of mine) {
       if (countFiles(rec.dir) === 0) continue;
       const r = adoptInto(rec.dir, accountDir);
       try {
-        fs20.writeFileSync(marker, JSON.stringify({ from: rec.dir, at: Date.now(), moved: r.moved }), { mode: 384 });
+        fs22.writeFileSync(marker, JSON.stringify({ from: rec.dir, at: Date.now(), moved: r.moved }), { mode: 384 });
       } catch {
       }
       audit.write({ ev: "workspace_adopt", owner, from: rec.dir, to: accountDir, moved: r.moved, skipped: r.skipped });
@@ -32070,15 +33187,15 @@ async function main() {
   const seedFromUser = (owner, dir) => {
     try {
       const from = accountRoot(owner);
-      if (path22.resolve(from) === path22.resolve(dir)) return;
+      if (path24.resolve(from) === path24.resolve(dir)) return;
       const m = measure(from);
       if (!m.files || m.files > 2e3 || m.bytes > 64 * 1024 * 1024) return;
-      for (const name of fs20.readdirSync(from)) {
+      for (const name of fs22.readdirSync(from)) {
         if (name === ".ht-owner" || name === ".hardtools" || name === ".ht-trash" || name === ".recycle") continue;
-        const src = path22.join(from, name), dst = path22.join(dir, name);
-        if (fs20.existsSync(dst)) continue;
+        const src = path24.join(from, name), dst = path24.join(dir, name);
+        if (fs22.existsSync(dst)) continue;
         try {
-          fs20.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
+          fs22.cpSync(src, dst, { recursive: true, errorOnExist: false, force: false });
         } catch {
         }
       }
@@ -32117,8 +33234,8 @@ async function main() {
       res.end(JSON.stringify({ error: msg }));
     };
     try {
-      const path23 = (req.url ?? "").split("?")[0];
-      if (path23 === "/healthz") {
+      const path25 = (req.url ?? "").split("?")[0];
+      if (path25 === "/healthz") {
         res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({
           ok: true,
@@ -32133,12 +33250,12 @@ async function main() {
       }
       const h = String(req.headers.host ?? "").toLowerCase();
       if (!allowedHosts.has(h)) return send(403, "host not allowed");
-      if (path23 === "/" || path23 === "/local" || path23.startsWith("/local/") || path23 === "/settings" || path23.startsWith("/settings/") || path23 === "/workspaces" || path23 === "/operator" || path23.startsWith("/operator/")) {
-        if (await settingsUI.handle(req, res, path23)) return;
+      if (path25 === "/" || path25 === "/local" || path25.startsWith("/local/") || path25 === "/settings" || path25.startsWith("/settings/") || path25 === "/workspaces" || path25 === "/operator" || path25.startsWith("/operator/")) {
+        if (await settingsUI.handle(req, res, path25)) return;
       }
-      if (sharedInputs.handle(req, res, path23, oauth.origin(req))) return;
+      if (sharedInputs.handle(req, res, path25, oauth.origin(req))) return;
       const sameOrigin = req.headers.origin === oauth.origin(req);
-      const tokenProtected = path23.startsWith("/settings/");
+      const tokenProtected = path25.startsWith("/settings/");
       const tunnelOrigin = Boolean(process.env.PUBLIC_BASE_URL) && req.headers.origin === `https://localhost:${port}`;
       if (req.headers.origin && !sameOrigin && !tokenProtected && !tunnelOrigin) return send(403, `browser origins are not allowed (got ${req.headers.origin}, want ${oauth.origin(req)})`);
       const ip = req.socket.remoteAddress ?? "?";
@@ -32154,17 +33271,17 @@ async function main() {
       b.n++;
       hits.set(ip, b);
       if (b.n > 120) return send(429, "rate limited");
-      if (sharedShares.download(req, res, path23)) return;
-      if (req.method === "GET" && path23 === "/connect") {
-        return connectPage(req, res, path23, loginFree && publicMode === "key" && publicKey ? publicKey : "");
+      if (sharedShares.download(req, res, path25)) return;
+      if (req.method === "GET" && path25 === "/connect") {
+        return connectPage(req, res, path25, loginFree && publicMode === "key" && publicKey ? publicKey : "");
       }
       if (loginFree) {
-        if (/^\/(?:\.well-known\/|register$|authorize$|token$|oauth\/|invite\/)/.test(path23)) return send(404, "not found");
-        if (req.method === "GET" && (path23 === "/connect" || /^\/c\/[A-Za-z0-9_-]{16,128}$/.test(path23))) return connectPage(req, res, path23, publicMode === "key" && publicKey ? publicKey : "");
+        if (/^\/(?:\.well-known\/|register$|authorize$|token$|oauth\/|invite\/)/.test(path25)) return send(404, "not found");
+        if (req.method === "GET" && (path25 === "/connect" || /^\/c\/[A-Za-z0-9_-]{16,128}$/.test(path25))) return connectPage(req, res, path25, publicMode === "key" && publicKey ? publicKey : "");
       } else if (await oauth.handle(req, res)) return;
-      const keyPath = /^\/c\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(path23);
-      const localPath = /^\/lc\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(path23);
-      const isMcpPath = path23 === "/mcp" || keyPath !== null || localPath !== null;
+      const keyPath = /^\/c\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(path25);
+      const localPath = /^\/lc\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(path25);
+      const isMcpPath = path25 === "/mcp" || keyPath !== null || localPath !== null;
       if (!isMcpPath) return send(404, "not found");
       const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
       let owner = m ? hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1]) : null;
@@ -32174,7 +33291,7 @@ async function main() {
       }
       if (!owner && loginFree) {
         if (keyPath && publicKey && equalSecret(keyPath[1], publicKey)) owner = publicOwner(true);
-        else if (path23 === "/mcp" && publicMode !== "key") owner = publicOwner(false);
+        else if (path25 === "/mcp" && publicMode !== "key") owner = publicOwner(false);
       }
       if (!owner) {
         return send(
@@ -32214,14 +33331,14 @@ async function main() {
       } else if (perSession && owner !== "static" && baseRoot && !baseIsFsRoot && sessionBase) {
         const rec = sid ? sessMap.get(sid) : void 0;
         const liveBase = policy.roots[0];
-        const recFresh = Boolean(rec && rec.owner === owner && fs20.existsSync(rec.dir) && pathDir(rec.dir) === liveBase && pathBase(rec.dir).startsWith("u-"));
+        const recFresh = Boolean(rec && rec.owner === owner && fs22.existsSync(rec.dir) && pathDir(rec.dir) === liveBase && pathBase(rec.dir).startsWith("u-"));
         if (rec && !recFresh && sid) sessMap.delete(sid);
         if (rec && recFresh && rec.dir) {
           workDir = rec.dir;
           rec.last = Date.now();
           saveSessions();
         } else if (isInit && !sid) {
-          sid = crypto16.randomBytes(18).toString("base64url");
+          sid = crypto18.randomBytes(18).toString("base64url");
           workDir = sessionRoot(sid, owner);
           if (baseRoot && !baseIsFsRoot) seedFromUser(owner, workDir);
           sessMap.set(sid, { owner, dir: workDir, last: Date.now() });
@@ -32287,6 +33404,8 @@ async function main() {
   });
   const settingsUI = new SettingsUI({
     store: settingsStore,
+    // Browser-only policy editor; opens only when the running profile is "custom".
+    policy: new PolicyAdmin({ configPath: defaultConfigPath(), running: policy, knownTools: ALL_TOOLS, audit: (e) => audit.write(e) }),
     local: localAccounts,
     reservedLogin: (n) => settingsStore.hasUser(n) && !localAccounts.has(n),
     operatorToken: hasToken ? token : void 0,
@@ -32325,12 +33444,12 @@ async function main() {
     const us = settingsStore.get(user);
     let p = policy;
     const shell = { ...policy.shell };
-    if (us.allowlistEnabled && us.allowedCommands.length) shell.allowCommands = us.allowedCommands;
+    if (us.allowlistEnabled && us.allowedCommands.length) shell.allowCommands = policy.custom ? narrowAllowCommands(policy.shell.allowCommands, us.allowedCommands) : us.allowedCommands;
     const net3 = { ...policy.net };
     if (!us.networkEnabled) {
       net3.enabled = false;
     } else if (us.allowlistEnabled && us.allowedUrls.length) {
-      net3.allowDomains = us.allowedUrls.map((u) => {
+      const userDomains = us.allowedUrls.map((u) => {
         const raw = String(u ?? "").trim();
         if (!raw) return "";
         if (raw.includes("*") || raw.includes("?")) return raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
@@ -32340,12 +33459,13 @@ async function main() {
           return raw;
         }
       }).filter(Boolean);
+      net3.allowDomains = policy.custom ? narrowAllowDomains(policy.net.allowDomains, userDomains) : userDomains;
       net3.requireAllowDomains = true;
     }
     p = { ...policy, shell, net: net3 };
     return p;
   };
-  const connectPage = (req, res, path23, key) => {
+  const connectPage = (req, res, path25, key) => {
     const origin = oauth.origin(req);
     const base = key ? `${origin}/c/${key}` : `${origin}/mcp`;
     const others = key ? `${origin}/mcp` : "";
@@ -32359,7 +33479,7 @@ async function main() {
 <div class="card"><textarea readonly onclick="this.select()">${esc2(base)}</textarea></div>
 <ol><li>Ad: <code>hardtools</code></li><li>Uzak MCP sunucu adresi: <code>${esc2(base)}</code></li>${others ? `<li>Anahtar gerekmez; bu adres yaln\u0131zca s\u0131n\u0131rl\u0131 ara\xE7lar\u0131 a\xE7ar. Tam yetki i\xE7in <code>/c/&lt;anahtar&gt;</code> adresini kullan.</li>` : `<li>Bu adres anahtar\u0131n kendisidir: payla\u015Fma.</li>`}</ol>
 <p class="muted">Ba\u011Fland\u0131ktan sonra ara\xE7lar sohbette g\xF6r\xFCn\xFCr. Sunucu d\xFC\u015Ferse <code>/healthz</code> izleyicisi ve konteyner g\xF6zc\xFCs\xFC yeniden ba\u015Flat\u0131r.</p>
-${path23 !== "/connect" ? `<p class="muted"><a href="${origin}/connect">ba\u011Flanma sayfas\u0131</a> \xB7 <a href="${origin}/settings">ayarlar</a></p>` : ""}`
+${path25 !== "/connect" ? `<p class="muted"><a href="${origin}/connect">ba\u011Flanma sayfas\u0131</a> \xB7 <a href="${origin}/settings">ayarlar</a></p>` : ""}`
     });
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-frame-options": "DENY", "x-content-type-options": "nosniff", "content-security-policy": PAGE_CSP });
     res.end(html);
