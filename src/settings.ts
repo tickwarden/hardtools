@@ -7,7 +7,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { page as uiPage, esc, heading, PAGE_CSP } from "./ui.js";
-import { renderPolicyBody, type PolicyAdmin, type PolicyPageState } from "./panel-policy.js";
+import { policyToc, renderPolicyBody, type PolicyAdmin, type PolicyPageState } from "./panel-policy.js";
 import type { LocalAccounts } from "./localauth.js";
 import { randomPassword } from "./local-cli.js";
 import type { OperatorHost, OperatorAccount } from "./operator-tool.js";
@@ -396,7 +396,7 @@ export class SettingsUI {
     const body = `${heading("Devam ediliyor")}
 <p class="muted">${esc(note)}</p>
 <div class="card"><p><a class="btn" href="${esc(to)}" data-once>Devam et</a></p>
-<p class="muted" style="margin-bottom:0"><code>${esc(to)}</code></p></div>
+<p class="muted flush-bottom"><code>${esc(to)}</code></p></div>
 <meta http-equiv="refresh" content="0;url=${esc(to)}">`;
     this.html(res, 200, uiPage({
       title: "Devam ediliyor", subtitle: "devam", body,
@@ -417,14 +417,14 @@ export class SettingsUI {
     ].map(t => `<a class="tile" href="${t.href}"><b>${esc(t.title)}</b><span>${esc(t.note)}</span></a>`).join("");
     const body = `${heading("Panel", user ? `Giriş: ${user}` : "Bağlantı adresini kopyala, sayfalara göz at.")}
 <div class="card">
-<h2 style="margin-top:0">MCP adresi</h2>
+<h2 class="flush-top">MCP adresi</h2>
 <p class="muted">Bu adresi Claude'da “Connector ekle” alanına yapıştır. Başkası da kopyalayıp kendi hesabıyla ekleyebilir;${localConnector ? " bu adres yalnızca senin yerel hesabına bağlıdır." : " giriş kendi hesabıyla yapılır."} Bu hesaba bağlı <strong>tüm sohbetler aynı çalışma alanını</strong> görür; başka hesabın dosyaları görünmez.</p>
 <div class="copybox"><input id="mcp" type="text" readonly value="${esc(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
-<p class="muted" style="margin-bottom:0">${localConnector ? 'Anahtar sızdıysa <a href="/local">yerel hesap sayfasından</a> yenileyebilirsin.' : `Sunucu: <code>${esc(origin)}</code>`}</p>
+<p class="muted flush-bottom">${localConnector ? 'Anahtar sızdıysa <a href="/local">yerel hesap sayfasından</a> yenileyebilirsin.' : `Sunucu: <code>${esc(origin)}</code>`}</p>
 </div>
 <h2>Sayfalar</h2>
 <div class="tiles">${tiles}</div>
-${user ? `<form method="post" action="/settings/logout" style="margin:0"><p class="muted" style="margin:0"><button class="ghost" type="submit">çıkış yap</button></p></form>` : `<p class="muted"><a href="/settings">giriş yap</a> · <a href="/local">yerel hesap</a></p>`}`;
+${user ? `<form method="post" action="/settings/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">çıkış yap</button></p></form>` : `<p class="muted"><a href="/settings">giriş yap</a> · <a href="/local">yerel hesap</a></p>`}`;
     this.html(res, 200, uiPage({ title: "Panel", subtitle: "panel", body }));
   }
 
@@ -446,13 +446,13 @@ ${user ? `<form method="post" action="/settings/logout" style="margin:0"><p clas
     const body = `${heading("Yerel hesap", "GitHub hesabın yoksa ya da GitHub girişi çalışmıyorsa buradan gir.")}
 ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}</p>` : ""}
 ${mine ? `<div class="card">
-<h2 style="margin-top:0">Giriş: ${esc(mine.user)}</h2>
+<h2 class="flush-top">Giriş: ${esc(mine.user)}</h2>
 <p class="muted">Bu tarayıcı ${esc(mine.user)} hesabıyla giriş yapmış. Bağlantı adresin:</p>
 <div class="copybox"><input id="lc" type="text" readonly value="${esc(this.origin(req) + "/lc/" + mine.connector)}"><button type="button" data-copy="#lc">Kopyala</button></div>
 <form method="post" action="/local/connector"><p><button type="submit" data-once>Bağlantı anahtarını yenile</button></p></form>
-<p class="muted" style="margin-bottom:0"><form method="post" action="/settings/logout" style="display:inline"><button class="ghost" type="submit">çıkış yap</button></form> · <a href="/">panel</a></p>
+<p class="muted flush-bottom"><form method="post" action="/settings/logout" class="inline"><button class="ghost" type="submit">çıkış yap</button></form> · <a href="/">panel</a></p>
 </div>` : `<div class="card">
-<h2 style="margin-top:0">Giriş</h2>
+<h2 class="flush-top">Giriş</h2>
 <form method="post" action="/local/login" autocomplete="on">
   ${keep ? `<input type="hidden" name="next" value="${esc(keep)}">` : ""}
   <label for="lu">Kullanıcı adı</label>
@@ -461,10 +461,10 @@ ${mine ? `<div class="card">
   <input id="lp" name="password" type="password" autocomplete="current-password" required>
   <p><button class="primary" type="submit">Giriş yap</button></p>
 </form>
-<p class="muted" style="margin-bottom:0">Parolanı unuttuysan <a href="/operator">yönetici paneli</a> yenisini üretir; hesabın hiç yoksa aşağıdan aç.</p>`}
+<p class="muted flush-bottom">Parolanı unuttuysan <a href="/operator">yönetici paneli</a> yenisini üretir; hesabın hiç yoksa aşağıdan aç.</p>`}
 </div>
 ${mine ? "" : canReg ? `<div class="card">
-<h2 style="margin-top:0">Hesap aç</h2>
+<h2 class="flush-top">Hesap aç</h2>
 <p class="muted">${la?.count() === 0 ? "Bu sunucuda henüz yerel hesap yok: ilk hesabı sen açacaksın." : "Yeni yerel hesap aç."} Parola en az 10 karakter, iki tür karakter içermeli.</p>
 <form method="post" action="/local/register" autocomplete="off">
   ${keep ? `<input type="hidden" name="next" value="${esc(keep)}">` : ""}
@@ -475,7 +475,7 @@ ${mine ? "" : canReg ? `<div class="card">
   <p><button type="submit">Hesap aç</button></p>
 </form>
 </div>` : `<div class="card">
-<h2 style="margin-top:0">Hesap aç</h2>
+<h2 class="flush-top">Hesap aç</h2>
 <p class="muted">Bu sunucuda kayıt <strong>davet koduna</strong> bağlı (${la?.count() ?? 0} yerel hesap var). Kodu yönetici üretir; sen yalnızca bir kez kullanabilirsin.</p>
 <form method="post" action="/local/register" autocomplete="off">
   ${keep ? `<input type="hidden" name="next" value="${esc(keep)}">` : ""}
@@ -487,10 +487,10 @@ ${mine ? "" : canReg ? `<div class="card">
   <input id="rp" name="password" type="password" autocomplete="new-password" required>
   <p><button type="submit">Hesap aç</button></p>
 </form>
-<p class="muted" style="margin-bottom:0">Kod yoksa <a href="/operator">yönetici panelinden</a> üret (tarayıcıdan; terminal gerekmez).</p>
+<p class="muted flush-bottom">Kod yoksa <a href="/operator">yönetici panelinden</a> üret (tarayıcıdan; terminal gerekmez).</p>
 </div>`}
 ${mine ? `<div class="card">
-<h2 style="margin-top:0">Parola değiştir</h2>
+<h2 class="flush-top">Parola değiştir</h2>
 <form method="post" action="/local/password" autocomplete="off">
   <label for="cp">Mevcut parola</label>
   <input id="cp" name="current" type="password" autocomplete="current-password" required>
@@ -607,11 +607,11 @@ ${mine ? `<div class="card">
 ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}</p>` : ""}
 <div class="card"><div class="tablewrap"><table>
 <thead><tr><th>Dizin</th><th>Tür</th><th>Dosya</th><th>Boyut</th><th>Son kullanım</th><th></th></tr></thead>
-<tbody>${rows.map(r => `<tr${r.current ? ' style="font-weight:600"' : ""}>
+<tbody>${rows.map(r => `<tr${r.current ? ' class="current"' : ""}>
 <td><code>${esc(r.rel)}</code>${r.current ? ' <span class="pill">bu hesap</span>' : ""}${esc(r.rel) === path.basename(cur()) ? ' <span class="pill on">etkin</span>' : ""}</td>
 <td>${r.kind === "account" ? "hesap" : "sohbet"}${r.user ? ` · ${esc(r.user)}` : ""}</td>
 <td>${r.files}${r.scratchFiles ? ` <span class="muted">(+${r.scratchFiles} iskelet)</span>` : ""}</td><td>${kb(r.bytes)}${r.scratchBytes ? ` <span class="muted">+ ${kb(r.scratchBytes)} iskelet</span>` : ""}</td><td>${new Date(r.lastUsed).toISOString().replace("T", " ").slice(0, 16)}</td>
-<td>${r.current ? "" : `<form method="post" action="/workspaces" style="margin:0" onsubmit="return confirm('${esc(r.rel)} dizinindeki dosyalar hesap köküne taşınacak. Var olan dosyalar korunur. Devam?')"><input type="hidden" name="adopt" value="${esc(r.rel)}"><button type="submit" data-once>Devral</button></form>`}</td>
+<td>${r.current ? "" : `<form class="flush" method="post" action="/workspaces" onsubmit="return confirm('${esc(r.rel)} dizinindeki dosyalar hesap köküne taşınacak. Var olan dosyalar korunur. Devam?')"><input type="hidden" name="adopt" value="${esc(r.rel)}"><button type="submit" data-once>Devral</button></form>`}</td>
 </tr>`).join("") || `<tr><td colspan="6" class="muted">Kayıt yok.</td></tr>`}</tbody></table></div></div>
 <p class="muted">Aynı listeyi modelden de isteyebilirsin: <code>ht_workspace {"action":"list"}</code> · devam: <code>ht_workspace {"action":"adopt","dir":"u-…"}</code></p>
 <p class="muted"><a href="/">panel</a> · <a href="/settings">ayarlar</a></p>`;
@@ -794,7 +794,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
 <li>Kaydet → makine yeniden başlar (<b>Machines</b> → <b>Restart</b> de yeter).</li>
 <li>Bu sayfayı yenile ve anahtarı gir.</li>
 </ol>
-<p class="muted" style="margin-bottom:0">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
+<p class="muted flush-bottom">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
 </div>
 <p class="muted"><a href="/local">yerel hesap</a> · <a href="/">panel</a></p>`;
     this.html(res, 200, uiPage({ title: "Yönetici paneli", subtitle: "operator", body }));
@@ -809,7 +809,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
     const revealId = new URL(req.url ?? "/", "http://x").searchParams.get("reveal");
     const rev = revealId ? this.opReveals.get(revealId) : undefined;
     const revealHtml = rev
-      ? `<div class="card"><p class="muted" style="margin-top:0">${esc(rev.note)} — bu değer 3 dakika boyunca görünür, sonra bir daha gösterilmez.</p>
+      ? `<div class="card"><p class="muted flush-top">${esc(rev.note)} — bu değer 3 dakika boyunca görünür, sonra bir daha gösterilmez.</p>
 <div class="copybox"><input id="rev" type="text" readonly value="${esc(rev.text)}"><button type="button" data-copy="#rev">Kopyala</button></div></div>`
       : "";
 
@@ -820,7 +820,7 @@ ${noticeHtml}
 <form method="post" action="/operator/login" autocomplete="off">
   <label for="opt">Yönetici anahtarı (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
   <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
-  <p class="row" style="margin-bottom:0"><button class="primary" type="submit">Giriş</button><a class="btn" href="/local">yerel hesap</a></p>
+  <p class="row flush-bottom"><button class="primary" type="submit">Giriş</button><a class="btn" href="/local">yerel hesap</a></p>
 </form>
 </div>
 <p class="muted">Anahtar sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> olarak tanımlıdır (Fly.io → Secrets). Kaybettiysen panodan yeni bir değer gir; makine yeniden başlarken eski oturumlar da düşer.</p>`;
@@ -836,9 +836,9 @@ ${noticeHtml}
 <td>${when(a.lastLogin)}</td>
 <td>${la && la.isLocked(a.user) ? '<span class="pill off">kilitli</span>' : '<span class="pill on">açık</span>'}</td>
 <td>
-<form method="post" action="/operator/passwd" style="margin:0" onsubmit="return confirm('${esc(a.user)} için yeni bir parola üretilsin mi? Eski parola ve açık oturumlar geçersiz olur.')"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Parola sıfırla</button></form>
-<form method="post" action="/operator/unlock" style="margin:0"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Kilidi aç</button></form>
-<form method="post" action="/operator/del" style="margin:0" onsubmit="return confirm('${esc(a.user)} hesabı silinsin mi? MCP adresi çalışmayı bırakır; dosyaları diskte kalır.')"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Sil</button></form>
+<form class="flush" method="post" action="/operator/passwd" onsubmit="return confirm('${esc(a.user)} için yeni bir parola üretilsin mi? Eski parola ve açık oturumlar geçersiz olur.')"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Parola sıfırla</button></form>
+<form method="post" action="/operator/unlock" class="flush"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Kilidi aç</button></form>
+<form class="flush" method="post" action="/operator/del" onsubmit="return confirm('${esc(a.user)} hesabı silinsin mi? MCP adresi çalışmayı bırakır; dosyaları diskte kalır.')"><input type="hidden" name="user" value="${esc(a.user)}"><button type="submit" data-once>Sil</button></form>
 </td></tr>`).join("");
 
     const viaTool = new URL(req.url ?? "/", "http://x").searchParams.get("tool") === "1";
@@ -848,7 +848,7 @@ ${noticeHtml}
     const body = `${heading("Yönetici paneli", "Davet kodu, hesap ve parola işlemleri. Bu sayfa MCP anahtarıyla değil, ayrı bir yönetici anahtarıyla korunur.")}
 ${noticeHtml}${toolHtml}${revealHtml}
 <div class="card">
-<h2 style="margin-top:0">Davet kodu üret</h2>
+<h2 class="flush-top">Davet kodu üret</h2>
 <p class="muted">Tek kullanımlıktır; kod yalnızca bir kez gösterilir ve süresi dolunca geçersiz olur. Kullanıcı kodu <a href="/local">/local</a> sayfasındaki <b>Hesap aç</b> bölümüne yazar.</p>
 <form method="post" action="/operator/invite">
   <label for="ttl">Geçerlilik</label>
@@ -858,22 +858,22 @@ ${noticeHtml}${toolHtml}${revealHtml}
     <option value="10080">7 gün</option>
     <option value="43200">30 gün</option>
   </select>
-  <p style="margin-bottom:0"><button class="primary" type="submit" data-once>Kod üret</button></p>
+  <p class="flush-bottom"><button class="primary" type="submit" data-once>Kod üret</button></p>
 </form>
-<p class="muted" style="margin-bottom:0">Bekleyen kod: <b>${la ? la.inviteCount() : 0}</b> · Hesap: <b>${accounts.length}</b> · Araç oturumu: <b>${this.opGrantActive() ? this.opGrantLeftS() + " sn" : "yok"}</b></p>
+<p class="muted flush-bottom">Bekleyen kod: <b>${la ? la.inviteCount() : 0}</b> · Hesap: <b>${accounts.length}</b> · Araç oturumu: <b>${this.opGrantActive() ? this.opGrantLeftS() + " sn" : "yok"}</b></p>
 </div>
 <div class="card">
-<h2 style="margin-top:0">Hesap aç (kodsuz)</h2>
+<h2 class="flush-top">Hesap aç (kodsuz)</h2>
 <form method="post" action="/operator/add" autocomplete="off">
   <label for="nu">Kullanıcı adı</label>
   <input id="nu" name="user" type="text" required placeholder="kucuk-harf-ve-rakam">
   <label for="np">Parola <span class="muted">(boş bırakırsan güçlü parola üretilir)</span></label>
   <input id="np" name="password" type="password" autocomplete="new-password" placeholder="boş = üret">
-  <p style="margin-bottom:0"><button class="primary" type="submit" data-once>Hesabı aç</button></p>
+  <p class="flush-bottom"><button class="primary" type="submit" data-once>Hesabı aç</button></p>
 </form>
 </div>
 <div class="card">
-<h2 style="margin-top:0">Kayıt modu</h2>
+<h2 class="flush-top">Kayıt modu</h2>
 <p class="muted">Şu an: <b>${esc(signup?.mode ?? "—")}</b> (${signup?.source === "operator" ? "operatör seçimi" : "ortam değişkeni"}). <code>first</code> = yalnızca hiç hesap yokken kayıt; <code>open</code> = herkese açık; <code>off</code> = kayıt kapalı (yalnızca panel/araç hesap açar).</p>
 <form method="post" action="/operator/signup">
   <label for="sg">Yeni mod</label>
@@ -883,17 +883,17 @@ ${noticeHtml}${toolHtml}${revealHtml}
     <option value="off"${signup?.mode === "off" ? " selected" : ""}>off — kapalı</option>
     <option value="env">ortam değişkenine dön</option>
   </select>
-  <p style="margin-bottom:0"><button type="submit" data-once>Kaydet</button></p>
+  <p class="flush-bottom"><button type="submit" data-once>Kaydet</button></p>
 </form>
 </div>
 <div class="card">
-<h2 style="margin-top:0">Hesaplar</h2>
+<h2 class="flush-top">Hesaplar</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Hesap</th><th>Oluşturma</th><th>Son giriş</th><th>Durum</th><th></th></tr></thead>
 <tbody>${rows || `<tr><td colspan="5" class="muted">Hesap yok.</td></tr>`}</tbody></table></div>
-<p class="muted" style="margin-bottom:0">"Parola sıfırla" güçlü bir parola üretir ve bir kez gösterir; parola hiçbir yerde saklanmaz (yalnızca scrypt özeti).</p>
+<p class="muted flush-bottom">"Parola sıfırla" güçlü bir parola üretir ve bir kez gösterir; parola hiçbir yerde saklanmaz (yalnızca scrypt özeti).</p>
 </div>
-<form method="post" action="/operator/logout" style="margin:0"><p class="muted" style="margin:0"><button class="ghost" type="submit">yönetici çıkışı</button></p></form>
+<form method="post" action="/operator/logout" class="flush"><p class="muted flush"><button class="ghost" type="submit">yönetici çıkışı</button></p></form>
 <p class="muted"><a href="/">panel</a> · <a href="/local">yerel hesap</a> · <a href="/workspaces">çalışma alanları</a>${this.o.policy ? ` · <a href="/operator/policy">politika</a>` : ""}</p>`;
     this.html(res, 200, uiPage({ title: "Yönetici paneli", subtitle: "operator", body, wide: true }));
     void origin;
@@ -914,7 +914,7 @@ ${valid ? `<div class="card">
 <form method="post" action="/operator/link/${esc(id)}" autocomplete="off">
   <label for="opt">Yönetici anahtarı (<code>HARDTOOLS_OPERATOR_TOKEN</code>)</label>
   <input id="opt" name="token" type="password" autocomplete="off" required autofocus>
-  <p class="row" style="margin-bottom:0"><button class="primary" type="submit">Giriş yap</button><a class="btn" href="/operator">panele git</a></p>
+  <p class="row flush-bottom"><button class="primary" type="submit">Giriş yap</button><a class="btn" href="/operator">panele git</a></p>
 </form></div>` : ""}
 <p class="muted"><a href="/operator">yönetici paneli</a> · <a href="/local">yerel hesap</a></p>`;
       this.html(res, valid ? 200 : 410, uiPage({ title: "Yönetici girişi", subtitle: "operator", body }));
@@ -951,9 +951,9 @@ ${valid ? `<div class="card">
     const r = this.opRevealLinks.get(id);
     const body = r
       ? `${heading("Tek seferlik bilgi", "Bu sayfa yalnızca kısa bir süre açıktır; bağlantıyı kimseyle paylaşma.")}
-<div class="card"><p class="muted" style="margin-top:0">${esc(r.note)}</p>
+<div class="card"><p class="muted flush-top">${esc(r.note)}</p>
 <div class="copybox"><input id="rv" type="text" readonly value="${esc(r.text)}"><button type="button" data-copy="#rv">Kopyala</button></div>
-<p class="muted" style="margin-bottom:0">Kalan süre: ${Math.max(0, Math.round((r.exp - now) / 1000))} sn · <a href="/operator">yönetici paneli</a></p></div>`
+<p class="muted flush-bottom">Kalan süre: ${Math.max(0, Math.round((r.exp - now) / 1000))} sn · <a href="/operator">yönetici paneli</a></p></div>`
       : `${heading("Bağlantı geçersiz", "Süresi dolmuş ya da daha önce kullanılmış olabilir.")}
 <p class="muted">Yeni bir bağlantı için sohbetten ilgili ht_operator çağrısını yeniden çalıştır.</p>
 <p class="muted"><a href="/operator">yönetici paneli</a></p>`;
@@ -996,7 +996,8 @@ ${valid ? `<div class="card">
 
   private policyPage(req: http.IncomingMessage, res: http.ServerResponse, origin: string, state: Omit<PolicyPageState, "view">, status = 200) {
     this.refreshOpCookie(req, res, origin);
-    this.html(res, status, uiPage({ title: "Politika", subtitle: "operator", body: renderPolicyBody({ view: this.o.policy!.view(), ...state }), wide: true }), { "cache-control": "no-store" });
+    const full: PolicyPageState = { view: this.o.policy!.view(), ...state };
+    this.html(res, status, uiPage({ title: "Politika", subtitle: "Yönetici", body: renderPolicyBody(full), toc: policyToc(full), wide: true }), { "cache-control": "no-store" });
   }
 
   /**
@@ -1143,13 +1144,13 @@ ${valid ? `<div class="card">
     const body = `${heading("Ayarlar · giriş", "Ayarlar hesabına bağlıdır: araçlar, ağ ve allowlist senin hesabında saklanır.")}
 ${error ? `<p class="e">${esc(error)}</p>` : ""}
 <div class="card">
-<h2 style="margin-top:0">GitHub ile giriş</h2>
+<h2 class="flush-top">GitHub ile giriş</h2>
 ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyla gir; ayarların o hesaba bağlanır.</p>
 <p><a class="btn" href="/settings/login" data-once>GitHub ile giriş yap</a></p>`
     : `<p class="muted">Bu sunucuda GitHub girişi yapılandırılmamış. Operatör token'ı ile gir.</p>`}
 </div>
 <div class="card">
-<h2 style="margin-top:0">GitHub hesabın yok mu?</h2>
+<h2 class="flush-top">GitHub hesabın yok mu?</h2>
 <p class="muted">Yerel hesapla girebilirsin. GitHub girişi bozulduğunda da bu yol çalışır.</p>
 <form method="post" action="/local/login" autocomplete="on">
   <label for="lu">Kullanıcı adı</label>
@@ -1160,7 +1161,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
 </form>
 </div>
 <div class="card">
-<h2 style="margin-top:0">Operatör girişi</h2>
+<h2 class="flush-top">Operatör girişi</h2>
 <form method="post" action="/settings/token" autocomplete="off">
   <label for="t">Erişim token'ı (<code>HARDTOOLS_HTTP_TOKEN</code> — <code>Bearer</code> öneki olmadan)</label>
   <input id="t" name="token" type="password" autocomplete="off" required>
@@ -1179,43 +1180,43 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
       const enabled = !s.disabledTools.includes(name);
       return `<label class="chip"><input type="checkbox" name="tool" value="${esc(name)}"${enabled ? " checked" : ""}> <code>${esc(name)}</code></label>`;
     }).join("");
-    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" style="margin:0"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
-    const urlRows = s.allowedUrls.map(u => `<li><code>${esc(u)}</code><form method="post" action="/settings/save" style="margin:0"><input type="hidden" name="removeUrl" value="${esc(u)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
+    const cmdRows = s.allowedCommands.map((c, i) => `<li><code>${esc(c)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeCommand" value="${esc(c)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
+    const urlRows = s.allowedUrls.map(u => `<li><code>${esc(u)}</code><form method="post" action="/settings/save" class="flush"><input type="hidden" name="removeUrl" value="${esc(u)}"><button class="ghost" type="submit" data-once>Kaldır</button></form></li>`).join("");
 
     const body = `${heading("Ayarlar", `Kullanıcı: ${user}`)}
 <p class="muted"><a href="/">panel</a> · <a href="/workspaces">çalışma alanları</a></p>
 <form method="post" action="/settings/save" autocomplete="off">
 
 <div class="card">
-<h2 style="margin-top:0">Araçlar</h2>
+<h2 class="flush-top">Araçlar</h2>
 <p class="muted">Kapattığın araçlar MCP listesinde görünmez ve çağrılamaz. <code>ht_list_all_tools</code> ve <code>ht_manage_tool</code> her zaman açıktır.</p>
 <div class="grid">${toolRows}</div>
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">Ağ istekleri</h2>
+<h2 class="flush-top">Ağ istekleri</h2>
 <label class="chip"><input type="checkbox" name="networkEnabled" value="1"${s.networkEnabled ? " checked" : ""}> <span>İnternet istekleri açık (<code>ht_fetch</code>, <code>ht_fetch_html</code>, <code>ht_image_search</code>)</span></label>
-<label class="chip" style="margin-top:.5rem"><input type="checkbox" name="allowlistEnabled" value="1"${s.allowlistEnabled ? " checked" : ""}> <span>Allowlist zorunlu olsun (aşağıdakiler dışına çıkma)</span></label>
-<p class="muted" style="margin-top:.6rem">Allowlist açıkken yalnızca listelenen alan adlarına ve yalnızca listelenen komutlara izin verilir.</p>
+<label class="chip mt"><input type="checkbox" name="allowlistEnabled" value="1"${s.allowlistEnabled ? " checked" : ""}> <span>Allowlist zorunlu olsun (aşağıdakiler dışına çıkma)</span></label>
+<p class="muted mt">Allowlist açıkken yalnızca listelenen alan adlarına ve yalnızca listelenen komutlara izin verilir.</p>
 </div>
 
 <p class="row"><button class="primary" type="submit">Kaydet</button><span class="muted">Son güncelleme: ${s.updatedAt ? esc(new Date(s.updatedAt).toISOString().replace("T", " ").slice(0, 19)) : "—"}</span></p>
 </form>
 
 <div class="card">
-<h2 style="margin-top:0">İzinli komutlar</h2>
+<h2 class="flush-top">İzinli komutlar</h2>
 <p class="muted">Liste yalnızca "Allowlist zorunlu olsun" açıkken uygulanır. Joker desteklenir: <code>*</code> (hepsi), <code>git*</code> (git ile başlayanlar), <code>py?hon</code>.</p>
 <ul class="clean">${cmdRows || `<li class="muted">Henüz kayıt yok.</li>`}</ul>
-<form method="post" action="/settings/save" autocomplete="off" style="margin:0">
+<form class="flush" method="post" action="/settings/save" autocomplete="off">
   <input type="hidden" name="form" value="list">
   <label for="newCommand">Komut ekle</label>
   <input id="newCommand" name="addCommand" type="text" placeholder="ör. git, node, git*, *">
-  <p class="row" style="margin-top:.6rem"><button class="primary" type="submit" data-once>Komut ekle</button></p>
+  <p class="row mt"><button class="primary" type="submit" data-once>Komut ekle</button></p>
 </form>
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">Araç bütçeleri</h2>
+<h2 class="flush-top">Araç bütçeleri</h2>
 <p class="muted">Bu değerler yalnızca profilin izin verdiği sınırı <strong>aşağı çeker</strong>; politika hiçbir zaman gevşetilmez.</p>
 <label for="shareTtlMinutes">Paylaşım bağlantısı süresi (dakika; 0 = araç varsayılanı)</label>
 <input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
@@ -1226,26 +1227,26 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">İzinli URL / alan adları</h2>
+<h2 class="flush-top">İzinli URL / alan adları</h2>
 <p class="muted">Ağ allowlist'i yalnızca "Allowlist zorunlu olsun" açıkken uygulanır; liste boşsa kısıt uygulanmaz. Joker desteklenir: <code>*</code>, <code>*.github.com</code>, <code>api*.example.com</code>.</p>
 <ul class="clean">${urlRows || `<li class="muted">Henüz kayıt yok.</li>`}</ul>
-<form method="post" action="/settings/save" autocomplete="off" style="margin:0">
+<form class="flush" method="post" action="/settings/save" autocomplete="off">
   <input type="hidden" name="form" value="list">
   <label for="newUrl">URL veya alan adı ekle</label>
   <input id="newUrl" name="addUrl" type="text" placeholder="ör. api.github.com, *.github.com, *">
-  <p class="row" style="margin-top:.6rem"><button class="primary" type="submit" data-once>URL ekle</button></p>
+  <p class="row mt"><button class="primary" type="submit" data-once>URL ekle</button></p>
 </form>
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">Çıkış</h2>
+<h2 class="flush-top">Çıkış</h2>
 <p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> ile listeden sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>Çıkış yap ve bağlantıyı kes</button>
 </form>
 </div>
 <p class="muted"><a href="${esc(origin)}/connect">bağlanma sayfası</a></p>`;
-    this.html(res, 200, uiPage({ title: "Ayarlar", subtitle: "settings", body, actions: `<form method="post" action="/settings/logout" style="margin:0"><button class="ghost" type="submit" data-once>Çıkış</button></form>` }));
+    this.html(res, 200, uiPage({ title: "Ayarlar", subtitle: "settings", body, actions: `<form method="post" action="/settings/logout" class="flush"><button class="ghost" type="submit" data-once>Çıkış</button></form>` }));
   }
 
   private async save(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
@@ -1295,7 +1296,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
     if (req.method !== "POST") return this.html(res, 200, uiPage({ title: "Çıkış", subtitle: "settings", body: `${heading("Çıkış yap")}
 <div class="card"><p class="muted">Bu tarayıcıdaki oturum kapatılacak. Oturumu kapatmak için düğmeye bas.</p>
 <form method="post" action="/settings/logout"><p><button class="primary" type="submit">Çıkış yap</button></p></form>
-<p class="muted" style="margin-bottom:0"><a href="${esc(origin)}/">panel</a></p></div>` }));
+<p class="muted flush-bottom"><a href="${esc(origin)}/">panel</a></p></div>` }));
     const user = this.cookieUser(req);
     let revoked = 0;
     if (user) { revoked = this.o.store.revokeUser(user); this.o.store.signOut(user); }

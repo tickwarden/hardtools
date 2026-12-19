@@ -159,51 +159,83 @@ export interface PolicyPageState {
   kind?: "ok" | "err";
 }
 
+/** In-page contents for the wide layout; "Önizleme" only exists while a preview is shown. */
+export function policyToc(s: PolicyPageState): { id: string; label: string }[] {
+  if (!s.view.enabled) return [];
+  return [
+    { id: "durum", label: "Durum" },
+    ...(s.view.lint.length ? [{ id: "bulgular", label: "Bulgular" }] : []),
+    { id: "politika", label: "Politika dosyası" },
+    ...(s.preview ? [{ id: "onizleme", label: "Önizleme" }] : []),
+  ];
+}
+
+/** Unified-diff style rows: a "−" line for the old value and a "+" line for the new one; "gevşetir" marks what weakens the policy. */
+function diffRows(changes: Change[], loosens: string[]): string {
+  const loosening = (path: string) => loosens.some((l) => {
+    const lp = l.split(/[:\s]/)[0]!;
+    return lp === path || path.startsWith(lp + ".") || lp.startsWith(path + ".");
+  });
+  const row = (cls: "add" | "del", c: Change, value: unknown, tag: boolean) =>
+    `<div class="diff-row ${cls}"><span class="diff-sign" aria-hidden="true">${cls === "add" ? "+" : "−"}</span><div class="diff-body"><span class="sr">${cls === "add" ? "eklendi" : "kaldırıldı"}: </span><code>${esc(c.path)}</code> = <code>${esc(fmt(value))}</code>${tag ? `<span class="tag loosen">gevşetir</span>` : ""}</div></div>`;
+  const rows = changes.flatMap((c) => {
+    const loose = loosening(c.path), out: string[] = [];
+    if (c.from !== undefined) out.push(row("del", c, c.from, loose && c.to === undefined));
+    if (c.to !== undefined) out.push(row("add", c, c.to, loose));
+    return out;
+  });
+  return `<div class="diff" role="group" aria-label="Değişiklikler">${rows.join("")}</div>`;
+}
+
 export function renderPolicyBody(s: PolicyPageState): string {
   const v = s.view;
-  const notice = s.notice ? `<p class="${s.kind === "err" ? "e" : "ok"}">${esc(s.notice)}</p>` : "";
-  const head = heading("Politika", "Sunucunun güvenlik politikası · yalnızca yönetici");
-  const back = `<p class="muted"><a href="/operator">yönetici paneli</a></p>`;
+  const notice = s.notice ? `<div class="notice ${s.kind === "err" ? "e" : "ok"}" role="${s.kind === "err" ? "alert" : "status"}">${esc(s.notice)}</div>` : "";
+  const head = heading("Politika", "Sunucunun güvenlik politikası. Yalnızca yönetici düzenler.");
+  const back = `<p class="muted"><a href="/operator">Yönetici paneline dön</a></p>`;
   if (!v.enabled) {
     return `${head}${notice}<div class="card"><p>Politika düzenleme yalnızca <strong>custom</strong> profilde açıktır (çalışan profil: <code>${esc(v.runningProfile)}</code>).</p>
-<p class="muted" style="margin-bottom:0">Terminalde: <code>hardtools --policy init</code> ardından sunucuyu <code>--profile custom</code> ile başlat.</p></div>${back}`;
+<p class="muted">Terminalde <code>hardtools --policy init</code> çalıştır, sonra sunucuyu <code>--profile custom</code> ile başlat.</p></div>${back}`;
   }
-  const status = `<div class="card">
-<h2 style="margin-top:0">Durum</h2>
-<p class="muted" style="margin:.2rem 0">Dosya: <code>${esc(v.path)}</code> · ${v.exists ? `sürüm <code>${esc(v.version)}</code>` : "dosya henüz yok"}</p>
-<p class="muted" style="margin:.2rem 0">Çalışan profil: <code>${esc(v.runningProfile)}</code> · dosyadaki profil: <code>${esc(v.fileProfile ?? "(yok)")}</code></p>
-${v.restartNeeded ? `<p class="e" style="margin:.4rem 0 0">Dosya, çalışan sunucunun yüklediğinden farklı: değişiklik sunucu yeniden başlayınca geçerli olur.</p>` : `<p class="ok" style="margin:.4rem 0 0">Dosya çalışan politikayla aynı.</p>`}
-${v.locked ? `<p class="e" style="margin:.4rem 0 0"><strong>Kilitli</strong> (custom.lock): panelden kaydedilemez. Terminalden: <code>hardtools --policy unlock</code></p>` : ""}
-${v.error ? `<p class="e" style="margin:.4rem 0 0">Dosya okunamadı: ${esc(v.error)}. Terminalden onar: <code>hardtools --policy validate</code></p>` : ""}
-</div>`;
+  const status = `<section id="durum"><h2>Durum</h2><div class="card">
+<dl class="kv">
+<dt>Dosya</dt><dd><code>${esc(v.path)}</code>${v.exists ? "" : " (henüz yok)"}</dd>
+<dt>Sürüm</dt><dd>${v.exists ? `<code>${esc(v.version)}</code>` : "yok"}</dd>
+<dt>Çalışan profil</dt><dd><code>${esc(v.runningProfile)}</code></dd>
+<dt>Dosyadaki profil</dt><dd><code>${esc(v.fileProfile ?? "(yok)")}</code></dd>
+<dt>Dosya ve sunucu</dt><dd>${v.restartNeeded ? "Farklı" : "Dosya çalışan politikayla aynı."}</dd>
+<dt>Kilit</dt><dd>${v.locked ? "Açık" : "Kapalı"}</dd>
+</dl></div>
+${v.restartNeeded ? `<div class="notice warn"><b>Yeniden başlatma gerekli.</b> Dosya, çalışan sunucunun yüklediğinden farklı; değişiklik sunucu yeniden başlayınca geçerli olur.</div>` : ""}
+${v.locked ? `<div class="notice warn"><b>Kilitli (custom.lock).</b> Panelden kaydedilemez. Terminalden aç: <code>hardtools --policy unlock</code></div>` : ""}
+${v.error ? `<div class="notice e" role="alert"><b>Dosya okunamadı.</b> ${esc(v.error)} Terminalden onar: <code>hardtools --policy validate</code></div>` : ""}</section>`;
   const lint = v.lint.length
-    ? `<div class="card"><h2 style="margin-top:0">Bulgular</h2><ul>${v.lint.map((f) => `<li><strong>${f.level === "warn" ? "Uyarı" : "Bilgi"}</strong> · ${esc(f.message)}</li>`).join("")}</ul></div>` : "";
+    ? `<section id="bulgular"><h2>Bulgular</h2><div class="card"><ul class="clean">${v.lint.map((f) => `<li><span class="tag ${f.level === "warn" ? "loosen" : ""}">${f.level === "warn" ? "Uyarı" : "Bilgi"}</span><span>${esc(f.message)}</span></li>`).join("")}</ul></div></section>` : "";
   const text = s.text ?? v.text;
-  const editor = `<div class="card">
-<h2 style="margin-top:0">Politika dosyası (JSON)</h2>
+  const editor = `<section id="politika"><h2>Politika dosyası</h2>
 <form method="post" action="/operator/policy" autocomplete="off">
 <input type="hidden" name="action" value="preview"><input type="hidden" name="base" value="${esc(v.version)}">
-<textarea name="policy" rows="22" spellcheck="false" style="width:100%;font:13px ui-monospace,monospace"${v.locked ? " readonly" : ""}>${esc("\n" + text)}</textarea>
-${v.locked ? "" : `<p class="row" style="margin-bottom:0"><button class="primary" type="submit">Önizle</button><span class="muted">Önizleme hiçbir şey yazmaz.</span></p>`}
-</form></div>`;
+<label for="policy-text">JSON</label>
+<textarea id="policy-text" class="mono" name="policy" rows="22" spellcheck="false"${v.locked ? " readonly" : ""}>${esc("\n" + text)}</textarea>
+${v.locked ? "" : `<p class="row mt"><button${s.preview?.ok && s.preview.changes.length ? "" : ' class="primary"'} type="submit">Önizle</button><span class="muted">Önizleme hiçbir şey yazmaz.</span></p>`}
+</form></section>`;
   let preview = "";
   const p = s.preview;
   if (p) {
     if (!p.ok) {
-      preview = `<div class="card"><h2 style="margin-top:0">Önizleme: geçersiz</h2><ul>${p.errors.map((e) => `<li class="e">${esc(e)}</li>`).join("")}</ul></div>`;
+      preview = `<section id="onizleme"><h2>Önizleme</h2><div class="notice e" role="alert"><b>Geçersiz politika.</b><ul>${p.errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div></section>`;
     } else {
-      const rows = p.changes.map((c) => `<tr><td><code>${esc(c.path)}</code></td><td><code>${esc(fmt(c.from))}</code></td><td><code>${esc(fmt(c.to))}</code></td></tr>`).join("");
-      preview = `<div class="card"><h2 style="margin-top:0">Önizleme</h2>
-${p.changes.length ? `<div class="tablewrap"><table><thead><tr><th>Anahtar</th><th>Önce</th><th>Sonra</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">Dosyada değişiklik yok.</p>`}
-${p.loosens.length ? `<p class="e"><strong>Politikayı gevşetiyor:</strong></p><ul>${p.loosens.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
-${p.newWarnings.length ? `<p><strong>Yeni bulgular:</strong></p><ul>${p.newWarnings.map((f) => `<li>${esc(f.message)}</li>`).join("")}</ul>` : ""}
+      preview = `<section id="onizleme"><h2>Önizleme</h2>
+${p.changes.length ? diffRows(p.changes, p.loosens) : `<p class="muted">Dosyada değişiklik yok.</p>`}
+${p.loosens.length ? `<div class="notice e"><b>Politikayı gevşetiyor:</b><ul>${p.loosens.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
+${p.newWarnings.length ? `<div class="notice warn"><b>Yeni bulgular:</b><ul>${p.newWarnings.map((f) => `<li>${esc(f.message)}</li>`).join("")}</ul></div>` : ""}
 ${p.changes.length && !v.locked ? `<form method="post" action="/operator/policy" autocomplete="off">
 <input type="hidden" name="action" value="save"><input type="hidden" name="base" value="${esc(v.version)}">
 <textarea name="policy" hidden>${esc("\n" + p.text)}</textarea>
-${p.loosens.length ? `<p><label><input type="checkbox" name="confirm_loosen" value="1"> Yukarıdaki gevşetmeleri anladım ve onaylıyorum</label></p>` : ""}
-<p><label>Yönetici anahtarı (her kayıtta yeniden istenir)<br><input type="password" name="token" required autocomplete="off" style="width:100%"></label></p>
-<p class="row" style="margin-bottom:0"><button class="primary" type="submit" data-once>Kaydet</button><span class="muted">Önceki dosya yedeklenir.</span></p>
-</form>` : ""}</div>`;
+${p.loosens.length ? `<label class="check"><input type="checkbox" name="confirm_loosen" value="1"><span>Yukarıdaki gevşetmeleri anladım ve onaylıyorum</span></label>` : ""}
+<label for="policy-token">Yönetici anahtarı (her kayıtta yeniden istenir)</label>
+<input id="policy-token" type="password" name="token" required autocomplete="off">
+<p class="row mt"><button class="primary" type="submit" data-once>Kaydet</button><span class="muted">Önceki dosya yedeklenir.</span></p>
+</form>` : ""}</section>`;
     }
   }
   const help = `<p class="muted">Aynı dosya terminalden de yönetilir: <code>hardtools --policy explain</code>, <code>set</code>, <code>add</code>, <code>validate</code>, <code>lock</code>. Politika hiçbir MCP aracından değiştirilemez.</p>`;
