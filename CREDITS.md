@@ -17,3 +17,11 @@ Also **written by an AI model (Claude, Anthropic)**, in a chat session on 2026-1
 - **Not done / not verified:** CPU and memory limits for the shell, Windows, a long-running rotation under real load, and the new GitHub Actions workflow itself (it had not run on GitHub when this was written).
 - The design (colour tokens, diff view, layout) is the AI's proposal, not a house style the project already had. Colour pairs are checked by `test/ui-design.test.mjs`.
 
+
+## 2026-12-19: dead-code cleanup, ChatGPT connector callbacks
+
+AI-assisted (an agent session on 2026-12-19, at the request of the repository owner). Branch `feat/chatgpt-connector`; commit messages state the AI involvement.
+
+- **Removed:** unused function `adoptLatestSession`, unused export `assertHtmlUrl`, unused variables, parameters and imports (confirmed with `tsc --noUnusedLocals --noUnusedParameters`). No behaviour change; the test suite passes.
+- **Added:** ChatGPT connector OAuth callbacks (`https://chatgpt.com/connector_platform_oauth_redirect` and `https://chatgpt.com/connector/oauth/{callback_id}`) in `src/oauth.ts`, with a test for accepted and rejected look-alike URIs. The connection instructions now mention ChatGPT as well as Claude.
+- **Not verified:** a live ChatGPT connection (developer mode, real OpenAI callback) has not been tested. It has **not had an independent human security review**.

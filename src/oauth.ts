@@ -38,12 +38,23 @@ const INVITE_TTL_S  = 24 * 60 * 60;      // 24 h — invite link validity
 const SESSION_TTL_S = 10 * 60;           // 10 min — time to complete OAuth after visiting invite link
 const MAX_BODY      = 16_384;
 
-/** Redirect URIs a client may register: Claude's callbacks plus loopback (native clients, MCP inspector). */
+/**
+ * Redirect URIs a client may register: Claude's callbacks, ChatGPT's connector callbacks, and loopback
+ * (native clients, MCP inspector). ChatGPT uses either the stable `connector_platform_oauth_redirect`
+ * (only when the server returns RFC 9207 `iss`, which this server does not) or the per-connection
+ * `connector/oauth/{callback_id}`; the id is chosen by ChatGPT, so only its character set is checked.
+ */
+const CHATGPT_CALLBACK_ID = /^[A-Za-z0-9_-]{1,128}$/;
 function redirectAllowed(uri: string, extra: Set<string>): boolean {
   if (extra.has(uri)) return true;
   let u: URL; try { u = new URL(uri); } catch { return false; }
   if (u.hash || u.username || u.password) return false;
   if (u.protocol === "https:" && (u.host === "claude.ai" || u.host === "claude.com") && u.pathname === "/api/mcp/auth_callback") return true;
+  if (u.protocol === "https:" && u.host === "chatgpt.com" && u.search === "") {
+    if (u.pathname === "/connector_platform_oauth_redirect") return true;
+    const m = /^\/connector\/oauth\/([^/]+)$/.exec(u.pathname);
+    if (m && CHATGPT_CALLBACK_ID.test(m[1])) return true;
+  }
   if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]")) return true;
   return false;
 }
@@ -277,7 +288,7 @@ export class OAuth {
     const code = decodeURIComponent(path.slice("/invite/".length));
     const sessionId = this.redeemInvite(code);
     if (!sessionId) {
-      this.page(res, 410, "Bu davet kullanılmış veya süresi dolmuş. Daveti az önce açtıysan aynı tarayıcı profilinde Claude’dan devam et. Aksi halde yayın sahibiyle iletişime geç.", null);
+      this.page(res, 410, "Bu davet kullanılmış veya süresi dolmuş. Daveti az önce açtıysan aynı tarayıcı profilinde Claude’dan veya ChatGPT’den devam et. Aksi halde yayın sahibiyle iletişime geç.", null);
       return;
     }
     // Establish the guest browser session; Claude initiates its own /authorize request.
@@ -293,8 +304,8 @@ export class OAuth {
     const ep = (origin + "/mcp").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
     res.end(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>hardtools · Davet kabul edildi</title>
 <style>body{font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;color:#15332c}input{width:100%;box-sizing:border-box;padding:.65rem;font:inherit}</style>
-<h1>Davet kabul edildi</h1><p>Başka dosya veya parola gerekmiyor. <strong>10 dakika içinde</strong> aynı tarayıcı profilinde Claude’u aç. Bu daveti tekrar açma.</p>
-<ol><li><strong>Settings → Connectors → Add custom connector</strong> yolunu aç.</li><li>Ad: <b>hardtools</b>. Aşağıdaki adresi URL alanına kopyala.</li><li>OAuth client ID ve secret boş kalsın. Bağlantıyı Claude’dan tamamla.</li></ol>
+<h1>Davet kabul edildi</h1><p>Başka dosya veya parola gerekmiyor. <strong>10 dakika içinde</strong> aynı tarayıcı profilinde Claude’u veya ChatGPT’yi aç. Bu daveti tekrar açma.</p>
+<ol><li><strong>Settings → Connectors → Add custom connector</strong> yolunu aç.</li><li>Ad: <b>hardtools</b>. Aşağıdaki adresi URL alanına kopyala.</li><li>OAuth client ID ve secret boş kalsın. Bağlantıyı Claude’dan veya ChatGPT’den tamamla.</li></ol>
 <label for="ep">MCP adresi</label><input id="ep" readonly value="${ep}"></html>`);
   }
 
@@ -307,7 +318,7 @@ export class OAuth {
     if (!Array.isArray(uris) || uris.length < 1 || uris.length > 10 || !uris.every(u => typeof u === "string" && u.length < 512))
       return this.oerr(res, 400, "invalid_redirect_uri", "redirect_uris must be 1-10 URI strings");
     const bad = (uris as string[]).find(u => !redirectAllowed(u, this.extra));
-    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude callbacks and loopback addresses)");
+    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude and ChatGPT callbacks and loopback addresses)");
     const iat = this.now();
     const client_id = this.sign({ t: "c", ru: uris, exp: iat + CLIENT_TTL_S });
     const name = typeof p.client_name === "string" ? p.client_name.slice(0, 100) : undefined;

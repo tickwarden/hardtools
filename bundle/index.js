@@ -18170,6 +18170,7 @@ var CLIENT_TTL_S = 7 * 24 * 60 * 60;
 var INVITE_TTL_S = 24 * 60 * 60;
 var SESSION_TTL_S = 10 * 60;
 var MAX_BODY = 16384;
+var CHATGPT_CALLBACK_ID = /^[A-Za-z0-9_-]{1,128}$/;
 function redirectAllowed(uri, extra) {
   if (extra.has(uri)) return true;
   let u;
@@ -18180,6 +18181,11 @@ function redirectAllowed(uri, extra) {
   }
   if (u.hash || u.username || u.password) return false;
   if (u.protocol === "https:" && (u.host === "claude.ai" || u.host === "claude.com") && u.pathname === "/api/mcp/auth_callback") return true;
+  if (u.protocol === "https:" && u.host === "chatgpt.com" && u.search === "") {
+    if (u.pathname === "/connector_platform_oauth_redirect") return true;
+    const m = /^\/connector\/oauth\/([^/]+)$/.exec(u.pathname);
+    if (m && CHATGPT_CALLBACK_ID.test(m[1])) return true;
+  }
   if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]")) return true;
   return false;
 }
@@ -18410,7 +18416,7 @@ var OAuth = class {
     const code = decodeURIComponent(path25.slice("/invite/".length));
     const sessionId = this.redeemInvite(code);
     if (!sessionId) {
-      this.page(res, 410, "Bu davet kullan\u0131lm\u0131\u015F veya s\xFCresi dolmu\u015F. Daveti az \xF6nce a\xE7t\u0131ysan ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019dan devam et. Aksi halde yay\u0131n sahibiyle ileti\u015Fime ge\xE7.", null);
+      this.page(res, 410, "Bu davet kullan\u0131lm\u0131\u015F veya s\xFCresi dolmu\u015F. Daveti az \xF6nce a\xE7t\u0131ysan ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019dan veya ChatGPT\u2019den devam et. Aksi halde yay\u0131n sahibiyle ileti\u015Fime ge\xE7.", null);
       return;
     }
     const cookieExp = new Date((this.now() + SESSION_TTL_S) * 1e3).toUTCString();
@@ -18424,8 +18430,8 @@ var OAuth = class {
     const ep = (origin + "/mcp").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
     res.end(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>hardtools \xB7 Davet kabul edildi</title>
 <style>body{font:16px/1.55 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;color:#15332c}input{width:100%;box-sizing:border-box;padding:.65rem;font:inherit}</style>
-<h1>Davet kabul edildi</h1><p>Ba\u015Fka dosya veya parola gerekmiyor. <strong>10 dakika i\xE7inde</strong> ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019u a\xE7. Bu daveti tekrar a\xE7ma.</p>
-<ol><li><strong>Settings \u2192 Connectors \u2192 Add custom connector</strong> yolunu a\xE7.</li><li>Ad: <b>hardtools</b>. A\u015Fa\u011F\u0131daki adresi URL alan\u0131na kopyala.</li><li>OAuth client ID ve secret bo\u015F kals\u0131n. Ba\u011Flant\u0131y\u0131 Claude\u2019dan tamamla.</li></ol>
+<h1>Davet kabul edildi</h1><p>Ba\u015Fka dosya veya parola gerekmiyor. <strong>10 dakika i\xE7inde</strong> ayn\u0131 taray\u0131c\u0131 profilinde Claude\u2019u veya ChatGPT\u2019yi a\xE7. Bu daveti tekrar a\xE7ma.</p>
+<ol><li><strong>Settings \u2192 Connectors \u2192 Add custom connector</strong> yolunu a\xE7.</li><li>Ad: <b>hardtools</b>. A\u015Fa\u011F\u0131daki adresi URL alan\u0131na kopyala.</li><li>OAuth client ID ve secret bo\u015F kals\u0131n. Ba\u011Flant\u0131y\u0131 Claude\u2019dan veya ChatGPT\u2019den tamamla.</li></ol>
 <label for="ep">MCP adresi</label><input id="ep" readonly value="${ep}"></html>`);
   }
   // ---- RFC 7591 dynamic client registration (stateless: client_id is a signed blob) ------
@@ -18437,7 +18443,7 @@ var OAuth = class {
     if (!Array.isArray(uris) || uris.length < 1 || uris.length > 10 || !uris.every((u) => typeof u === "string" && u.length < 512))
       return this.oerr(res, 400, "invalid_redirect_uri", "redirect_uris must be 1-10 URI strings");
     const bad = uris.find((u) => !redirectAllowed(u, this.extra));
-    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude callbacks and loopback addresses)");
+    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude and ChatGPT callbacks and loopback addresses)");
     const iat = this.now();
     const client_id = this.sign({ t: "c", ru: uris, exp: iat + CLIENT_TTL_S });
     const name = typeof p.client_name === "string" ? p.client_name.slice(0, 100) : void 0;
@@ -28328,7 +28334,7 @@ var SettingsUI = class _SettingsUI {
     const body = `${heading("Panel", user ? `Giri\u015F: ${user}` : "Ba\u011Flant\u0131 adresini kopyala, sayfalara g\xF6z at.")}
 <div class="card">
 <h2 class="flush-top">MCP adresi</h2>
-<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
+<p class="muted">Bu adresi Claude'da \u201CConnector ekle\u201D veya ChatGPT'de \xF6zel ba\u011Flay\u0131c\u0131 alan\u0131na yap\u0131\u015Ft\u0131r. Ba\u015Fkas\u0131 da kopyalay\u0131p kendi hesab\u0131yla ekleyebilir;${localConnector ? " bu adres yaln\u0131zca senin yerel hesab\u0131na ba\u011Fl\u0131d\u0131r." : " giri\u015F kendi hesab\u0131yla yap\u0131l\u0131r."} Bu hesaba ba\u011Fl\u0131 <strong>t\xFCm sohbetler ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131</strong> g\xF6r\xFCr; ba\u015Fka hesab\u0131n dosyalar\u0131 g\xF6r\xFCnmez.</p>
 <div class="copybox"><input id="mcp" type="text" readonly value="${esc2(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
 <p class="muted flush-bottom">${localConnector ? 'Anahtar s\u0131zd\u0131ysa <a href="/local">yerel hesap sayfas\u0131ndan</a> yenileyebilirsin.' : `Sunucu: <code>${esc2(origin)}</code>`}</p>
 </div>
@@ -29042,7 +29048,7 @@ ${valid ? `<div class="card">
 ${error2 ? `<p class="e">${esc2(error2)}</p>` : ""}
 <div class="card">
 <h2 class="flush-top">GitHub ile giri\u015F</h2>
-${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
+${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland\u0131\u011F\u0131n GitHub hesab\u0131yla gir; ayarlar\u0131n o hesaba ba\u011Flan\u0131r.</p>
 <p><a class="btn" href="/settings/login" data-once>GitHub ile giri\u015F yap</a></p>` : `<p class="muted">Bu sunucuda GitHub giri\u015Fi yap\u0131land\u0131r\u0131lmam\u0131\u015F. Operat\xF6r token'\u0131 ile gir.</p>`}
 </div>
 <div class="card">
@@ -29134,7 +29140,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
 
 <div class="card">
 <h2 class="flush-top">\xC7\u0131k\u0131\u015F</h2>
-<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> ile listeden sil.</p>
+<p class="muted">\xC7\u0131k\u0131\u015F yap\u0131nca bu hesab\u0131n MCP eri\u015Fim anahtarlar\u0131 sunucuda iptal edilir: ba\u011Flant\u0131 hemen d\xFC\u015Fer. Ard\u0131ndan Claude'da <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 hardtools \u2192 Kald\u0131r</strong> (ChatGPT'de de ba\u011Flay\u0131c\u0131y\u0131 listeden kald\u0131r) ile listeden sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>\xC7\u0131k\u0131\u015F yap ve ba\u011Flant\u0131y\u0131 kes</button>
 </form>
@@ -29199,7 +29205,7 @@ ${gh ? `<p class="muted">Claude'da ba\u011Flan\u0131rken kulland\u0131\u011F\u01
     const body = `${heading("\xC7\u0131k\u0131\u015F yap\u0131ld\u0131")}
 <div class="card">
 <p>${revoked} MCP oturumu sunucuda iptal edildi; ba\u011Flant\u0131 d\xFC\u015Ft\xFC.</p>
-<p><strong>Son ad\u0131m (Claude taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
+<p><strong>Son ad\u0131m (istemci taraf\u0131):</strong> Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar</strong> \u2192 <code>hardtools</code> \u2192 <strong>Kald\u0131r</strong>; ChatGPT'de de ba\u011Flay\u0131c\u0131y\u0131 listeden kald\u0131r. Sunucu, Claude'un listesindeki kayd\u0131 silemez; kald\u0131rma i\u015Flemi istemcide yap\u0131l\u0131r.</p>
 <p><a class="btn" href="${esc2(origin)}/settings">Tekrar giri\u015F</a></p>
 </div>`;
     this.html(res, 200, page({ title: "\xC7\u0131k\u0131\u015F", subtitle: "settings", body }));
@@ -33458,7 +33464,7 @@ async function main() {
       css: "textarea{height:3.4rem;font:13px ui-monospace,monospace}code{word-break:break-all}li{margin:.4rem 0}",
       actions: `<a class="btn ghost" href="${origin}/settings">Ayarlar</a>`,
       body: `<h1>hardtools MCP</h1>
-<p>Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. A\u015Fa\u011F\u0131daki adresi yap\u0131\u015Ft\u0131r ve <strong>Ekle</strong>'ye bas.</p>
+<p>Claude \u2192 <strong>Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. ChatGPT \u2192 <strong>Geli\u015Ftirici modu a\xE7\u0131kken Ayarlar \u2192 Ba\u011Flay\u0131c\u0131lar \u2192 \xD6zel ba\u011Flay\u0131c\u0131 ekle</strong>. A\u015Fa\u011F\u0131daki adresi yap\u0131\u015Ft\u0131r ve <strong>Ekle</strong>'ye bas.</p>
 <div class="card"><textarea readonly onclick="this.select()">${esc2(base)}</textarea></div>
 <ol><li>Ad: <code>hardtools</code></li><li>Uzak MCP sunucu adresi: <code>${esc2(base)}</code></li>${others ? `<li>Anahtar gerekmez; bu adres yaln\u0131zca s\u0131n\u0131rl\u0131 ara\xE7lar\u0131 a\xE7ar. Tam yetki i\xE7in <code>/c/&lt;anahtar&gt;</code> adresini kullan.</li>` : `<li>Bu adres anahtar\u0131n kendisidir: payla\u015Fma.</li>`}</ol>
 <p class="muted">Ba\u011Fland\u0131ktan sonra ara\xE7lar sohbette g\xF6r\xFCn\xFCr. Sunucu d\xFC\u015Ferse <code>/healthz</code> izleyicisi ve konteyner g\xF6zc\xFCs\xFC yeniden ba\u015Flat\u0131r.</p>

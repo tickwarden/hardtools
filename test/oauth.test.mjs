@@ -112,6 +112,34 @@ test("oauth: redirect URIs are restricted and never used for unregistered client
   } finally { child.kill("SIGKILL"); }
 });
 
+test("oauth: ChatGPT connector callbacks are accepted; look-alike hosts and paths are not", async () => {
+  const token = crypto.randomBytes(32).toString("hex");
+  const { base, child } = await start(token);
+  try {
+    const CG_STABLE = "https://chatgpt.com/connector_platform_oauth_redirect";
+    const CG_ID = "https://chatgpt.com/connector/oauth/AbC_123-x";
+    assert.equal((await register(base, CG_STABLE)).status, 201);
+    assert.equal((await register(base, CG_ID)).status, 201);
+    for (const bad of [
+      "https://chatgpt.com.evil.example/connector_platform_oauth_redirect",
+      "https://evil.example/chatgpt.com/connector_platform_oauth_redirect",
+      "http://chatgpt.com/connector_platform_oauth_redirect",
+      "https://chatgpt.com/connector/oauth/",
+      "https://chatgpt.com/connector/oauth/a/b",
+      "https://chatgpt.com/connector/oauth/a%2Fb",
+      "https://chatgpt.com/connector/oauth/has.dot",
+      "https://chatgpt.com/connector_platform_oauth_redirect?x=1",
+      "https://chatgpt.com/connector_platform_oauth_redirect#frag",
+      "https://chatgpt.com/other",
+    ]) assert.equal((await register(base, bad)).status, 400, bad);
+    // A registered ChatGPT client must be usable at /authorize with the same URI (not rejected as unknown).
+    const client = await (await register(base, CG_ID)).json();
+    const { challenge } = pkce();
+    const r = await fetch(`${base}/authorize?${form({ response_type: "code", client_id: client.client_id, redirect_uri: CG_ID, code_challenge: challenge, code_challenge_method: "S256" })}`, { redirect: "manual" });
+    assert.notEqual(r.status, 400);
+  } finally { child.kill("SIGKILL"); }
+});
+
 // Regression: a real browser sends `Origin: null` on the consent form's POST when the page is served with
 // `Referrer-Policy: no-referrer` (Fetch spec, "serializing a request origin"), and index.ts then answered 403
 // "browser origins are not allowed". Node's fetch cannot emulate that, so pin the header that causes it.

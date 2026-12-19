@@ -570,7 +570,7 @@ async function main() {
       css: "textarea{height:3.4rem;font:13px ui-monospace,monospace}code{word-break:break-all}li{margin:.4rem 0}",
       actions: `<a class="btn ghost" href="${origin}/settings">Ayarlar</a>`,
       body: `<h1>hardtools MCP</h1>
-<p>Claude → <strong>Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. Aşağıdaki adresi yapıştır ve <strong>Ekle</strong>'ye bas.</p>
+<p>Claude → <strong>Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. ChatGPT → <strong>Geliştirici modu açıkken Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle</strong>. Aşağıdaki adresi yapıştır ve <strong>Ekle</strong>'ye bas.</p>
 <div class="card"><textarea readonly onclick="this.select()">${esc(base)}</textarea></div>
 <ol><li>Ad: <code>hardtools</code></li><li>Uzak MCP sunucu adresi: <code>${esc(base)}</code></li>${others ? `<li>Anahtar gerekmez; bu adres yalnızca sınırlı araçları açar. Tam yetki için <code>/c/&lt;anahtar&gt;</code> adresini kullan.</li>` : `<li>Bu adres anahtarın kendisidir: paylaşma.</li>`}</ol>
 <p class="muted">Bağlandıktan sonra araçlar sohbette görünür. Sunucu düşerse <code>/healthz</code> izleyicisi ve konteyner gözcüsü yeniden başlatır.</p>

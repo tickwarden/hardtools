@@ -418,7 +418,7 @@ export class SettingsUI {
     const body = `${heading("Panel", user ? `Giriş: ${user}` : "Bağlantı adresini kopyala, sayfalara göz at.")}
 <div class="card">
 <h2 class="flush-top">MCP adresi</h2>
-<p class="muted">Bu adresi Claude'da “Connector ekle” alanına yapıştır. Başkası da kopyalayıp kendi hesabıyla ekleyebilir;${localConnector ? " bu adres yalnızca senin yerel hesabına bağlıdır." : " giriş kendi hesabıyla yapılır."} Bu hesaba bağlı <strong>tüm sohbetler aynı çalışma alanını</strong> görür; başka hesabın dosyaları görünmez.</p>
+<p class="muted">Bu adresi Claude'da “Connector ekle” veya ChatGPT'de özel bağlayıcı alanına yapıştır. Başkası da kopyalayıp kendi hesabıyla ekleyebilir;${localConnector ? " bu adres yalnızca senin yerel hesabına bağlıdır." : " giriş kendi hesabıyla yapılır."} Bu hesaba bağlı <strong>tüm sohbetler aynı çalışma alanını</strong> görür; başka hesabın dosyaları görünmez.</p>
 <div class="copybox"><input id="mcp" type="text" readonly value="${esc(mcpUrl)}"><button type="button" data-copy="#mcp">Kopyala</button></div>
 <p class="muted flush-bottom">${localConnector ? 'Anahtar sızdıysa <a href="/local">yerel hesap sayfasından</a> yenileyebilirsin.' : `Sunucu: <code>${esc(origin)}</code>`}</p>
 </div>
@@ -1145,7 +1145,7 @@ ${valid ? `<div class="card">
 ${error ? `<p class="e">${esc(error)}</p>` : ""}
 <div class="card">
 <h2 class="flush-top">GitHub ile giriş</h2>
-${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyla gir; ayarların o hesaba bağlanır.</p>
+${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın GitHub hesabıyla gir; ayarların o hesaba bağlanır.</p>
 <p><a class="btn" href="/settings/login" data-once>GitHub ile giriş yap</a></p>`
     : `<p class="muted">Bu sunucuda GitHub girişi yapılandırılmamış. Operatör token'ı ile gir.</p>`}
 </div>
@@ -1240,7 +1240,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
 
 <div class="card">
 <h2 class="flush-top">Çıkış</h2>
-<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> ile listeden sil.</p>
+<p class="muted">Çıkış yapınca bu hesabın MCP erişim anahtarları sunucuda iptal edilir: bağlantı hemen düşer. Ardından Claude'da <strong>Ayarlar → Bağlayıcılar → hardtools → Kaldır</strong> (ChatGPT'de de bağlayıcıyı listeden kaldır) ile listeden sil.</p>
 <form method="post" action="/settings/logout" autocomplete="off">
   <button class="primary" type="submit" data-once>Çıkış yap ve bağlantıyı kes</button>
 </form>
@@ -1305,7 +1305,7 @@ ${gh ? `<p class="muted">Claude'da bağlanırken kullandığın GitHub hesabıyl
     const body = `${heading("Çıkış yapıldı")}
 <div class="card">
 <p>${revoked} MCP oturumu sunucuda iptal edildi; bağlantı düştü.</p>
-<p><strong>Son adım (Claude tarafı):</strong> Claude → <strong>Ayarlar → Bağlayıcılar</strong> → <code>hardtools</code> → <strong>Kaldır</strong>. Sunucu, Claude'un listesindeki kaydı silemez; kaldırma işlemi istemcide yapılır.</p>
+<p><strong>Son adım (istemci tarafı):</strong> Claude → <strong>Ayarlar → Bağlayıcılar</strong> → <code>hardtools</code> → <strong>Kaldır</strong>; ChatGPT'de de bağlayıcıyı listeden kaldır. Sunucu, Claude'un listesindeki kaydı silemez; kaldırma işlemi istemcide yapılır.</p>
 <p><a class="btn" href="${esc(origin)}/settings">Tekrar giriş</a></p>
 </div>`;
     this.html(res, 200, uiPage({ title: "Çıkış", subtitle: "settings", body }));
