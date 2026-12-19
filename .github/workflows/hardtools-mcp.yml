@@ -139,6 +139,10 @@ jobs:
       contents: read
       actions: write              # auto_renew: kendini yeniden tetiklemek için
     env:
+      REQ_ACTION: ${{ inputs.action }}
+      REQ_LOCAL_TOOLS: ${{ inputs.allow_local_tools }}
+      REQ_WORKSPACE_HTTPS: ${{ inputs.allow_workspace_https }}
+      REQ_AUTO_RENEW: ${{ inputs.auto_renew }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
       # (sha256 doğrulandı: release asset'inin gerçek özetiyle eşleşiyor)
       CLOUDFLARED_VERSION: '2026.8.1'
@@ -148,6 +152,19 @@ jobs:
       WORKSPACE_NAME: ${{ inputs.workspace_name || 'project' }}
       AUTO_RENEW: ${{ inputs.action == 'serve' && inputs.auto_renew && '1' || '0' }}
     steps:
+      - name: Girdileri doğrula (yok sayılan ya da riskli seçenekler)
+        run: |
+          set -euo pipefail
+          if [ "$REQ_WORKSPACE_HTTPS" = true ] && [ "$REQ_LOCAL_TOOLS" != true ]; then
+            echo "::warning::allow_workspace_https yalnızca allow_local_tools ile birlikte etkindir; bu çalıştırmada kapalı kaldı."
+          fi
+          if [ "$REQ_AUTO_RENEW" = true ] && [ "$REQ_ACTION" != serve ]; then
+            echo "::warning::auto_renew yalnızca serve modunda geçerlidir; bu çalıştırmada yok sayıldı."
+          fi
+          if [ "$REQ_ACTION" = serve ] && [ "$REQ_LOCAL_TOOLS" = true ]; then
+            echo "::warning::Yerel araçlar AÇIK: bu adrese bağlanan herkes proje klasöründe yazma ve (izole) kabuk komutlarına erişebilir."
+          fi
+
       - uses: actions/download-artifact@v7
         with:
           name: hardtools-bundle
@@ -240,6 +257,20 @@ jobs:
           done
           [ "$ready" = 1 ] || { echo "::error::Sunucu 30 sn içinde hazır olmadı"; exit 1; }
 
+          # Dış doğrulama: istemcinin göreceği tam yol (Cloudflare → tünel → TLS → Host kontrolü).
+          # Yerel başarı tek başına yetmez; dışarıdan yanıt yoksa adres yayımlanmaz.
+          ext_ok=0
+          for _ in $(seq 1 60); do
+            if curl -fsS --connect-timeout 5 --max-time 10 "$url/.well-known/oauth-protected-resource" \
+                | jq -e --arg ep "$url/mcp" '.resource == $ep' >/dev/null 2>&1; then
+              ext_ok=1; break
+            fi
+            kill -0 "$NODE_PID" 2>/dev/null || { echo "::error::MCP sunucusu dış doğrulama sırasında çöktü"; exit 1; }
+            sleep 2
+          done
+          [ "$ext_ok" = 1 ] || { echo "::error::Tünel 120 sn içinde dışarıdan yanıt vermedi; adres yayımlanmadı."; exit 1; }
+          echo "Dış doğrulama tamam: $url/mcp"
+
           # Yalnızca bu herkese açık adres step output olur.
           printf 'endpoint=%s/mcp\n' "$url" >> "$GITHUB_OUTPUT"
 
@@ -303,6 +334,29 @@ jobs:
           printf '::notice title=MCP endpoint::%s\n' "$ENDPOINT"
           printf '::notice title=hardtools-connect::%s\n' "$ARTIFACT_URL"
 
+          {
+            if [[ "$RUN_MODE" == check-connection ]]; then
+              echo "## Kısa bağlantı testi (yayın değildir)"
+              echo "Kontrol bitince tünel kapanır. Kalıcı yayın için **serve** ile yeni bir run aç."
+            else
+              echo "## MCP yayını hazır"
+            fi
+            echo
+            echo "| Alan | Değer |"
+            echo "|---|---|"
+            echo "| MCP uç noktası | \`$ENDPOINT\` |"
+            echo "| Bağlantı kartı | [hardtools-connect]($ARTIFACT_URL) — \`BAGLAN.html\`; açmak için yayın parolası gerekir |"
+            echo "| Profil | balanced |"
+            echo "| Yerel araçlar (proje alanı) | $([ "$ALLOW_LOCAL_TOOLS" = 1 ] && echo açık || echo kapalı) |"
+            echo "| İzole kabuk + HTTPS | $([ "$WORKSPACE_HTTPS" = 1 ] && echo açık || echo kapalı) |"
+            echo "| Çalışma alanı adı | \`$WORKSPACE_NAME\` |"
+            if [[ "$RUN_MODE" == serve ]]; then
+              echo "| Yaklaşık bitiş | $(date -u -d '+345 min' '+%Y-%m-%d %H:%M UTC') (GitHub 6 saat sınırı) |"
+              echo "| Otomatik yenileme | $([ "$AUTO_RENEW" = 1 ] && echo "açık (yenilemede URL ve token değişir)" || echo kapalı) |"
+              echo "| Durdurma | Actions → hardtools MCP → Run workflow → \`action = unpublish\` |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Kontrol — artifact job sürerken indirilebiliyor mu?
         if: inputs.action == 'check-connection'
         uses: actions/download-artifact@v7
@@ -349,10 +403,15 @@ jobs:
           deadline=$(( start + 345 * 60 ))
           restarts=0; max_restarts=5
           renewed=0; renew_tries=0; last_try=0
+          next_hb=$start
           local_bool=$([ "$ALLOW_LOCAL_TOOLS" = 1 ] && echo true || echo false)
           https_bool=$([ "$WORKSPACE_HTTPS" = 1 ] && echo true || echo false)
           while :; do
             now=$(date +%s)
+            if [ "$now" -ge "$next_hb" ]; then
+              echo "::notice::Yayın açık ($(date -u '+%H:%M UTC')); MCP yeniden başlatma: $restarts/$max_restarts; tünel: $(kill -0 "$CF_PID" 2>/dev/null && echo açık || echo kapalı)"
+              next_hb=$(( now + 1800 ))
+            fi
             if ! kill -0 "$CF_PID" 2>/dev/null; then
               echo "::error::Tünel beklenmedik biçimde kapandı; bu MCP adresi artık geçerli değil. Yeni bir serve oturumu başlat."
               exit 1
