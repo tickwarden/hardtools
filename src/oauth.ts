@@ -300,7 +300,7 @@ export class OAuth {
       this.page(res, 410, "Bu davet kullanılmış veya süresi dolmuş. Daveti az önce açtıysan aynı tarayıcı profilinde Claude’dan veya ChatGPT’den devam et. Aksi halde yayın sahibiyle iletişime geç.", null);
       return;
     }
-    // Establish the guest browser session; Claude initiates its own /authorize request.
+    // Establish the guest browser session; Claude or ChatGPT initiates its own /authorize request.
     // The user still needs to complete the OAuth flow (connector dialog drives this).
     const cookieExp = new Date((this.now() + SESSION_TTL_S) * 1000).toUTCString();
     res.writeHead(200, {
@@ -431,7 +431,7 @@ export class OAuth {
     return this.waitPage(res, 200, ticket, p, "");
   }
 
-  /** Device flow bekleme sayfası: GitHub onayını yoklar, hazır olunca Claude'a yönlendirir. */
+  /** Device flow bekleme sayfası: GitHub onayını yoklar, hazır olunca Claude'a veya ChatGPT'ye yönlendirir. */
   private async githubPoll(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
     if (!this.github) return this.infoPage(res, 404, "GitHub girişi bu sunucuda yapılandırılmamış.", null);
     if (req.method !== "GET") return this.infoPage(res, 405, "Yalnız GET.", null);

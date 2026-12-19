@@ -18566,7 +18566,7 @@ var OAuth = class {
     this.o.audit?.({ ev: "oauth_authorize", via: "github_device_start" });
     return this.waitPage(res, 200, ticket, p, "");
   }
-  /** Device flow bekleme sayfası: GitHub onayını yoklar, hazır olunca Claude'a yönlendirir. */
+  /** Device flow bekleme sayfası: GitHub onayını yoklar, hazır olunca Claude'a veya ChatGPT'ye yönlendirir. */
   async githubPoll(req, res, origin) {
     if (!this.github) return this.infoPage(res, 404, "GitHub giri\u015Fi bu sunucuda yap\u0131land\u0131r\u0131lmam\u0131\u015F.", null);
     if (req.method !== "GET") return this.infoPage(res, 405, "Yaln\u0131z GET.", null);
@@ -28525,7 +28525,7 @@ ${mine ? `<div class="card">
     }
     const rows = ws.list(user);
     const kb2 = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : n < 1 << 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
-    const body = `${heading("\xC7al\u0131\u015Fma alanlar\u0131", "Bu hesaba ba\u011Fl\u0131 t\xFCm Claude sohbetleri ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131 g\xF6r\xFCr (hesab\u0131nda tek k\xF6k). A\u015Fa\u011F\u0131daki eski dizinler \xF6nceki s\xFCr\xFCmlerden kalan i\u015Flerdir: Devral, se\xE7ilen dizinin dosyalar\u0131n\u0131 hesap k\xF6k\xFCne ta\u015F\u0131r; var olan\u0131n \xFCzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri d\xF6n\xFC\u015F\xFCm kutusu ta\u015F\u0131nmaz.")}
+    const body = `${heading("\xC7al\u0131\u015Fma alanlar\u0131", "Bu hesaba ba\u011Fl\u0131 t\xFCm Claude ve ChatGPT sohbetleri ayn\u0131 \xE7al\u0131\u015Fma alan\u0131n\u0131 g\xF6r\xFCr (hesab\u0131nda tek k\xF6k). A\u015Fa\u011F\u0131daki eski dizinler \xF6nceki s\xFCr\xFCmlerden kalan i\u015Flerdir: Devral, se\xE7ilen dizinin dosyalar\u0131n\u0131 hesap k\xF6k\xFCne ta\u015F\u0131r; var olan\u0131n \xFCzerine yazmaz. Kabuk iskeleti (.hardtools) ve geri d\xF6n\xFC\u015F\xFCm kutusu ta\u015F\u0131nmaz.")}
 ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}</p>` : ""}
 <div class="card"><div class="tablewrap"><table>
 <thead><tr><th>Dizin</th><th>T\xFCr</th><th>Dosya</th><th>Boyut</th><th>Son kullan\u0131m</th><th></th></tr></thead>
@@ -33490,7 +33490,7 @@ ${path25 !== "/connect" ? `<p class="muted"><a href="${origin}/connect">ba\u011F
       }
     } else stalls = 0;
   }, 5e3).unref();
-  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (put a TLS-terminating reverse proxy/tunnel in front for Claude web; OAuth enabled for the claude.ai connector dialog)`));
+  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (put a TLS-terminating reverse proxy/tunnel in front for Claude or ChatGPT; OAuth enabled for the claude.ai and ChatGPT connector dialogs)`));
 }
 main().catch((e) => {
   console.error("[hardtools] fatal:", e.message);

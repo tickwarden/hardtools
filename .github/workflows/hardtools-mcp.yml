@@ -364,7 +364,7 @@ jobs:
           : "${ENDPOINT:?MCP endpoint boş}" "${ARTIFACT_URL:?Artifact bağlantısı boş}"
           if [[ "$RUN_MODE" == check-connection ]]; then
             title='Kısa bağlantı testi — yayın değildir'
-            help="Bu test adresini Claude'a ekleme. Kontrol bitince kapanır. Bağlanmak için yeni bir Run workflow aç ve serve seç; Re-run jobs testi tekrarlar."
+            help="Bu test adresini Claude'a veya ChatGPT'ye ekleme. Kontrol bitince kapanır. Bağlanmak için yeni bir Run workflow aç ve serve seç; Re-run jobs testi tekrarlar."
           else
             title='MCP yayını'
             help='hardtools-connect ZIP içindeki BAGLAN.html dosyasını bilgisayarında aç ve bağlantı parolanı gir. Başka dosya gerekmez.'

@@ -192,13 +192,13 @@ Manifestteki sunucular:
 
 ### GitHub Actions: tek dosyayla bağlan
 
-**Davet edildiysen:** Yayın sahibinin özelden gönderdiği kullanılmamış daveti Claude ile aynı tarayıcı profilinde bir kez aç. Açılan sayfa hangi `/mcp` adresini kullanacağını gösterir. 10 dakika içinde Claude → Settings → Connectors → Add custom connector: ad `hardtools`, URL bu `/mcp` adresi; OAuth client ID ve secret boş. **Dosya, parola, terminal veya GitHub hesabı gerekmez.**
+**Davet edildiysen:** Yayın sahibinin özelden gönderdiği kullanılmamış daveti Claude veya ChatGPT ile aynı tarayıcı profilinde bir kez aç. Açılan sayfa hangi `/mcp` adresini kullanacağını gösterir. 10 dakika içinde Claude → Settings → Connectors → Add custom connector (ChatGPT'de: Geliştirici modu açıkken Settings → Connectors → Add custom connector): ad `hardtools`, URL bu `/mcp` adresi; OAuth client ID ve secret boş. **Dosya, parola, terminal veya GitHub hesabı gerekmez.**
 
 **Yayın sahibiysen:**
 
 1. **Bir kez:** Repo → Settings → Secrets and variables → Actions → **New repository secret**. Adı **`HARDTOOLS_CONNECT_PASSWORD`** olsun. Parola yöneticisinden en az 20 rastgele karakter (en fazla 256; tek satır, başta/sonda boşluk yok) kullan ve kendine sakla. Bu GitHub hesap parolan değildir. Parolayı normal repo variable’a veya workflow girdisine yazma.
 2. **Her yayın:** Actions → hardtools MCP → Run workflow → **`serve`**. Çalışan run’ın **Artifacts → hardtools-connect** ZIP’ini indir. İçinde yalnızca **`BAGLAN.html`** var. Windows’ta *Tümünü ayıkla*, dosyayı Edge, Chrome veya Firefox ile aç, bağlantı parolanı gir. Paket ya da PowerShell kurulmaz. Public ve private repolarda hiçbir düz metin token/davet yayımlanmaz.
-3. **Daveti kopyala** → aynı tarayıcıda bir kez aç (veya bir kişiye özelden gönder). **MCP adresini kopyala** → Claude connector URL alanına yapıştır. Yalnızca yetkilendirme formu ayrıca *Access token* istiyorsa karttaki ilgili bölümü aç, sayfanın alan adını doğrula ve **yalın** token’ı kopyala. Header isteyen istemciler için `Authorization` değeri `Bearer ` önekiyle kopyalanır. Bağlantı parolası yalnızca yerel HTML’ye girilir, tünele değil.
+3. **Daveti kopyala** → aynı tarayıcıda bir kez aç (veya bir kişiye özelden gönder). **MCP adresini kopyala** → Claude veya ChatGPT connector URL alanına yapıştır. Yalnızca yetkilendirme formu ayrıca *Access token* istiyorsa karttaki ilgili bölümü aç, sayfanın alan adını doğrula ve **yalın** token’ı kopyala. Header isteyen istemciler için `Authorization` değeri `Bearer ` önekiyle kopyalanır. Bağlantı parolası yalnızca yerel HTML’ye girilir, tünele değil.
 
 Kabuk istiyorsan `serve` formunda **`allow_local_tools`** seç. Yayın sahibi `workspace_name` ile bu run’a özel **boş** çalışma klasörünün adını verir (varsayılan `project`; 1–48 ASCII harf/rakam, `_` veya `-`; harf ya da rakamla başlar). Bir host yolu, runner checkout’u veya önceki run’ın dosyaları seçilmez. `command` ve `argv` aynı alanda çalışır: komutun içinde `/work`, `cwd` için `.` veya alt klasör kullan. `auto_renew` seçimi ve klasör adını aktarır, dosyaları **taşımaz**. Bu seçenek `check-connection` için araçları açmaz.
 
@@ -214,7 +214,7 @@ export HARDTOOLS_HTTP_TOKEN=$(openssl rand -hex 32)
 node bundle/index.js --http --port 8787 --profile balanced      # 127.0.0.1'e bağlanır
 ```
 - A static bearer token (`Authorization: Bearer <HARDTOOLS_HTTP_TOKEN>`) works for **Claude Code / Desktop** (they can send headers).
-- **claude.ai web / Claude app**: the custom-connector dialog cannot send headers, so the server speaks a minimal stateless **OAuth 2.1** (RFC 9728 + RFC 8414 discovery, RFC 7591 dynamic client registration, PKCE S256). Add the connector with the `/mcp` URL and leave the OAuth client fields empty; the consent step then depends on configuration: with `HARDTOOLS_OAUTH_GITHUB_CLIENT_ID` (plus `HARDTOOLS_OAUTH_ALLOWED_LOGINS`/`_EMAILS`) set, `/authorize` starts **GitHub sign-in** — device flow by default (one-time code at github.com/login/device, no client secret stored) or authorization-code redirect when `HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET` is also set. Only allowlisted accounts get a code. Without GitHub configuration the fallback page asks for `HARDTOOLS_HTTP_TOKEN`. A redeemed invite session can also authorize without entering that token (access tokens live 1 h, refresh tokens 12 h; everything dies when the server restarts with a new secret). Redirect URIs are limited to `https://claude.ai|claude.com/api/mcp/auth_callback` and loopback; add more with `HARDTOOLS_OAUTH_REDIRECT_URIS` (comma-separated, exact match).
+- **claude.ai web / Claude app and ChatGPT**: the custom-connector dialog cannot send headers, so the server speaks a minimal stateless **OAuth 2.1** (RFC 9728 + RFC 8414 discovery, RFC 7591 dynamic client registration, PKCE S256). Add the connector with the `/mcp` URL and leave the OAuth client fields empty; the consent step then depends on configuration: with `HARDTOOLS_OAUTH_GITHUB_CLIENT_ID` (plus `HARDTOOLS_OAUTH_ALLOWED_LOGINS`/`_EMAILS`) set, `/authorize` starts **GitHub sign-in** — device flow by default (one-time code at github.com/login/device, no client secret stored) or authorization-code redirect when `HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET` is also set. Only allowlisted accounts get a code. Without GitHub configuration the fallback page asks for `HARDTOOLS_HTTP_TOKEN`. A redeemed invite session can also authorize without entering that token (access tokens live 1 h, refresh tokens 12 h; everything dies when the server restarts with a new secret). Redirect URIs are limited to `https://claude.ai|claude.com/api/mcp/auth_callback`, ChatGPT's connector callbacks (`https://chatgpt.com/connector_platform_oauth_redirect` and `https://chatgpt.com/connector/oauth/{callback_id}`) and loopback; add more with `HARDTOOLS_OAUTH_REDIRECT_URIS` (comma-separated, exact match).
 - Verified with this repo's tests and the official MCP SDK OAuth client; **not yet verified against the live claude.ai dialog**.
 - **ChatGPT (özel MCP bağlayıcısı)**: aynı `/mcp` adresi ve aynı OAuth akışı kullanılır. ChatGPT, OAuth callback'ini `https://chatgpt.com/connector/oauth/{callback_id}` olarak gönderir (sunucu RFC 9207 `iss` döndürmediği için sabit `connector_platform_oauth_redirect` yerine bu kullanılır); sunucu chatgpt.com üzerindeki yalnızca bu iki callback biçimini (sabit `connector_platform_oauth_redirect` ve `connector/oauth/{callback_id}`) kabul eder. Geliştirici modu açık olmalı; ChatGPT tarafında kayıt ve gerçek bağlantı **henüz canlı doğrulanmadı**.
 - HTTP’de yazma ve kabuk varsayılan **kapalı**. Kendi sunucunda `HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS=1` ile ve **tek, özel bir `HARDTOOLS_ROOTS` proje klasörü** seçerek aç. Proje, audit/konfig ve yönetim dosyalarından ayrı olmalı; içine sır, host soketi veya başka bağlama noktası koyma. Bu alan aynı yayına erişenlerce paylaşılır.
@@ -435,7 +435,7 @@ sıfırlamak yalnızca `flyctl ssh console` ile mümkündü. Artık tarayıcıda
 
 ### 1.5.38 — çalışma alanı: hesap başına TEK kök (varsayılan)
 
-Bir hesaba bağlı **tüm Claude sohbetleri aynı dosyaları görür**: kök `<HARDTOOLS_ROOTS[0]>/a-<sha256(hesap)[:16]>`.
+Bir hesaba bağlı **tüm Claude ve ChatGPT sohbetleri aynı dosyaları görür**: kök `<HARDTOOLS_ROOTS[0]>/a-<sha256(hesap)[:16]>`.
 Böylece "her yeni sohbet boş geldi, dosyalarım kayboldu" durumu biter. Hesaplar birbirinden tamamen ayrıdır;
 bir hesabın kökü başka hesaba ne listelenir ne devralınabilir.
 
@@ -486,7 +486,7 @@ node bundle/index.js --local-user del <ad>
 **Ayar sayfası `/settings`** — kullanıcı bazlı (GitHub login / operatör):
 - Araçları tek tek aç/kapat (kapalı araç MCP listesinde görünmez ve çağrılamaz).
 - Ağ isteklerini aç/kapat, allowlist'i aç/kapat, izinli komut ve URL ekle/çıkar.
-- **Çıkış**: sunucu o kullanıcının grant'larını iptal eder (MCP bağlantısı 401 ile düşer); Claude tarafındaki kaydı silme adımı sayfada yazar.
+- **Çıkış**: sunucu o kullanıcının grant'larını iptal eder (MCP bağlantısı 401 ile düşer); Claude veya ChatGPT tarafındaki kaydı silme adımı sayfada yazar.
 - Ayarlar `<audit>/state/settings.json` (0600); çerez HMAC ile imzalı, `HttpOnly; SameSite=Lax`.
 
 **Yeni araçlar**

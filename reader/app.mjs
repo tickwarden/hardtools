@@ -16,7 +16,7 @@ function clear() {
   $('oldText').open = $('extra').open = false;
 }
 function endpoint(ep, step = false) {
-  $('endpoint').textContent = ep; $('epLabel').textContent = step ? '2 · Claude' : 'Genel bağlantı bilgisi'; show('endpointBox');
+  $('endpoint').textContent = ep; $('epLabel').textContent = step ? '2 · Claude / ChatGPT' : 'Genel bağlantı bilgisi'; show('endpointBox');
 }
 function useCard(c) {
   card = c; $('intro').textContent = `Run #${c.number} · Bu sayfa yalnızca bu yayına ait.`;
