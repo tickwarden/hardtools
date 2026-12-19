@@ -54,6 +54,19 @@ on:
         description: 'Tek oturum yerine süre dolmadan yeni oturum başlat. Yenilenirse URL ve token değişir.'
         type: boolean
         default: false
+      profile:
+        description: 'Yayın profili: strict (en kısıtlı), balanced (varsayılan), open (en geniş).'
+        type: choice
+        options: [balanced, strict, open]
+        default: balanced
+      oauth_client_id:
+        description: 'GitHub OAuth App Client ID (isteğe bağlı; sır gerekmez, device flow). Boşsa yalnız bağlantı kartı anahtarı kullanılır.'
+        type: string
+        default: ''
+      oauth_allowed_logins:
+        description: 'OAuth ile girebilecek GitHub kullanıcı adları (virgülle). Client ID verilirse zorunlu.'
+        type: string
+        default: tickwarden
 
 permissions:
   contents: read
@@ -143,6 +156,9 @@ jobs:
       REQ_LOCAL_TOOLS: ${{ inputs.allow_local_tools }}
       REQ_WORKSPACE_HTTPS: ${{ inputs.allow_workspace_https }}
       REQ_AUTO_RENEW: ${{ inputs.auto_renew }}
+      REQ_PROFILE: ${{ inputs.profile || 'balanced' }}
+      REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
+      REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
       # (sha256 doğrulandı: release asset'inin gerçek özetiyle eşleşiyor)
       CLOUDFLARED_VERSION: '2026.8.1'
@@ -163,6 +179,17 @@ jobs:
           fi
           if [ "$REQ_ACTION" = serve ] && [ "$REQ_LOCAL_TOOLS" = true ]; then
             echo "::warning::Yerel araçlar AÇIK: bu adrese bağlanan herkes proje klasöründe yazma ve (izole) kabuk komutlarına erişebilir."
+          fi
+          case "$REQ_PROFILE" in
+            balanced|strict|open) ;;
+            *) echo "::error::Geçersiz profil: $REQ_PROFILE"; exit 1 ;;
+          esac
+          if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
+            [[ "$REQ_OAUTH_CLIENT_ID" =~ ^[A-Za-z0-9._-]{8,64}$ ]] || { echo "::error::oauth_client_id geçerli bir GitHub Client ID değil."; exit 1; }
+            [[ "$REQ_OAUTH_LOGINS" =~ ^[A-Za-z0-9-]{1,39}(,[A-Za-z0-9-]{1,39})*$ ]] || { echo "::error::oauth_allowed_logins virgülle ayrılmış GitHub kullanıcı adları olmalı."; exit 1; }
+          fi
+          if [ "$REQ_PROFILE" = open ]; then
+            echo "::warning::open profili en geniş araç setini açar; yalnızca bilerek seçildiyse kullan."
           fi
 
       - uses: actions/download-artifact@v7
@@ -227,7 +254,11 @@ jobs:
               printf 'export HARDTOOLS_ALLOWED_HOSTS=%q\n' "$host,127.0.0.1:${MCP_PORT},localhost:${MCP_PORT}"
               printf 'export HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS=%q\n' "$ALLOW_LOCAL_TOOLS"
               printf 'export HARDTOOLS_WORKSPACE_HTTPS=%q\n' "$WORKSPACE_HTTPS"
-              printf 'export HARDTOOLS_PROFILE=%q\n' balanced
+              printf 'export HARDTOOLS_PROFILE=%q\n' "$REQ_PROFILE"
+              if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
+                printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_ID=%q\n' "$REQ_OAUTH_CLIENT_ID"
+                printf 'export HARDTOOLS_OAUTH_ALLOWED_LOGINS=%q\n' "$REQ_OAUTH_LOGINS"
+              fi
               printf 'export HARDTOOLS_ROOTS=%q\n' "$sandbox"
               printf 'export HARDTOOLS_INVITE_ORIGIN=%q\n' "$url"
               printf 'unset HARDTOOLS_CONFIG\n'
@@ -346,7 +377,12 @@ jobs:
             echo "|---|---|"
             echo "| MCP uç noktası | \`$ENDPOINT\` |"
             echo "| Bağlantı kartı | [hardtools-connect]($ARTIFACT_URL) — \`BAGLAN.html\`; açmak için yayın parolası gerekir |"
-            echo "| Profil | balanced |"
+            echo "| Profil | $REQ_PROFILE |"
+            if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
+              echo "| Giriş | GitHub OAuth (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
+            else
+              echo "| Giriş | yalnız bağlantı kartı anahtarı |"
+            fi
             echo "| Yerel araçlar (proje alanı) | $([ "$ALLOW_LOCAL_TOOLS" = 1 ] && echo açık || echo kapalı) |"
             echo "| İzole kabuk + HTTPS | $([ "$WORKSPACE_HTTPS" = 1 ] && echo açık || echo kapalı) |"
             echo "| Çalışma alanı adı | \`$WORKSPACE_NAME\` |"
