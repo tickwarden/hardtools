@@ -6,6 +6,10 @@
 # silinmişse (panodan "destroy") flyctl deploy ile yeniden dağıtır: veri /data hacminde
 # olduğu için hesaplar ve dosyalar korunur.
 #
+# Varsayılan KAPALI: iş yalnız repo değişkeni vars.KEEPALIVE_ENABLED = true ise çalışır.
+# Neden: tünel tabanlı yayınlarda (hardtools-mcp.yml) adres geçicidir; yoklanacak kalıcı bir uç nokta yoktur.
+# Fly.io'da kalıcı bir dağıtım kullanırken değişkeni true yap.
+#
 # Gerekli (repo → Settings → Secrets and variables → Actions):
 #   secrets.HARDTOOLS_URL    örn. https://hardtools-mcp.fly.dev   (zorunlu)
 #   secrets.FLY_API_TOKEN    fly tokens create org / deploy token  (opsiyonel, otomatik onarım)
@@ -29,6 +33,7 @@ concurrency:
 
 jobs:
   ping:
+    if: vars.KEEPALIVE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

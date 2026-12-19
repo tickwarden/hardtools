@@ -1,0 +1,54 @@
+# hardtools → npm yayını (manuel). Kimlik doğrulama: npm "trusted publishing" (OIDC) — uzun ömürlü npm token'ı yok.
+# Yayın öncesi npm'de paket sayfası → Settings → Trusted Publisher: GitHub Actions,
+# owner tickwarden, repo hardtools, workflow dosyası publish-npm.yml (environment boş).
+#
+# Kullanım: Actions → "npm publish" → Run workflow → confirm alanına PUBLISH yaz.
+# Sürüm package.json'daki "version"dır; aynı sürüm zaten yayınlıysa iş durur.
+name: npm publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Yayınlamak için tam olarak PUBLISH yaz.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: inputs.confirm == 'PUBLISH'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write   # OIDC (trusted publishing) + provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted publishing için npm ≥ 11.5.1 gerekir.
+      - name: npm CLI'yi güncelle
+        run: npm install -g npm@11
+      - run: npm ci
+      - name: Testler
+        run: npm test
+      - name: Sürüm daha önce yayınlanmış mı?
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if npm view "hardtools@$v" version >/dev/null 2>&1; then
+            echo "::error::hardtools@$v zaten npm'de. package.json içindeki sürümü artır."; exit 1
+          fi
+          echo "Yayınlanacak sürüm: $v"
+      - name: Paket içeriği (önizleme)
+        run: npm pack --dry-run
+      - name: Yayınla
+        run: npm publish --access public --provenance
