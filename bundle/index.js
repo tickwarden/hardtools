@@ -18158,6 +18158,13 @@ ${p.loosens.length ? `<label class="check"><input type="checkbox" name="confirm_
 
 // src/oauth.ts
 import crypto5 from "node:crypto";
+var GITHUB_EXCHANGE_HINTS = {
+  bad_verification_code: "Yetkilendirme kodu tek kullan\u0131ml\u0131kt\u0131r ve k\u0131sa s\xFCrelidir; sayfay\u0131 yenilemek yerine giri\u015Fi ba\u015Ftan ba\u015Flat.",
+  incorrect_client_credentials: "Sunucudaki Client Secret bu Client ID'ye ait de\u011Fil ya da yanl\u0131\u015F. OAuth App'ten yeni secret \xFCret ve repo secret'\u0131n\u0131 g\xFCncelle.",
+  incorrect_client_secret: "Sunucudaki Client Secret bu Client ID'ye ait de\u011Fil ya da yanl\u0131\u015F. OAuth App'ten yeni secret \xFCret ve repo secret'\u0131n\u0131 g\xFCncelle.",
+  redirect_uri_mismatch: "GitHub OAuth App'teki Callback URL, bu sunucunun /oauth/github/callback adresiyle ayn\u0131 olmal\u0131.",
+  network: "GitHub'a ula\u015F\u0131lamad\u0131. Birka\xE7 saniye sonra giri\u015Fi yeniden dene."
+};
 var B64 = (b) => Buffer.from(b).toString("base64url");
 var pkceS256 = (verifier) => crypto5.createHash("sha256").update(verifier, "ascii").digest("base64url");
 var ACCESS_TTL_S = 60 * 60;
@@ -18668,8 +18675,11 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     });
     const ghToken = tok && typeof tok.access_token === "string" ? tok.access_token : "";
     if (!ghToken) {
-      this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: "token_exchange" });
-      return this.infoPage(res, 400, "GitHub eri\u015Fim anahtar\u0131 al\u0131namad\u0131. Tekrar dene.", null);
+      const code = !tok ? "network" : typeof tok.error === "string" && /^[a-z_]{1,40}$/.test(tok.error) ? tok.error : "no_token";
+      console.error(`[hardtools] GitHub token exchange failed: ${code}`);
+      this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: `token_exchange:${code}` });
+      const hint = GITHUB_EXCHANGE_HINTS[code] ?? "GitHub beklenmeyen bir yan\u0131t verdi. Giri\u015Fi ChatGPT veya Claude'dan yeniden ba\u015Flat.";
+      return this.infoPage(res, 400, `GitHub eri\u015Fim anahtar\u0131 al\u0131namad\u0131 (${code}). ${hint}`, null);
     }
     const who = await this.githubIdentity(ghToken);
     if (!who.permitted) {
