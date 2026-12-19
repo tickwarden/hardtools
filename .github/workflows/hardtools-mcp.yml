@@ -159,7 +159,6 @@ jobs:
       REQ_PROFILE: ${{ inputs.profile || 'balanced' }}
       REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
       REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
-      REQ_OAUTH_SECRET_SET: ${{ secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET != '' }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
       # (sha256 doğrulandı: release asset'inin gerçek özetiyle eşleşiyor)
       CLOUDFLARED_VERSION: '2026.8.1'
@@ -208,9 +207,6 @@ jobs:
 
       - name: Start tunnel + MCP server (arka planda)
         id: start_mcp
-        env:
-          # Yalnız bu adımda; OAuth App Client Secret'ı (repo secret). Boşsa device flow kullanılır.
-          REQ_OAUTH_CLIENT_SECRET: ${{ secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           umask 077
@@ -248,7 +244,6 @@ jobs:
           # --- Her çalıştırmada rastgele token; log'da maskele ---
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
-          [ -z "${REQ_OAUTH_CLIENT_SECRET:-}" ] || echo "::add-mask::$REQ_OAUTH_CLIENT_SECRET"
 
           # --- MCP sunucusu: repo yerine boş sandbox, host kısıtlı ---
 
@@ -263,9 +258,6 @@ jobs:
               if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
                 printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_ID=%q\n' "$REQ_OAUTH_CLIENT_ID"
                 printf 'export HARDTOOLS_OAUTH_ALLOWED_LOGINS=%q\n' "$REQ_OAUTH_LOGINS"
-                if [ -n "$REQ_OAUTH_CLIENT_SECRET" ]; then
-                  printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET=%q\n' "$REQ_OAUTH_CLIENT_SECRET"
-                fi
               fi
               printf 'export HARDTOOLS_ROOTS=%q\n' "$sandbox"
               printf 'export HARDTOOLS_INVITE_ORIGIN=%q\n' "$url"
@@ -387,11 +379,7 @@ jobs:
             echo "| Bağlantı kartı | [hardtools-connect]($ARTIFACT_URL) — \`BAGLAN.html\`; açmak için yayın parolası gerekir |"
             echo "| Profil | $REQ_PROFILE |"
             if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
-              if [ "$REQ_OAUTH_SECRET_SET" = true ]; then
-                echo "| Giriş | GitHub OAuth, yönlendirmeli (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
-              else
-                echo "| Giriş | GitHub OAuth, device flow (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
-              fi
+              echo "| Giriş | GitHub OAuth, device flow (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
             else
               echo "| Giriş | yalnız bağlantı kartı anahtarı |"
             fi
