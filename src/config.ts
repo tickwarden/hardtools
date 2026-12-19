@@ -66,7 +66,7 @@ const AuditSchema = z.object({
   failClosed: z.boolean(),
   /** Start a new hash-linked segment once the log file reaches this many bytes. 0 = never rotate. */
   maxSegmentBytes: z.number().int().nonnegative(),
-  /** Keep only the newest N segments of a log chain (deletes older files). 0 = keep everything. */
+  /** Bir günlük zincirinin yalnızca en yeni N segmentini tut (eski dosyaları siler). 0 = hepsini tut. */
   keepSegments: z.number().int().nonnegative(),
 }).strict();
 
@@ -82,16 +82,16 @@ const OverrideSchema = z.object({
 }).strict().partial();
 
 export interface Policy {
-  /** Runtime-only. An enabled HTTP shell must be isolated; policy JSON cannot select a host launcher. */
+  /** Yalnızca çalışma zamanı. Etkin bir HTTP kabuğu yalıtılmış olmalı; politika JSON'u bir ana makine başlatıcısı seçemez. */
   shellWorker?: "workspace";
-  /** Operator start option only; not accepted in policy JSON or MCP requests. */
+  /** Yalnızca operatör başlatma seçeneği; politika JSON'unda veya MCP isteklerinde kabul edilmez. */
   workspaceHttps?: boolean;
   profile: ProfileName;
-  /** The built-in profile whose behaviour applies where code branches on the profile (= `profile`, or `custom.extends`, default balanced). */
+  /** Kodun profile göre dallandığı yerlerde geçerli olan yerleşik profil (= `profile` veya `custom.extends`, varsayılan balanced). */
   baseProfile?: BuiltinProfile;
-  /** Present only for profile "custom". */
+  /** Yalnızca "custom" profili için mevcut. */
   custom?: CustomPolicy;
-  /** Runtime-only: which config file (and which content version) this policy was loaded from. */
+  /** Yalnızca çalışma zamanı: bu politika hangi yapılandırma dosyasından (ve hangi içerik sürümünden) yüklendi. */
   source?: { file: string | null; version: string | null };
   roots: string[];
   protectedDirs: string[];
@@ -203,7 +203,7 @@ const CUSTOM_BASE: Omit<Policy, "profile" | "roots" | "protectedDirs"> = {
   audit: { ...PROFILES.balanced.audit, failClosed: true },
 };
 
-/** Short content version of a policy file (used for optimistic concurrency and "restart needed"). */
+/** Bir politika dosyasının kısa içerik sürümü (iyimser eşzamanlılık ve "yeniden başlatma gerekli" için kullanılır). */
 export function textVersion(text: string): string {
   return crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
 }
@@ -223,7 +223,7 @@ export interface LoadOptions {
 }
 
 /**
- * Policy is loaded ONLY from an explicit env var / the user's home dir — never from the workspace,
+ * Politika YALNIZCA açık bir ortam değişkeninden / kullanıcının ana dizininden yüklenir — çalışma alanından asla,
  * otherwise a malicious repository could ship its own permissive policy.
  */
 export function loadPolicy(opts: LoadOptions = {}): Policy {
@@ -244,7 +244,7 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   const profile: ProfileName = opts.profile ?? (process.env.HARDTOOLS_PROFILE as ProfileName | undefined) ?? o.profile ?? "balanced";
   if (profile !== "custom" && !Object.hasOwn(PROFILES, profile)) throw new Error(`hardtools: unknown profile "${profile}"`);
   if (o.custom && profile !== "custom") {
-    throw new Error(`hardtools: the config has a "custom" block but the active profile is "${profile}". Set "profile": "custom" (or remove the block).`);
+    throw new Error(`hardtools: yapılandırmada bir "custom" bloğu var ama etkin profil "${profile}". "profile": "custom" yap (veya bloğu kaldır).`);
   }
   const custom = profile === "custom" ? resolveCustom(o.custom) : undefined;
   const baseProfile: BuiltinProfile = custom ? (custom.extends ?? "balanced") : (profile as BuiltinProfile);
@@ -257,7 +257,7 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   const auditDir = path.resolve(o.audit?.dir ?? base.audit.dir ?? path.join(os.homedir(), ".hardtools", "audit"));
   const protectedDirs = [auditDir, path.join(os.homedir(), ".hardtools")];
   if (usedConfig) protectedDirs.push(path.dirname(usedConfig));
-  // Also when the file does not exist yet: the panel/CLI may create it later, and the model must not be able to write there.
+  // Dosya henüz yoksa da: panel/CLI onu sonradan oluşturabilir ve model oraya yazamamalı.
   if (cfgPath) protectedDirs.push(path.dirname(path.resolve(cfgPath)));
 
   const policy: Policy = {
@@ -271,8 +271,8 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
     search: { ...base.search, ...(o.search ?? {}) },
     audit: { ...base.audit, ...(o.audit ?? {}), dir: auditDir },
   };
-  // The plugin's `allow_local_tools` user option is wired to HARDTOOLS_ALLOW_LOCAL_TOOLS.
-  // Only an explicit "off" value changes anything: the default stays as the profile decided,
+  // Eklentinin `allow_local_tools` kullanıcı seçeneği HARDTOOLS_ALLOW_LOCAL_TOOLS'a bağlıdır.
+  // Yalnızca açık bir "off" değeri bir şeyi değiştirir: varsayılan, profilin karar verdiği gibi kalır,
   // so a plain `node bundle/index.js` behaves exactly as before.
   if (localToolsDisabled()) {
     return { ...policy, fs: { ...policy.fs, writeEnabled: false }, shell: { ...policy.shell, enabled: false } };
@@ -280,13 +280,13 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   return policy;
 }
 
-/** True only for explicit false-y spellings; unset or true keep the profile defaults. */
+/** Yalnızca açık yanlış (false) yazımları için doğrudur; ayarlanmamış veya true profil varsayılanlarını korur. */
 export function localToolsDisabled(): boolean {
   const raw = (process.env.HARDTOOLS_ALLOW_LOCAL_TOOLS ?? "").trim().toLowerCase();
   return raw === "0" || raw === "false" || raw === "no" || raw === "off";
 }
 
-/** Accepts "1" as before plus the "true"/"yes"/"on" spellings a plugin boolean option produces. */
+/** Önceki gibi "1"i, ayrıca bir eklenti boolean seçeneğinin ürettiği "true"/"yes"/"on" yazımlarını kabul eder. */
 export function envFlag(name: string): boolean {
   const raw = (process.env[name] ?? "").trim().toLowerCase();
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
@@ -306,8 +306,8 @@ export function validateRoots(input: string[], profile: ProfileName): string[] {
   for (const r of input) {
     let real: string;
     try { real = fs.realpathSync.native(path.resolve(r)); }
-    catch { throw new Error(`hardtools: root does not exist: ${r}`); }
-    if (!fs.statSync(real).isDirectory()) throw new Error(`hardtools: root is not a directory: ${r}`);
+    catch { throw new Error(`hardtools: kök yok: ${r}`); }
+    if (!fs.statSync(real).isDirectory()) throw new Error(`hardtools: kök bir dizin değil: ${r}`);
     if (profile !== "open") {
       if (path.parse(real).root === real) throw new Error(`hardtools: refusing filesystem root as a root (${real}). Set HARDTOOLS_ROOTS to your project directory.`);
       if (real === safeReal(os.homedir())) throw new Error(`hardtools: refusing the home directory itself as a root (${real}). Use a project directory.`);

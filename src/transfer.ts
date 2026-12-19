@@ -1,13 +1,13 @@
-// Copy a file that lives outside the workspace (an upload directory, Claude's own home)
-// into the sandbox. Only an explicit list of source directories is readable, only regular
-// files are copied, and the destination still goes through the normal root confinement.
+// Çalışma alanının dışındaki bir dosyayı (yükleme dizini, Claude'un kendi ana dizini) kopyala
+// kum havuzuna. Yalnızca açık bir kaynak dizin listesi okunabilir; yalnızca normal
+// dosyalar kopyalanır ve hedef yine normal kök sınırlandırmasından geçer.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Policy } from "./config.js";
 import { isInside, PolicyError, resolveSafe } from "./guard.js";
 
-/** Upload/home directories that exist in the *client's* container, not on a remote host. */
+/** İstemcinin konteynerinde bulunan (uzak bir ana makinede değil) yükleme/ana dizinleri. */
 export const DEFAULT_SOURCES = ["/home/claude", "/mnt/user-data/uploads", "/mnt/user-data", "/data/uploads"];
 const MAX_TRANSFER = 64 << 20;
 
@@ -33,20 +33,20 @@ export function htTransferFile(policy: Policy, a: TransferArgs): string {
   if ((a.action ?? "copy") === "sources") {
     return JSON.stringify({
       sources: sources.map(dir => ({ dir, exists: fs.existsSync(dir) })),
-      hint: "Set HARDTOOLS_TRANSFER_SOURCES (comma-separated) to add more. On a remote host only paths that exist on that host can be read.",
+      hint: "Daha fazlasını eklemek için HARDTOOLS_TRANSFER_SOURCES (virgülle ayrılmış) ayarla. Uzak bir ana makinede yalnızca o ana makinede var olan yollar okunabilir.",
     }, null, 2);
   }
   if (!a.source_path || !a.dest_path) throw new PolicyError("bad_input", "source_path and dest_path are required");
-  if (!path.isAbsolute(a.source_path)) throw new PolicyError("bad_input", "source_path must be absolute and inside a configured source directory");
+  if (!path.isAbsolute(a.source_path)) throw new PolicyError("bad_input", "source_path mutlak olmalı ve yapılandırılmış bir kaynak dizininin içinde olmalı");
 
   const source = realpathOrNull(a.source_path);
-  if (!source) throw new PolicyError("not_found", `source does not exist on this host: ${a.source_path}`);
+  if (!source) throw new PolicyError("not_found", `kaynak bu ana makinede yok: ${a.source_path}`);
   const owner = sources.find(dir => isInside(dir, source));
   if (!owner) throw new PolicyError("source_denied", `source is outside the transfer sources (${sources.join(", ")})`);
 
   let st: fs.Stats;
-  try { st = fs.statSync(source); } catch { throw new PolicyError("not_found", "source is not readable"); }
-  if (!st.isFile()) throw new PolicyError("not_a_file", "only regular files can be transferred");
+  try { st = fs.statSync(source); } catch { throw new PolicyError("not_found", "kaynak okunamıyor"); }
+  if (!st.isFile()) throw new PolicyError("not_a_file", "yalnızca normal dosyalar aktarılabilir");
   const limit = Math.min(MAX_TRANSFER, Math.max(1, a.max_bytes ?? MAX_TRANSFER));
   if (st.size > limit) throw new PolicyError("too_large", `source is ${st.size} bytes; limit is ${limit}`);
 

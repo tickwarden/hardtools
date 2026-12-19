@@ -1,4 +1,4 @@
-// All passwords, keys, payloads and URLs are disposable fixtures. No live invite is visited.
+// Tüm parolalar, anahtarlar, yükler ve URL'ler tek kullanımlık test verileridir. Canlı bir davet ziyaret edilmez.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -31,7 +31,7 @@ try {
     File.prototype.arrayBuffer = async function () { await new Promise(resolve => setTimeout(resolve, 80)); return read.call(this); };
   });
   const $ = id => page.locator('#' + id), copied = () => page.evaluate(() => window.testCopied);
-  // setInputFiles can act on a hidden/disabled input. Wait for the same UI a user sees,
+  // setInputFiles gizli/devre dışı bir girdide çalışabilir. Kullanıcının gördüğü aynı arayüzü bekleyin,
   // especially when importing a ZIP asynchronously on a slow runner.
   const put = async (id,name,buffer) => {
     await $(id).waitFor({ state: 'visible' });

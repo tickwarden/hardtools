@@ -1,8 +1,8 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
-// Fails when the documentation drifts from the code:
-//   - every tool registered in src/server.ts must be in the README "Araçlar" table, and vice versa
-//   - src/settings.ts ALL_TOOLS (the on/off catalog) must list exactly the registered tools
-//   - a version number in the README "Durum" line must equal package.json's
+// Belgeler koddan saptığında başarısız olur:
+//   - src/server.ts içinde kayıtlı her araç README "Araçlar" tablosunda olmalı, tersi de geçerli
+//   - src/settings.ts ALL_TOOLS (açma/kapama kataloğu) tam olarak kayıtlı araçları listelemeli
+//   - README "Durum" satırındaki sürüm numarası package.json ile aynı olmalı
 // Usage: node scripts/check-docs.mjs      (also exercised by test/docs-tools.test.mjs)
 import fs from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,7 +18,7 @@ export function parseCatalog(settingsSrc) {
   return m ? uniq([...m[1].matchAll(/"(ht_[a-z0-9_]+)"/g)].map((x) => x[1])) : [];
 }
 
-/** Tool names from the first cell of each table row in the "## Araçlar" section. */
+/** "## Araçlar" bölümündeki her tablo satırının ilk hücresinden araç adları. */
 export function parseReadmeTools(readme) {
   const start = readme.search(/^## Araçlar\s*$/m);
   if (start < 0) return [];
@@ -36,12 +36,12 @@ export function parseReadmeTools(readme) {
 export function checkDocs({ serverSrc, settingsSrc, readme, pkgVersion }) {
   const problems = [];
   const reg = parseRegistered(serverSrc), cat = parseCatalog(settingsSrc), doc = parseReadmeTools(readme);
-  if (!reg.length) problems.push("no tools found in src/server.ts (parser out of date?)");
+  if (!reg.length) problems.push("src/server.ts içinde araç bulunamadı (ayrıştırıcı güncel değil mi?)");
   const diff = (a, b) => a.filter((x) => !b.includes(x));
-  for (const t of diff(reg, doc)) problems.push(`tool ${t} is registered but missing from the README tool table`);
-  for (const t of diff(doc, reg)) problems.push(`README documents ${t} but it is not registered in src/server.ts`);
-  for (const t of diff(reg, cat)) problems.push(`tool ${t} is registered but missing from ALL_TOOLS in src/settings.ts`);
-  for (const t of diff(cat, reg)) problems.push(`ALL_TOOLS lists ${t} but it is not registered in src/server.ts`);
+  for (const t of diff(reg, doc)) problems.push(`araç ${t} kayıtlı ama README araç tablosunda yok`);
+  for (const t of diff(doc, reg)) problems.push(`README ${t} aracını belgeliyor ama src/server.ts içinde kayıtlı değil`);
+  for (const t of diff(reg, cat)) problems.push(`araç ${t} kayıtlı ama src/settings.ts içindeki ALL_TOOLS'da yok`);
+  for (const t of diff(cat, reg)) problems.push(`ALL_TOOLS ${t} aracını listeliyor ama src/server.ts içinde kayıtlı değil`);
   const v = /\*\*Durum:\*\*\s*v?(\d+\.\d+\.\d+)/.exec(readme);
   if (v && v[1] !== pkgVersion) problems.push(`README status line says v${v[1]} but package.json is ${pkgVersion} (drop the hard-coded version)`);
   return problems;

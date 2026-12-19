@@ -36,7 +36,7 @@ test("user input: one answer per request, secrets masked and never enumerated", 
   assert.equal(inputs.envFor("static").HT_USER_INPUT, undefined);
   inputs.submit(req.id, "sk-canary-1234567890");
   assert.equal(inputs.envFor("static").HT_USER_INPUT, "sk-canary-1234567890");
-  assert.throws(() => inputs.submit(req.id, "ikinci"), /already submitted/);
+  assert.throws(() => inputs.submit(req.id, "ikinci"), /zaten bir kez gönderildi/);
   assert.match(inputs.mask("çıktı: sk-canary-1234567890 son"), /\[redacted:HT_USER_INPUT\]/);
   assert.doesNotMatch(inputs.mask("çıktı: sk-canary-1234567890 son"), /sk-canary/);
   // Maskeleme sır değerleriyle sınırlı: sır olmayan yanıt çıktıda görünür.
@@ -45,7 +45,7 @@ test("user input: one answer per request, secrets masked and never enumerated", 
   assert.equal(inputs.mask("selam tickwarden"), "selam tickwarden");
   assert.equal(inputs.clear("static"), true);
   assert.deepEqual(inputs.envFor("static"), {});
-  assert.throws(() => inputs.get("static"), /no open input request/);
+  assert.throws(() => inputs.get("static"), /açık bir girdi isteği yok/);
 });
 
 function mcp(port, token, body) {
@@ -181,8 +181,8 @@ test("user input: unknown, expired and mistyped requests fail closed", async (t)
   assert.match(bad.body, /expected a number/);
 
   const inputs = new UserInputs();
-  assert.throws(() => inputs.submit("olmayan-bilet", "x"), /does not exist or was already cleared/);
+  assert.throws(() => inputs.submit("olmayan-bilet", "x"), /yok veya zaten temizlenmiş/);
   const ok = inputs.create("static", { title: "süreli", kind: "string", secret: false, ttlMs: 60_000 });
   ok.expiresAt = Date.now() - 1; // süresi dolmuş gibi davran
-  assert.throws(() => inputs.submit(ok.id, "geç"), /expired/);
+  assert.throws(() => inputs.submit(ok.id, "geç"), /süresi doldu/);
 });

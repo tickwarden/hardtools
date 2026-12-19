@@ -1,15 +1,15 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
 //
-// Operator-panel policy editor: the logic (PolicyAdmin) and the page body (renderPolicyBody). settings.ts adds only
-// the thin HTTP glue (session, same-origin check, operator-token step-up, throttling).
+// Operatör paneli politika düzenleyicisi: mantık (PolicyAdmin) ve sayfa gövdesi (renderPolicyBody). settings.ts yalnızca
+// ince HTTP yapıştırıcısını ekler (oturum, aynı origin denetimi, operatör token'ı ile yükseltme, sınırlama).
 //
-// Safety properties:
-//   - Opt-in: only offered when the RUNNING profile is "custom" (built-in profiles get no new attack surface).
-//   - Locked: while the file or the running policy says custom.lock=true, saving is refused. The panel cannot unlock;
-//     that is a terminal action (`hardtools --policy unlock`).
-//   - Nothing from a preview is trusted: save re-parses, re-validates and re-computes what it loosens.
-//   - A change that loosens the policy needs an explicit confirmation; every save is audited (paths, not values).
-//   - Optimistic concurrency: saving over a file that changed since the page was loaded is refused.
+// Güvenlik özellikleri:
+//   - Açık onay: yalnızca ÇALIŞAN profil "custom" ise sunulur (yerleşik profiller yeni saldırı yüzeyi almaz).
+//   - Kilitli: dosya veya çalışan politika custom.lock=true diyorsa kaydetme reddedilir. Panel kilidi açamaz;
+//     bu bir terminal işlemidir (`hardtools --policy unlock`).
+//   - Önizlemeden hiçbir şeye güvenilmez: kaydetme yeniden ayrıştırır, yeniden doğrular ve neyi gevşettiğini yeniden hesaplar.
+//   - Politikayı gevşeten bir değişiklik açık onay ister; her kayıt denetlenir (değerler değil, yollar).
+//   - İyimser eşzamanlılık: sayfa yüklendikten sonra değişmiş bir dosyanın üzerine kaydetme reddedilir.
 //   - Reachable only from the browser panel — never through an MCP tool (see test/custom-profile.test.mjs).
 import path from "node:path";
 import { diffOverrides, lintPolicy, loosening, type Change, type LintFinding } from "./custom-profile.js";
@@ -21,7 +21,7 @@ export const MAX_POLICY_TEXT = 40_000;
 
 export interface PolicyAdminOptions {
   configPath: string;
-  /** The policy this process is running with. */
+  /** Bu sürecin çalıştığı politika. */
   running: Policy;
   knownTools: readonly string[];
   audit?: (ev: Record<string, unknown>) => void;
@@ -32,14 +32,14 @@ export interface PolicyView {
   path: string;
   exists: boolean;
   version: string;
-  /** File text, or what the editor should start with when there is no file yet. */
+  /** Dosya metni; dosya henüz yoksa düzenleyicinin başlayacağı metin. */
   text: string;
   locked: boolean;
   runningProfile: string;
   fileProfile: string | null;
   restartNeeded: boolean;
   lint: LintFinding[];
-  /** Set when the file on disk cannot be read/parsed; the editor then shows the raw text so it can be repaired. */
+  /** Diskteki dosya okunamaz/ayrıştırılamazsa ayarlanır; düzenleyici ham metni gösterir ki onarılabilsin. */
   error?: string;
 }
 
@@ -49,7 +49,7 @@ export interface PreviewResult {
   changes: Change[];
   loosens: string[];
   newWarnings: LintFinding[];
-  /** Canonical text that save would write. */
+  /** Kaydetmenin yazacağı kanonik metin. */
   text: string;
 }
 
@@ -87,7 +87,7 @@ export class PolicyAdmin {
     };
   }
 
-  /** Validate a submitted text and describe what saving it would do. Writes nothing. */
+  /** Gönderilen metni doğrular ve kaydetmenin ne yapacağını anlatır. Hiçbir şey yazmaz. */
   preview(text: string): PreviewResult {
     const bad = (errors: string[]): PreviewResult => ({ ok: false, errors, changes: [], loosens: [], newWarnings: [], text });
     if (text.length > MAX_POLICY_TEXT) return bad([`politika en fazla ${MAX_POLICY_TEXT} karakter olabilir`]);
@@ -110,7 +110,7 @@ export class PolicyAdmin {
     };
   }
 
-  /** `base` is the file version the editor was loaded with. */
+  /** `base`, düzenleyicinin yüklendiği dosya sürümüdür. */
   save(text: string, base: string, confirmLoosen: boolean): SaveResult {
     const deny = (reason: string, error: string, extra: Record<string, unknown> = {}): SaveResult => {
       this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason, ...extra });
@@ -119,7 +119,7 @@ export class PolicyAdmin {
     if (!this.enabled) return deny("not_custom", "Politika düzenleme yalnızca custom profilde açıktır.");
     const view = this.view();
     if (view.locked) return deny("locked", "Politika kilitli (custom.lock). Yalnızca terminalden değiştirilebilir: hardtools --policy unlock");
-    // A stale editor's preview (and its loosening list) describe a file that no longer exists: say so first.
+    // Eski bir düzenleyicinin önizlemesi (ve gevşetme listesi) artık var olmayan bir dosyayı anlatır: önce bunu söyle.
     if (view.version !== base) return deny("conflict", "Dosya sen düzenlerken değişti. Sayfayı yenile ve değişikliğini yeniden uygula.");
     const pv = this.preview(text);
     if (!pv.ok) return deny("invalid", `Geçersiz politika: ${pv.errors.join("; ")}`);
@@ -152,14 +152,14 @@ const fmt = (v: unknown): string => {
 
 export interface PolicyPageState {
   view: PolicyView;
-  /** Text currently in the editor (after a preview it is what the person typed). */
+  /** Düzenleyicideki mevcut metin (önizlemeden sonra kişinin yazdığı metin). */
   text?: string;
   preview?: PreviewResult;
   notice?: string;
   kind?: "ok" | "err";
 }
 
-/** In-page contents for the wide layout; "Önizleme" only exists while a preview is shown. */
+/** Geniş düzen için sayfa içi içerik; "Önizleme" yalnızca önizleme gösterilirken vardır. */
 export function policyToc(s: PolicyPageState): { id: string; label: string }[] {
   if (!s.view.enabled) return [];
   return [
@@ -170,7 +170,7 @@ export function policyToc(s: PolicyPageState): { id: string; label: string }[] {
   ];
 }
 
-/** Unified-diff style rows: a "−" line for the old value and a "+" line for the new one; "gevşetir" marks what weakens the policy. */
+/** Birleşik-diff tarzı satırlar: eski değer için "−", yeni değer için "+" satırı; "gevşetir" politikayı zayıflatanı işaretler. */
 function diffRows(changes: Change[], loosens: string[]): string {
   const loosening = (path: string) => loosens.some((l) => {
     const lp = l.split(/[:\s]/)[0]!;

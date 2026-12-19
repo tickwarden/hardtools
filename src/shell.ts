@@ -76,7 +76,7 @@ export interface ShellArgs {
   expected_exit_codes?: number[]; inherit_vars?: string[]; max_output_bytes?: number;
   /** true ise komut arka planda çalışır; çıktı dosyaya yazılır ve araç hemen döner. */
   is_bg?: boolean;
-  /** Server-side only (never an MCP argument): extra child env, e.g. HT_USER_INPUT from ht_user_input. */
+  /** Yalnızca sunucu tarafı (asla bir MCP argümanı değil): ek alt süreç ortamı, ör. ht_user_input'tan gelen HT_USER_INPUT. */
   user_env?: Record<string, string>;
   /** Server-side only: çıktı dosyası adında kullanılan oturum etiketi. */
   session_id?: string;
@@ -88,19 +88,19 @@ let bgSeq = 0;
 
 export async function runShell(policy: Policy, a: ShellArgs, vars = new Variables(), owner = "stdio"): Promise<ShellResult> {
   const sh = policy.shell;
-  if (!sh.enabled) throw new PolicyError("shell_disabled", "shell execution is disabled by policy");
+  if (!sh.enabled) throw new PolicyError("shell_disabled", "kabuk çalıştırma politika tarafından kapatılmış");
   if ((a.argv === undefined) === (a.command === undefined)) throw new PolicyError("bad_input", "provide exactly one of argv or command");
   if (active.size + opening >= sh.maxConcurrent) throw new PolicyError("busy", `too many concurrent commands (limit ${sh.maxConcurrent})`);
 
-  // The tool accepts relative paths (as before), and the virtual /work prefix reported by pwd.
+  // Araç göreli yolları (öncekiler gibi) ve pwd'nin bildirdiği sanal /work önekini kabul eder.
   const checkedPath = (v: string) => policy.shellWorker && (v === "/work" || v.startsWith("/work/"))
     ? path.join(policy.roots[0], v.slice(5)) : v;
   const cwdR = resolveSafe(policy, checkedPath(a.cwd ?? "."), "read");
-  if (!fs.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd is not a directory");
+  if (!fs.statSync(cwdR.abs).isDirectory()) throw new PolicyError("bad_cwd", "cwd bir dizin değil");
   const timeout = Math.min(a.timeout_ms ?? sh.timeoutMs, sh.maxTimeoutMs);
   if (a.stdin !== undefined && Buffer.byteLength(a.stdin) > 64 * 1024) throw new PolicyError("stdin_too_large", "stdin limited to 64 KiB");
 
-  if (a.stdin !== undefined && a.stdin_file !== undefined) throw new PolicyError("bad_input", "stdin and stdin_file are mutually exclusive");
+  if (a.stdin !== undefined && a.stdin_file !== undefined) throw new PolicyError("bad_input", "stdin ve stdin_file birlikte kullanılamaz");
   const input = a.stdin_file === undefined ? a.stdin : readBytesNoFollow(resolveSafe(policy, checkedPath(a.stdin_file), "read", cwdR.abs).abs, Math.min(64 * 1024, policy.fs.maxReadBytes));
   const budget = Math.min(a.max_output_bytes ?? sh.maxOutputBytes, sh.maxOutputBytes);
   const capture = a.capture ?? "both";
@@ -108,13 +108,13 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
   let file: string; let args: string[]; let shown: string;
   if (a.argv) {
     const argv = a.argv;
-    if (!argv.length || argv.length > 64 || argv.some(x => typeof x !== "string" || x.includes("\0") || x.length > 4096)) throw new PolicyError("bad_argv", "argv must be 1–64 strings (≤4096 chars, no NUL)");
+    if (!argv.length || argv.length > 64 || argv.some(x => typeof x !== "string" || x.includes("\0") || x.length > 4096)) throw new PolicyError("bad_argv", "argv 1–64 metin olmalı (≤4096 karakter, NUL yok)");
     if (matchDeny(argv, sh.denyCommands) !== undefined) throw new PolicyError("command_denied", `command is blocked by shell.denyCommands: ${argv.slice(0, 3).join(" ")}`);
     for (const rx of sh.denyArgs.map(s => new RegExp(s))) {
-      const bad = argv.slice(1).find(x => rx.test(x)); if (bad !== undefined) throw new PolicyError("arg_denied", `argument is denied by policy: ${bad}`);
+      const bad = argv.slice(1).find(x => rx.test(x)); if (bad !== undefined) throw new PolicyError("arg_denied", `argüman politika tarafından reddedildi: ${bad}`);
     }
     if (/[\\/]/.test(argv[0])) {
-      if (!sh.allowRelativeExecutables) throw new PolicyError("path_executable", "executables must be plain command names (no path separators)");
+      if (!sh.allowRelativeExecutables) throw new PolicyError("path_executable", "çalıştırılabilirler düz komut adı olmalı (yol ayracı yok)");
       resolveSafe(policy, checkedPath(argv[0]), "read", cwdR.abs);
     }
     if (sh.confineArgPaths) {
@@ -131,7 +131,7 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
     [file, ...args] = argv; shown = argv.join(" ");
   } else {
     const cmd = a.command as string;
-    if (!sh.allowShellSyntax) throw new PolicyError("shell_syntax_disabled", "shell syntax (command=) is only available in profiles that allow it; use argv instead");
+    if (!sh.allowShellSyntax) throw new PolicyError("shell_syntax_disabled", "kabuk sözdizimi (command=) yalnızca buna izin veren profillerde kullanılabilir; bunun yerine argv kullan");
     if (!cmd.trim() || cmd.includes("\0") || cmd.length > 16384) throw new PolicyError("bad_command", "invalid command");
     for (const s of sh.shellDenyPatterns) if (new RegExp(s).test(cmd)) throw new PolicyError("pattern_denied", "command matches a deny pattern");
     [file, args] = process.platform === "win32" ? ["cmd.exe", ["/d", "/s", "/c", cmd]] : ["/bin/sh", ["-c", cmd]]; shown = cmd;
@@ -172,7 +172,7 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
     } catch (e) {
       fs.closeSync(fd);
       lease?.close();                    // arka plan yolu: lease çocuk yaşadıkça açık kalır, burada kapanır
-      return Promise.reject(e instanceof PolicyError ? e : new Error(`spawn failed: ${(e as Error).message}`));
+      return Promise.reject(e instanceof PolicyError ? e : new Error(`çalıştırma başarısız: ${(e as Error).message}`));
     }
     const write = fs.createWriteStream(abs, { fd, flags: "a" });
     write.write(`# ${new Date().toISOString()} ${shown}\n`);
@@ -201,26 +201,26 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
       child = policy.shellWorker
         ? spawnWorkspaceShell(policy, cwdR.abs, file, args, selected, lease)
         : spawn(file, args, { cwd: cwdR.abs, env: Object.assign(buildEnv(policy, policy.roots), selected), shell: false, detached: process.platform !== "win32", stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
-    } catch (e) { return reject(e instanceof PolicyError ? e : new Error(`spawn failed: ${(e as Error).message}`)); }
+    } catch (e) { return reject(e instanceof PolicyError ? e : new Error(`spawn başarısız: ${(e as Error).message}`)); }
     active.add(child);
     const stdoutBudget = capture === "both" ? Math.ceil(budget * 0.7) : capture === "stdout" ? budget : 0;
     const out = capture !== "stderr" ? new Capture(stdoutBudget) : null;
     const err = capture !== "stdout" ? new Capture(budget - stdoutBudget) : null;
-    // Always drain excluded streams too, or a full pipe could hang the child.
+    // Dahil edilmeyen akışları da boşalt; aksi halde dolu bir boru alt süreci asabilir.
     if (out) child.stdout!.on("data", (b: Buffer) => out.push(b)); else child.stdout!.resume();
     if (err) child.stderr!.on("data", (b: Buffer) => err.push(b)); else child.stderr!.resume();
-    child.stdin!.on("error", () => { /* child may exit before reading stdin */ });
+    child.stdin!.on("error", () => { /* alt süreç stdin'i okumadan çıkabilir */ });
     child.stdin!.end(input ?? "");
     let timedOut = false;
     const t = setTimeout(() => { timedOut = true; killTree(child, "SIGTERM"); setTimeout(() => killTree(child, "SIGKILL"), 2000).unref(); }, timeout);
     child.on("error", (e: NodeJS.ErrnoException) => {
       clearTimeout(t); active.delete(child);
-      if (policy.shellWorker) return reject(new PolicyError("worker_unavailable", `workspace launcher failed: ${e.message}`));
-      reject(e.code === "ENOENT" ? new Error(`command not found: ${file}`) : e);
+      if (policy.shellWorker) return reject(new PolicyError("worker_unavailable", `çalışma alanı başlatıcısı başarısız: ${e.message}`));
+      reject(e.code === "ENOENT" ? new Error(`komut bulunamadı: ${file}`) : e);
     });
     child.on("close", (code, signal) => {
       clearTimeout(t); active.delete(child);
-      killTree(child, "SIGKILL"); // reap stragglers in the process group
+      killTree(child, "SIGKILL"); // süreç grubundaki artakalan süreçleri topla
       const ok = !timedOut && signal === null && code !== null && expected.includes(code);
       const duration_ms = Date.now() - started, cwd = path.relative(cwdR.root, cwdR.abs) || ".";
       const stdout = out?.text(), stderr = err?.text();

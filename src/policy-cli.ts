@@ -1,10 +1,10 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
 //
-// `hardtools --policy <command>`: terminal editor for the operator's policy file (the same file the operator
-// panel edits). It is a CLI, not an MCP tool, so the model cannot reach it. Output is Turkish like local-cli.ts.
+// `hardtools --policy <komut>`: operatörün politika dosyası için terminal düzenleyicisi (operatörün
+// panelinin düzenlediği aynı dosya). Bir CLI'dir, MCP aracı değildir; model ona erişemez. Çıktısı local-cli.ts gibi Türkçedir.
 //
-// Exit codes: 0 ok · 1 error / validation failed · 2 usage · 3 refused because the change loosens the policy
-// (repeat with --allow-loosen to confirm it).
+// Çıkış kodları: 0 tamam · 1 hata / doğrulama başarısız · 2 kullanım · 3 değişiklik politikayı gevşettiği için reddedildi
+// (onaylamak için --allow-loosen ile tekrarla).
 import fs from "node:fs";
 import os from "node:os";
 import { diffOverrides, lintPolicy, loosening, type LintFinding } from "./custom-profile.js";
@@ -38,7 +38,7 @@ const USAGE = `hardtools --policy <komut>
 Bayrak: --allow-loosen  politikayı gevşeten değişikliği onayla (aksi halde reddedilir)
 Değişiklikler sunucu yeniden başlayınca geçerli olur. Her yazımdan önce yedek alınır (<dosya>.bak-*).`;
 
-const previewRoots = () => [fs.realpathSync(os.tmpdir())];   // settings do not depend on roots; any valid dir will do
+const previewRoots = () => [fs.realpathSync(os.tmpdir())];   // ayarlar köklere bağlı değil; geçerli herhangi bir dizin olur
 
 export function runPolicyCli(argv: string[], o: PolicyCliOptions): number {
   const out = o.io?.out ?? ((s: string) => console.log(s));
@@ -65,7 +65,7 @@ export function runPolicyCli(argv: string[], o: PolicyCliOptions): number {
     if (errors.length) { err("Geçersiz politika, hiçbir şey yazılmadı:\n" + errors.map((e) => "  - " + e).join("\n")); return 1; }
     let eb: Policy | null = null, ea: Policy;
     try { ea = effective(next); } catch (e) { err(`Politika yüklenemedi: ${(e as Error).message}`); return 1; }
-    // A file that is already invalid must stay repairable: there is nothing valid to compare against.
+    // Zaten geçersiz bir dosya onarılabilir kalmalı: karşılaştırılacak geçerli bir şey yok.
     try { eb = effective(before.data); } catch { out("NOT: önceki dosya geçersizdi; gevşetme karşılaştırması yapılmadı."); }
     const loose = eb ? loosening(eb, ea) : [];
     if (loose.length && !flags.has("--allow-loosen")) {

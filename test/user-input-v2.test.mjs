@@ -42,7 +42,7 @@ test("user input v2: multi-field form answers become $HT_USER_INPUT and $HT_USER
 test("user input v2: choices, defaults, required and per-kind validation are enforced", () => {
   const inputs = new UserInputs();
   const single = inputs.create("s1", { title: "Ortam?", kind: "string", secret: false, ttlMs: 60_000, choices: ["dev", "prod"], default: "dev" });
-  assert.throws(() => inputs.submit(single.id, "staging"), /one of the offered choices/);
+  assert.throws(() => inputs.submit(single.id, "staging"), /sunulan seçeneklerden biri/);
   inputs.submit(single.id, "prod");
   assert.equal(inputs.envFor("s1").HT_USER_INPUT, "prod");
 

@@ -1,13 +1,13 @@
-// Capability-URL user input: the model asks a question, the user answers it in a browser
-// form, and the answer appears to shell commands as $HT_USER_INPUT. Secret answers are
-// never echoed back to the model or written to the audit log, and are masked in shell
+// Yetenek-URL'si ile kullanıcı girdisi: model bir soru sorar, kullanıcı bunu tarayıcıda
+// formda yanıtlar; yanıt kabuk komutlarına $HT_USER_INPUT olarak görünür. Gizli yanıtlar
+// modele geri gönderilmez, denetim günlüğüne yazılmaz ve kabuk çıktısında maskelenir
 // output.
 //
 // 0.5.1 — v2:
 //   * multi-field forms (`fields`) answered once, exposed as $HT_USER_INPUT (JSON) plus
-//     $HT_USER_INPUT_<NAME> per field,
+//     alan başına $HT_USER_INPUT_<NAME>,
 //   * choices / default / placeholder / help for every field,
-//   * long-poll (`wait`) so the model does not have to ask the user to "call get again",
+//   * uzun bekleme (`wait`): model kullanıcıdan "get'i tekrar çağır" demesini istemek zorunda kalmaz,
 //   * dedupe keys, listing, cancelling, and a browser "Vazgeç" button,
 //   * per-request status transitions (pending → ready/cancelled/expired).
 import crypto from "node:crypto";
@@ -20,7 +20,7 @@ import { PolicyError } from "./guard.js";
 export type InputKind = "string" | "boolean" | "number" | "array" | "null";
 
 export interface InputField {
-  /** Suffix for $HT_USER_INPUT_<NAME>; must match /^[A-Za-z][A-Za-z0-9_]{0,31}$/. */
+  /** $HT_USER_INPUT_<NAME> için son ek; /^[A-Za-z][A-Za-z0-9_]{0,31}$/ ile eşleşmeli. */
   name: string;
   title: string;
   kind: InputKind;
@@ -77,9 +77,9 @@ const KINDS: InputKind[] = ["string", "boolean", "number", "array", "null"];
 
 const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-/** Parse the browser payload for the requested type; every failure is a 400, never a guess. */
+/** İstenen tür için tarayıcı yükünü ayrıştır; her hata bir 400'dür, asla tahmin yürütülmez. */
 export function parseValue(kind: InputKind, raw: string): unknown {
-  if (typeof raw !== "string") throw new PolicyError("bad_input", "value must be a string");
+  if (typeof raw !== "string") throw new PolicyError("bad_input", "değer bir metin olmalı");
   if (raw.length > MAX_TEXT) throw new PolicyError("bad_input", `value is longer than ${MAX_TEXT} characters`);
   switch (kind) {
     case "string": return raw;
@@ -99,7 +99,7 @@ export function parseValue(kind: InputKind, raw: string): unknown {
       try { parsed = JSON.parse(raw); } catch { throw new PolicyError("bad_input", "expected a JSON array, e.g. [\"a\",\"b\"]"); }
       if (!Array.isArray(parsed)) throw new PolicyError("bad_input", "expected a JSON array");
       if (parsed.length > MAX_ARRAY_ITEMS) throw new PolicyError("bad_input", `at most ${MAX_ARRAY_ITEMS} items`);
-      for (const item of parsed) if (item !== null && !["string", "number", "boolean"].includes(typeof item)) throw new PolicyError("bad_input", "array items must be strings, numbers, booleans or null");
+      for (const item of parsed) if (item !== null && !["string", "number", "boolean"].includes(typeof item)) throw new PolicyError("bad_input", "dizi öğeleri metin, sayı, boolean veya null olmalı");
       return parsed;
     }
     case "null":
@@ -113,18 +113,18 @@ export function renderEnv(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-/** Env var name for one field of a multi-field form. */
+/** Çok alanlı bir formun tek bir alanı için ortam değişkeni adı. */
 export function fieldEnvName(name: string): string {
   return `HT_USER_INPUT_${name.toUpperCase()}`;
 }
 
 function normalizeChoices(choices: unknown): string[] | undefined {
   if (choices === undefined) return undefined;
-  if (!Array.isArray(choices) || !choices.length) throw new PolicyError("bad_input", "choices must be a non-empty array of strings");
+  if (!Array.isArray(choices) || !choices.length) throw new PolicyError("bad_input", "choices boş olmayan bir metin dizisi olmalı");
   if (choices.length > MAX_CHOICES) throw new PolicyError("bad_input", `at most ${MAX_CHOICES} choices`);
   const out: string[] = [];
   for (const c of choices) {
-    if (typeof c !== "string" || !c.trim()) throw new PolicyError("bad_input", "choices must be non-empty strings");
+    if (typeof c !== "string" || !c.trim()) throw new PolicyError("bad_input", "choices boş olmayan metinler olmalı");
     if (c.length > 200) throw new PolicyError("bad_input", "a choice is longer than 200 characters");
     if (!out.includes(c)) out.push(c);
   }
@@ -132,20 +132,20 @@ function normalizeChoices(choices: unknown): string[] | undefined {
 }
 
 function normalizeField(raw: unknown, index: number): InputField {
-  if (!raw || typeof raw !== "object") throw new PolicyError("bad_input", `fields[${index}] must be an object`);
+  if (!raw || typeof raw !== "object") throw new PolicyError("bad_input", `fields[${index}] bir nesne olmalı`);
   const f = raw as Record<string, unknown>;
   const name = String(f.name ?? "").trim();
-  if (!NAME_RE.test(name)) throw new PolicyError("bad_input", `fields[${index}].name must match ${NAME_RE} (it becomes $${fieldEnvName(name || "NAME")})`);
+  if (!NAME_RE.test(name)) throw new PolicyError("bad_input", `fields[${index}].name ${NAME_RE} ile eşleşmeli ($${fieldEnvName(name || "NAME")} olur)`);
   const title = String(f.title ?? "").trim();
-  if (!title || title.length > 200) throw new PolicyError("bad_input", `fields[${index}].title must be 1–200 characters`);
+  if (!title || title.length > 200) throw new PolicyError("bad_input", `fields[${index}].title 1–200 karakter olmalı`);
   const multiple = Boolean(f.multiple);
   const kind = (multiple ? "array" : (f.kind ?? "string")) as InputKind;
-  if (!KINDS.includes(kind)) throw new PolicyError("bad_input", `fields[${index}].kind must be one of ${KINDS.join(", ")}`);
+  if (!KINDS.includes(kind)) throw new PolicyError("bad_input", `fields[${index}].kind şunlardan biri olmalı: ${KINDS.join(", ")}`);
   const choices = normalizeChoices(f.choices);
   if (multiple && !choices) throw new PolicyError("bad_input", `fields[${index}].multiple needs choices`);
   const def = f.default === undefined || f.default === null ? undefined : String(f.default);
-  if (def !== undefined && def.length > MAX_TEXT) throw new PolicyError("bad_input", `fields[${index}].default is too long`);
-  if (choices && def !== undefined && !choices.includes(def)) throw new PolicyError("bad_input", `fields[${index}].default must be one of the choices`);
+  if (def !== undefined && def.length > MAX_TEXT) throw new PolicyError("bad_input", `fields[${index}].default çok uzun`);
+  if (choices && def !== undefined && !choices.includes(def)) throw new PolicyError("bad_input", `fields[${index}].default seçeneklerden biri olmalı`);
   const placeholder = f.placeholder === undefined ? undefined : String(f.placeholder).slice(0, 200);
   const help = f.help === undefined ? undefined : String(f.help).slice(0, 400);
   return { name, title, kind, secret: Boolean(f.secret), required: f.required === undefined ? true : Boolean(f.required), ...(choices ? { choices } : {}), ...(multiple ? { multiple: true } : {}), ...(def !== undefined ? { default: def } : {}), ...(placeholder ? { placeholder } : {}), ...(help ? { help } : {}) };
@@ -214,9 +214,9 @@ export class UserInputs {
   }
 
   create(owner: string, o: CreateOptions): InputRequest {
-    if (!KINDS.includes(o.kind)) throw new PolicyError("bad_input", `kind must be one of ${KINDS.join(", ")}`);
+    if (!KINDS.includes(o.kind)) throw new PolicyError("bad_input", `kind şunlardan biri olmalı: ${KINDS.join(", ")}`);
     const title = (o.title ?? "").trim();
-    if (!title || title.length > 200) throw new PolicyError("bad_input", "title must be 1–200 characters");
+    if (!title || title.length > 200) throw new PolicyError("bad_input", "title 1–200 karakter olmalı");
     this.prune();
 
     let fields: InputField[] | undefined;
@@ -226,7 +226,7 @@ export class UserInputs {
       const seen = new Set<string>();
       for (const f of fields) {
         const key = f.name.toLowerCase();
-        if (seen.has(key)) throw new PolicyError("bad_input", `duplicate field name: ${f.name}`);
+        if (seen.has(key)) throw new PolicyError("bad_input", `yinelenen alan adı: ${f.name}`);
         seen.add(key);
       }
       if (!fields.some(f => f.required)) fields[0].required = true;
@@ -244,7 +244,7 @@ export class UserInputs {
     const now = Date.now();
     const choices = normalizeChoices(o.choices);
     const def = o.default === undefined ? undefined : String(o.default).slice(0, MAX_TEXT);
-    if (choices && def !== undefined && !choices.includes(def)) throw new PolicyError("bad_input", "default must be one of the choices");
+    if (choices && def !== undefined && !choices.includes(def)) throw new PolicyError("bad_input", "default seçeneklerden biri olmalı");
     const req: InputRequest = {
       id, title, kind: o.kind, secret: o.secret,
       ...(fields ? { fields } : {}),
@@ -266,8 +266,8 @@ export class UserInputs {
   get(owner: string, id?: string): InputRequest {
     const key = id ?? this.active.get(owner);
     const req = key ? this.byId.get(key) : undefined;
-    if (!req) throw new PolicyError("not_found", "no open input request (expired or already answered and cleared)");
-    if (req.expiresAt < Date.now()) throw new PolicyError("not_found", "no open input request (expired or already answered and cleared)");
+    if (!req) throw new PolicyError("not_found", "açık bir girdi isteği yok (süresi dolmuş veya zaten yanıtlanıp temizlenmiş)");
+    if (req.expiresAt < Date.now()) throw new PolicyError("not_found", "açık bir girdi isteği yok (süresi dolmuş veya zaten yanıtlanıp temizlenmiş)");
     return req;
   }
 
@@ -278,13 +278,13 @@ export class UserInputs {
     return "pending";
   }
 
-  /** Submit a browser answer. The request id is the capability; a second answer is refused. */
+  /** Tarayıcı yanıtını gönder. İstek kimliği yetenektir; ikinci yanıt reddedilir. */
   submit(id: string, raw: string | Record<string, string>): InputRequest {
     const req = this.byId.get(id);
-    if (!req) throw new PolicyError("not_found", "this input request does not exist or was already cleared");
-    if (req.expiresAt < Date.now()) { this.byId.delete(id); throw new PolicyError("expired", "this input request expired; ask again from the chat"); }
-    if (req.submittedAt !== undefined) throw new PolicyError("already_answered", "this input was already submitted once");
-    if (req.cancelledAt !== undefined) throw new PolicyError("cancelled", "this input request was cancelled");
+    if (!req) throw new PolicyError("not_found", "bu girdi isteği yok veya zaten temizlenmiş");
+    if (req.expiresAt < Date.now()) { this.byId.delete(id); throw new PolicyError("expired", "bu girdi isteğinin süresi doldu; sohbetten tekrar sor"); }
+    if (req.submittedAt !== undefined) throw new PolicyError("already_answered", "bu girdi zaten bir kez gönderildi");
+    if (req.cancelledAt !== undefined) throw new PolicyError("cancelled", "bu girdi isteği iptal edildi");
 
     if (req.fields) {
       const payload = typeof raw === "string" ? { [req.fields[0].name]: raw } : raw;
@@ -305,7 +305,7 @@ export class UserInputs {
       const value = parseValue(req.kind, text);
       const choices = (req as InputRequest & { choices?: string[] }).choices;
       if (choices) {
-        if (value === null || !choices.includes(String(value))) throw new PolicyError("bad_input", "answer must be one of the offered choices");
+        if (value === null || !choices.includes(String(value))) throw new PolicyError("bad_input", "yanıt sunulan seçeneklerden biri olmalı");
       }
       req.value = value;
       if (req.secret) this.rememberSecret(renderEnv(value));
@@ -324,12 +324,12 @@ export class UserInputs {
       return value;
     }
     if (f.choices) {
-      if (value === null || !f.choices.includes(String(value))) throw new PolicyError("bad_input", `${f.title} must be one of the offered choices`);
+      if (value === null || !f.choices.includes(String(value))) throw new PolicyError("bad_input", `${f.title} sunulan seçeneklerden biri olmalı`);
     }
     return value;
   }
 
-  /** Cancel an open request from the browser; the model sees status=cancelled. */
+  /** Açık bir isteği tarayıcıdan iptal et; model status=cancelled görür. */
   cancel(id: string): boolean {
     const req = this.byId.get(id);
     if (!req || req.submittedAt !== undefined || req.cancelledAt !== undefined) return false;
@@ -339,7 +339,7 @@ export class UserInputs {
     return true;
   }
 
-  /** Wait until the user answers (or the timeout elapses); resolves with the request. */
+  /** Kullanıcı yanıtlayana kadar (veya zaman aşımına kadar) bekle; isteği döndürür. */
   async wait(owner: string, id: string | undefined, ms: number, signal?: AbortSignal): Promise<InputRequest | undefined> {
     const deadline = Date.now() + Math.max(0, Math.min(120_000, ms));
     const check = (): InputRequest | undefined => {
@@ -371,7 +371,7 @@ export class UserInputs {
     for (const fn of set) fn();
   }
 
-  /** Current unexpired, un-cancelled answer of this owner, if any. */
+  /** Bu sahibin, varsa, süresi dolmamış ve iptal edilmemiş geçerli yanıtı. */
   value(owner: string): { request: InputRequest; env: string } | undefined {
     const key = this.active.get(owner);
     const req = key ? this.byId.get(key) : undefined;
@@ -379,7 +379,7 @@ export class UserInputs {
     return { request: req, env: req.fields ? JSON.stringify(req.values ?? {}) : renderEnv(req.value) };
   }
 
-  /** Environment for shell children; absent until the user answers. */
+  /** Kabuk alt süreçleri için ortam; kullanıcı yanıtlayana kadar yoktur. */
   envFor(owner: string): Record<string, string> {
     const v = this.value(owner);
     if (!v) return {};
@@ -393,7 +393,7 @@ export class UserInputs {
     return out;
   }
 
-  /** Model-facing shape of an answered request (secrets replaced with null). */
+  /** Yanıtlanmış bir isteğin modele görünen biçimi (gizli değerler null ile değiştirilir). */
   view(req: InputRequest): Record<string, unknown> {
     const base = {
       request_id: req.id,
@@ -446,7 +446,7 @@ export class UserInputs {
     return true;
   }
 
-  /** Open requests of this owner (never includes values). */
+  /** Bu sahibin açık istekleri (asla değer içermez). */
   list(owner: string): Record<string, unknown>[] {
     const out: Record<string, unknown>[] = [];
     for (const [id, r] of this.byId) {
@@ -476,7 +476,7 @@ export class UserInputs {
   }
 
   // ---- browser UI -------------------------------------------------------------------
-  /** Serve /ui/input/<id>. Returns false when the path is not ours. */
+  /** /ui/input/<id> sunar. Yol bize ait değilse false döner. */
   handle(req: IncomingMessage, res: ServerResponse, path: string): boolean {
     const m = /^\/ui\/input\/([A-Za-z0-9_-]{20,64})$/.exec(path);
     if (!m) return false;

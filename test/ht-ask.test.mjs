@@ -150,7 +150,7 @@ test("ht_ask: yeniden başlatmaya dayanıklı — cevap diskte kalır, sırlar y
   const restored = b.view(b.get("static", open.id));
   assert.equal(restored.status, "ready");
   assert.equal(restored.values.answer, "evet");
-  assert.throws(() => b.get("static", secretForm.id), /does not exist|cleared/, "sır formu geri yüklenmez");
+  assert.throws(() => b.get("static", secretForm.id), /yok|temizlen/, "sır formu geri yüklenmez");
 });
 
 test("ht_ask: kayıp request_id bir hata değil, status=lost döner", async (t) => {

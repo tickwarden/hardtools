@@ -16,7 +16,7 @@ export function readBytesNoFollow(abs: string, max: number, singleLink = false):
     const st = fs.fstatSync(fd);
     if (!st.isFile()) throw new PolicyError("not_a_file", "not a regular file");
     if (singleLink && st.nlink !== 1) throw new PolicyError("linked_file", "operation requires a regular file with one link");
-    if (st.size > max) throw new PolicyError("too_large", `file is ${st.size} bytes; limit is ${max}. Use ht_search or read a smaller file.`);
+    if (st.size > max) throw new PolicyError("too_large", `dosya ${st.size} bayt; sınır ${max}. ht_search kullan veya daha küçük bir dosya oku.`);
     const buf = Buffer.alloc(st.size);
     let off = 0; while (off < st.size) { const n = fs.readSync(fd, buf, off, st.size - off, off); if (n <= 0) break; off += n; }
     return buf.subarray(0, off);
@@ -49,7 +49,7 @@ export function htRead(policy: Policy, a: { path: string; start_line?: number; e
   const lossy = text.includes("\ufffd");
   const lines = text.split(/\r?\n/); if (lines.at(-1) === "") lines.pop();
   const s = Math.max(1, a.start_line ?? 1); const e = Math.min(lines.length, a.end_line ?? Math.min(lines.length, s + 1999));
-  if (s > lines.length && lines.length) throw new PolicyError("range", `start_line ${s} is beyond end of file (${lines.length} lines)`);
+  if (s > lines.length && lines.length) throw new PolicyError("range", `start_line ${s} dosya sonunun ötesinde (${lines.length} satır)`);
   const numbered = a.numbered ?? true;
   const body = lines.slice(s - 1, e).map((l, i) => (numbered ? `${s + i}\t${l}` : l)).join("\n");
   const head = `FILE ${path.relative(r.root, r.abs)} | lines ${lines.length ? s : 0}-${e} of ${lines.length} | eol=${detectEol(text)}${bom ? " | bom" : ""}${lossy ? " | NOT valid UTF-8 (lossy; ht_edit will refuse)" : ""} | sha256=${sha(buf)}`;
@@ -66,7 +66,7 @@ function atomicWrite(abs: string, data: Buffer, mode: number, noClobber: boolean
     if (noClobber) fs.linkSync(tmp, abs); else fs.renameSync(tmp, abs); // link() fails with EEXIST: atomic "create only"
   } catch (e: any) {
     try { fs.unlinkSync(tmp); } catch { /* ignore */ }
-    if (e.code === "EEXIST") throw new PolicyError("exists", "file already exists (set overwrite=true and pass if_hash)");
+    if (e.code === "EEXIST") throw new PolicyError("exists", "dosya zaten var (overwrite=true ayarla ve if_hash geçir)");
     throw e;
   }
   if (noClobber) { try { fs.unlinkSync(tmp); } catch { /* ignore */ } }
@@ -75,25 +75,25 @@ function atomicWrite(abs: string, data: Buffer, mode: number, noClobber: boolean
 /* ------------------------------- ht_write -------------------------------- */
 export function htWrite(policy: Policy, a: { path: string; content: string; overwrite?: boolean; if_hash?: string; mkdirp?: boolean }): string {
   const r = resolveSafe(policy, a.path, "write");
-  if (a.content.includes("\0")) throw new PolicyError("binary_content", "NUL bytes are not allowed (text files only)");
+  if (a.content.includes("\0")) throw new PolicyError("binary_content", "NUL baytlarına izin verilmez (yalnızca metin dosyaları)");
   const data = Buffer.from(a.content, "utf8");
   if (data.length > policy.fs.maxWriteBytes) throw new PolicyError("too_large", `content is ${data.length} bytes; limit is ${policy.fs.maxWriteBytes}`);
   const warnings = enforceSecrets(policy, a.content, "content");
   let mode = 0o644; let existed = false;
   if (r.exists) {
     const st = fs.lstatSync(r.abs);
-    if (!st.isFile()) throw new PolicyError("not_a_file", "target exists and is not a regular file");
+    if (!st.isFile()) throw new PolicyError("not_a_file", "hedef var ama normal bir dosya değil");
     existed = true; mode = st.mode;
-    if (!a.overwrite) throw new PolicyError("exists", "file exists; set overwrite=true" + (policy.fs.requireHashForOverwrite ? " and pass if_hash from ht_read" : ""));
-    if (policy.fs.requireHashForOverwrite && !a.if_hash) throw new PolicyError("hash_required", "overwriting requires if_hash (read the file first with ht_read)");
+    if (!a.overwrite) throw new PolicyError("exists", "dosya var; overwrite=true ayarla" + (policy.fs.requireHashForOverwrite ? " ve ht_read'den gelen if_hash'i geçir" : ""));
+    if (policy.fs.requireHashForOverwrite && !a.if_hash) throw new PolicyError("hash_required", "üzerine yazmak if_hash gerektirir (önce ht_read ile dosyayı oku)");
     if (a.if_hash) {
       const cur = sha(readBytesNoFollow(r.abs, Math.max(policy.fs.maxReadBytes, st.size)));
-      if (cur !== a.if_hash) throw new PolicyError("hash_mismatch", "file changed since it was read (if_hash mismatch); re-read it");
+      if (cur !== a.if_hash) throw new PolicyError("hash_mismatch", "dosya okunduktan sonra değişti (if_hash uyuşmuyor); yeniden oku");
     }
   } else {
     const dir = path.dirname(r.abs);
     if (!fs.existsSync(dir)) {
-      if (!a.mkdirp) throw new PolicyError("no_parent", "parent directory does not exist (set mkdirp=true)");
+      if (!a.mkdirp) throw new PolicyError("no_parent", "üst dizin yok (mkdirp=true ayarla)");
       fs.mkdirSync(dir, { recursive: true });
     }
   }
@@ -118,7 +118,7 @@ function miniDiff(rel: string, a: string, b: string): string {
   const rem = A.slice(p, sa), add = B.slice(p, sb); let shown = 0;
   for (const l of rem) { if (shown++ < 150) out.push("-" + l); }
   for (const l of add) { if (shown++ < 150) out.push("+" + l); }
-  if (shown > 150) out.push(`… (${shown - 150} more changed lines not shown)`);
+  if (shown > 150) out.push(`… (${shown - 150} gösterilmeyen daha fazla değişen satır)`);
   for (let i = sa; i < Math.min(A.length, sa + ctx); i++) out.push(" " + A[i]);
   return out.join("\n");
 }
@@ -130,7 +130,7 @@ export function htEdit(policy: Policy, a: { edits: EditItem[]; dry_run?: boolean
   const groups = new Map<string, { r: ReturnType<typeof resolveSafe>; items: EditItem[] }>();
   for (const e of a.edits) {
     const r = resolveSafe(policy, e.path, "write");
-    if (!r.exists) throw new PolicyError("not_found", `file does not exist: ${e.path} (use ht_write to create files)`);
+    if (!r.exists) throw new PolicyError("not_found", `dosya yok: ${e.path} (dosya oluşturmak için ht_write kullan)`);
     const g = groups.get(r.abs) ?? { r, items: [] }; g.items.push(e); groups.set(r.abs, g);
   }
   if (groups.size > policy.fs.maxEditFiles) throw new PolicyError("too_many_files", `edit touches ${groups.size} files; limit is ${policy.fs.maxEditFiles}`);
@@ -143,10 +143,10 @@ export function htEdit(policy: Policy, a: { edits: EditItem[]; dry_run?: boolean
     const orig = readBytesNoFollow(r.abs, policy.fs.maxWriteBytes);
     if (looksBinary(orig)) throw new PolicyError("binary_file", `refusing to edit binary file: ${path.relative(r.root, r.abs)}`);
     let text: string;
-    try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(orig); } catch { throw new PolicyError("not_utf8", `file is not valid UTF-8; refusing to edit (would corrupt it): ${path.relative(r.root, r.abs)}`); }
+    try { text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(orig); } catch { throw new PolicyError("not_utf8", `dosya geçerli UTF-8 değil; düzenleme reddedildi (bozulurdu): ${path.relative(r.root, r.abs)}`); }
     const bom = text.charCodeAt(0) === 0xfeff; if (bom) text = text.slice(1);
     const origSha = sha(orig); const eol = detectEol(text); const rel = path.relative(r.root, r.abs);
-    for (const it of items) if (it.if_hash && it.if_hash !== origSha) throw new PolicyError("hash_mismatch", `${rel} changed since it was read (if_hash mismatch); re-read it`);
+    for (const it of items) if (it.if_hash && it.if_hash !== origSha) throw new PolicyError("hash_mismatch", `${rel} okunduktan sonra değişti (if_hash uyuşmuyor); yeniden oku`);
     const before = text;
     items.forEach((it, n) => {
       if (it.old_str === "") throw new PolicyError("empty_old_str", `${rel} edit #${n + 1}: old_str is empty`);
@@ -177,7 +177,7 @@ export function htEdit(policy: Policy, a: { edits: EditItem[]; dry_run?: boolean
   testHooks.beforeCommit?.();
   for (const s of staged) {
     const now = readBytesNoFollow(s.abs, Math.max(policy.fs.maxWriteBytes, s.orig.length) + 1);
-    if (sha(now) !== s.origSha) throw new PolicyError("changed_on_disk", `${s.rel} was modified by something else while the edit was being prepared; nothing was written`);
+    if (sha(now) !== s.origSha) throw new PolicyError("changed_on_disk", `${s.rel} düzenleme hazırlanırken başka bir şey tarafından değiştirildi; hiçbir şey yazılmadı`);
   }
   const done: Staged[] = [];
   try {

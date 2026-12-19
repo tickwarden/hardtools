@@ -46,7 +46,7 @@ test("validate: schema errors, cross-field rule, unknown tool names, management 
   assert.match(validateData({ custom: { lock: true } })[0], /requires "profile": "custom"/);
   assert.match(validateData({ profile: "balanced", custom: {} })[0], /requires "profile": "custom"/);
   assert.match(validateData({ profile: "custom", custom: { tools: { ht_nope: { enabled: false } } } }, ALL_TOOLS)[0], /unknown tool\(s\): ht_nope/);
-  assert.match(validateData({ profile: "custom", custom: { tools: { ht_status: { enabled: false } } } })[0], /cannot be disabled/);
+  assert.match(validateData({ profile: "custom", custom: { tools: { ht_status: { enabled: false } } } })[0], /kapatılamaz/);
   assert.deepEqual(validateData({ profile: "custom", custom: { tools: { ht_nope: { enabled: false } } } }), []);   // names are only checked when a catalog is given
 });
 

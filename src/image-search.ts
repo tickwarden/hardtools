@@ -7,7 +7,7 @@ const API = "https://commons.wikimedia.org/w/api.php";
 const thumbs = new Set(["thumb.wikimedia.org", "upload.wikimedia.org"]);
 const apiHost = new Set([new URL(API).hostname]);
 function allowHosts(hosts: Set<string>, u: URL) {
-  if (u.protocol !== "https:" || u.port || u.username || u.password || !hosts.has(u.hostname)) throw new PolicyError("image_host", "not an approved image origin");
+  if (u.protocol !== "https:" || u.port || u.username || u.password || !hosts.has(u.hostname)) throw new PolicyError("image_host", "onaylı bir görsel kaynağı değil");
 }
 const clean = (v: unknown, n = 240) => typeof v === "string" ? v.slice(0, 6000).replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/gu, " ").replace(/\s+/g, " ").trim().slice(0, n) : "";
 const cap = (p: Policy, n: number): Policy => ({ ...p, net: { ...p.net, maxBytes: Math.min(p.net.maxBytes, n) } });
@@ -44,7 +44,7 @@ interface Page { pageid?: number; index?: number; title?: string; imageinfo?: { 
 
 // A general Commons full-text search confuses Minecraft "mod" with the Ministry of Defence.
 // Resolve explicit mod-logo requests by project identity, not by arbitrary search hits. The
-// Fabric home page uses this small raster in its header. This is NOT the Fabric API mod icon.
+// Fabric ana sayfası başlığında bu küçük rasteri kullanır. Bu, Fabric API mod simgesi DEĞİLDİR.
 const FABRIC = { source: "https://fabricmc.net/", image: "https://fabricmc.net/assets/logo.png", width: 52, height: 56 };
 function modLogoIntent(q: string): "fabric" | "unknown" | null {
   const words = new Set(q.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu));
@@ -57,11 +57,11 @@ function modLogoIntent(q: string): "fabric" | "unknown" | null {
 
 async function modLogo(p: Policy, a: ImageArgs, intent: "fabric" | "unknown", get: typeof fetchBytes): Promise<CallToolResult> {
   const text = (message: string): CallToolResult => ({ content: [{ type: "text", text: message }] });
-  if (intent === "unknown") return text("No reliable project-logo match. Specify the exact project or consult its official site; unrelated Commons photos were not substituted.");
+  if (intent === "unknown") return text("Proje logosu için güvenilir eşleşme yok. Tam projeyi belirtin veya resmi sitesine başvurun; ilgisiz Commons fotoğrafları yerine konmadı.");
   const asset = new URL(FABRIC.image);
-  checkUrl(p, asset); // also respect the operator's policy in metadata-only mode
+  checkUrl(p, asset); // salt meta veri modunda da operatör politikasına uy
   if ((a.offset ?? 0) > 0 || (a.file_type && a.file_type !== "png") || (a.orientation && a.orientation !== "portrait"))
-    return text("No matching project logos on this page with these filters.");
+    return text("Bu filtrelerle eşleşen proje logosu bu sayfada yok.");
   const result: CallToolResult = { content: [
     { type: "text", text: "Official project source: Fabric (Minecraft mod loader). This is the project logo, not a specific mod's icon. Reuse rights are not verified." },
     { type: "text", text: JSON.stringify({ title: "Fabric — Minecraft mod loader logo", source: FABRIC.source, image_url: FABRIC.image, publisher: "FabricMC", artist: null, license: null, width: FABRIC.width, height: FABRIC.height, mime_type: "image/png" }) },
@@ -70,7 +70,7 @@ async function modLogo(p: Policy, a: ImageArgs, intent: "fabric" | "unknown", ge
   try {
     const max = Math.min(256 << 10, p.net.maxBytes);
     const { response: r } = await get(cap(p, max), asset, { accept: "image/png", deadline: Date.now() + Math.min(20_000, p.net.timeoutMs), validateHop: target => {
-      if (target.href !== FABRIC.image) throw new PolicyError("image_host", "project preview must be the official Fabric logo asset");
+      if (target.href !== FABRIC.image) throw new PolicyError("image_host", "proje önizlemesi resmi Fabric logo varlığı olmalı");
     } });
     const mime = String(r.headers["content-type"]).split(";")[0].trim().toLowerCase();
     if (r.status === 200 && !r.truncated && r.body.length <= max && mime === "image/png" && thumbnailOK(r.body, mime)
@@ -78,16 +78,16 @@ async function modLogo(p: Policy, a: ImageArgs, intent: "fabric" | "unknown", ge
       result.content.push({ type: "image", mimeType: mime, data: r.body.toString("base64") });
       return result;
     }
-  } catch { /* no substitutions or off-origin retries */ }
-  return text(`No reliable preview of the Fabric logo could be retrieved. Official project: ${FABRIC.source} — check the source and its reuse terms.`);
+  } catch { /* yedek veya kaynak dışı yeniden denemeler yok */ }
+  return text(`Fabric logosunun güvenilir bir önizlemesi alınamadı. Resmi proje: ${FABRIC.source} — kaynağı ve yeniden kullanım koşullarını kontrol et.`);
 }
 
 export async function imageSearch(p: Policy, a: ImageArgs, get = fetchBytes): Promise<CallToolResult> {
   const u = new URL(API), q = a.query.trim();
-  if (!q || q.length > 200) throw new PolicyError("bad_query", "query must be 1–200 characters");
+  if (!q || q.length > 200) throw new PolicyError("bad_query", "sorgu 1–200 karakter olmalı");
   const intent = modLogoIntent(q);
   if (intent) {
-    if (!p.net.enabled) throw new PolicyError("net_disabled", "network access is disabled by policy");
+    if (!p.net.enabled) throw new PolicyError("net_disabled", "ağ erişimi politika tarafından kapatılmış");
     return modLogo(p, a, intent, get);
   }
   const limit = a.limit ?? 5, offset = a.offset ?? 0;
@@ -96,7 +96,7 @@ export async function imageSearch(p: Policy, a: ImageArgs, get = fetchBytes): Pr
   const deadline = Date.now() + Math.min(20_000, p.net.timeoutMs);
   const api = (await get(cap(p, 512 << 10), u, { deadline, accept: "application/json", validateHop: target => allowHosts(apiHost, target) })).response;
   if (api.status !== 200 || api.truncated || !/^application\/json\b/i.test(String(api.headers["content-type"]))) throw new PolicyError("image_provider", `Commons search unavailable (HTTP ${api.status} or incomplete JSON response)`);
-  let json; try { json = JSON.parse(api.body.toString("utf8")); } catch { throw new PolicyError("image_provider", "invalid JSON from Commons"); }
+  let json; try { json = JSON.parse(api.body.toString("utf8")); } catch { throw new PolicyError("image_provider", "Commons'tan geçersiz JSON"); }
   if (!json || typeof json !== "object" || json.error) throw new PolicyError("image_provider", "Commons did not accept the search; retry later");
   const pages: Page[] = Array.isArray(json.query?.pages) ? json.query.pages.slice(0, limit) : [];
   const next = json.continue?.gsroffset;
@@ -114,13 +114,13 @@ export async function imageSearch(p: Policy, a: ImageArgs, get = fetchBytes): Pr
     try {
       const thumb = new URL(info.thumburl); allowHosts(thumbs, thumb); checkUrl(p, thumb);
       const max = Math.min(remaining, 256 << 10);
-      attempts++; remaining -= max; // reserve the full request budget even on a failed download
+      attempts++; remaining -= max; // başarısız indirmede bile tüm istek bütçesini ayır
       const r = (await get(cap(p, max), thumb, { deadline, accept: "image/jpeg,image/png,image/webp", validateHop: target => allowHosts(thumbs, target) })).response;
       const mime = String(r.headers["content-type"]).split(";")[0].trim().toLowerCase();
       if (r.status !== 200 || r.truncated || !thumbnailOK(r.body, mime)) throw Error("unsupported preview");
       content.push({ type: "image", mimeType: mime, data: r.body.toString("base64") });
     } catch { content.push({ type: "text", text: "Preview unavailable; use the Commons source link above." }); }
   }
-  if (!count) content.push({ type: "text", text: "No matching images on this page." });
+  if (!count) content.push({ type: "text", text: "Bu sayfada eşleşen görsel yok." });
   return { content };
 }

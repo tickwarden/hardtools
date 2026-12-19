@@ -10,7 +10,7 @@ export interface SearchArgs {
 }
 
 export async function htSearch(policy: Policy, a: SearchArgs): Promise<string> {
-  if (!a.pattern || a.pattern.length > 2000) throw new PolicyError("bad_pattern", "pattern must be 1–2000 chars");
+  if (!a.pattern || a.pattern.length > 2000) throw new PolicyError("bad_pattern", "desen 1–2000 karakter olmalı");
   const r = resolveSafe(policy, a.path ?? ".", "read");
   const maxResults = Math.min(a.max_results ?? 100, policy.search.maxResults);
   const q = {

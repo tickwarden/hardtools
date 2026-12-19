@@ -56,12 +56,12 @@ export interface Resolved { abs: string; root: string; exists: boolean }
 
 /**
  * Resolve `input` against `baseDir` (default: first root), follow symlinks on the deepest existing
- * ancestor, and require the *real* location to live inside an allowed root.
+ * üst öğe ve *gerçek* konumun izinli bir kökün içinde olmasını zorunlu kıl.
  * Residual risk: TOCTOU between check and use (documented in SECURITY.md); mitigated with O_NOFOLLOW + temp/rename writes.
  */
 export function resolveSafe(policy: GuardPolicy, input: string, mode: "read" | "write", baseDir?: string): Resolved {
   if (typeof input !== "string" || input.length === 0 || input.includes("\0")) throw new PolicyError("bad_path", "invalid path");
-  if (mode === "write" && !policy.fs.writeEnabled) throw new PolicyError("write_disabled", "writes are disabled by policy");
+  if (mode === "write" && !policy.fs.writeEnabled) throw new PolicyError("write_disabled", "yazma politika tarafından kapatılmış");
   const abs = path.resolve(baseDir ?? policy.roots[0], input);
   let probe = abs; const rest: string[] = []; let real: string;
   for (;;) {
@@ -80,7 +80,7 @@ export function resolveSafe(policy: GuardPolicy, input: string, mode: "read" | "
   }
   const full = path.join(real, ...rest);
   const root = policy.roots.find(r => isInside(r, full));
-  if (!root) throw new PolicyError("outside_roots", `path is outside the allowed roots: ${input}`);
+  if (!root) throw new PolicyError("outside_roots", `yol izinli köklerin dışında: ${input}`);
   if (mode === "read" ? isDeniedRead(policy, full) : isDeniedWrite(policy, full))
     throw new PolicyError("denied_path", `path is protected by policy (${mode}): ${path.relative(root, full) || "."}`);
   return { abs: full, root, exists: rest.length === 0 };

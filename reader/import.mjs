@@ -1,4 +1,4 @@
-// Only the generic reader imports files. Never load markup, scripts, or URLs from an archive.
+// Dosyaları yalnızca genel okuyucu içe aktarır. Bir arşivden asla işaretleme, betik veya URL yüklenmez.
 import { unzipSync } from 'fflate';
 import { connectionFile, MAX_FILE, ReaderError } from './legacy.mjs';
 import { decodeCard } from './session.mjs';

@@ -207,5 +207,5 @@ test("github login: allowlist de '*' her hesabı kabul eder, boş bırakmak hâl
   const none = await startServer(t, { HARDTOOLS_OAUTH_GITHUB_CLIENT_ID: "Iv1.testclient" });
   // allowlist ne "*" ne de herhangi bir ad içermiyorsa sunucu açılmamalı.
   assert.equal(/listening/.test(none.output()), false);
-  assert.match(none.output(), /allowlist|refusing to start/);
+  assert.match(none.output(), /ALLOWED_LOGINS|başlatılmıyor/);
 });

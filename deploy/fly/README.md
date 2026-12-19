@@ -62,11 +62,11 @@ Onay ekranında token yapıştırmak yerine GitHub girişi kullanılır. Sunucu 
 
 **Varsayılan akış GitHub device flow'dur:** istemci sırrı hiçbir yerde saklanmaz. Sunucu `/authorize` ekranında tek kullanımlık bir kod gösterir, kullanıcı https://github.com/login/device adresine girer, sayfa onayı yoklar ve hazır olunca Claude'a kodla döner.
 
-1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**
-   - Application name: `hardtools-mcp`
-   - Homepage URL: `https://hardtools-mcp.fly.dev`
-   - Authorization callback URL: `https://hardtools-mcp.fly.dev/oauth/github/callback` (yalnız yönlendirme akışını kullanacaksan gerekir)
-   - ✔ **Enable Device Flow** ← sırsız akış için şart
+1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App** (Ayarlar → Geliştirici ayarları → OAuth Apps → Yeni OAuth App)
+   - Uygulama adı (Application name): `hardtools-mcp`
+   - Ana sayfa URL'si (Homepage URL): `https://hardtools-mcp.fly.dev`
+   - Yetkilendirme callback URL'si (Authorization callback URL): `https://hardtools-mcp.fly.dev/oauth/github/callback` (yalnız yönlendirmeli akışı kullanacaksan gerekir)
+   - ✔ **Enable Device Flow** (Device Flow'u etkinleştir) ← sırsız akış için şart
 2. Sadece **Client ID**'yi kopyala (sır değildir, paylaşılması güvenli).
 3. `deploy/fly/.env.github` dosyasını oluştur (`.example` dosyasını kopyala, izinler `0600`):
 

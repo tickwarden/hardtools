@@ -23,19 +23,19 @@ const summary = (s: Shared) => ({ id: s.id, uri: sharePrefix + s.id, name: s.nam
 const resource = (s: Shared) => ({ uri: sharePrefix + s.id, mimeType: s.mimeType, blob: s.bytes.toString("base64") });
 
 function sourceFile(p: Policy, a: ShareArgs) {
-  if ((a.path === undefined) === (a.source_path === undefined)) throw new PolicyError("bad_input", "supply path (in the share cwd) OR source_path (in a workspace root)");
+  if ((a.path === undefined) === (a.source_path === undefined)) throw new PolicyError("bad_input", "path (paylaşım cwd'si içinde) VEYA source_path (bir çalışma alanı kökünde) verilmeli");
   let abs: string;
   if (a.source_path !== undefined) abs = path.resolve(p.roots[0], a.source_path);
   else {
     const rel = a.path!.startsWith(SHARE_CWD) ? a.path!.slice(SHARE_CWD.length) : a.path!;
-    if (!rel || /[\\:\0]/.test(rel) || rel.split("/").some(c => !c || c === "." || c === "..")) throw new PolicyError("bad_share_path", `path must be a file inside ${SHARE_CWD}`);
+    if (!rel || /[\\:\0]/.test(rel) || rel.split("/").some(c => !c || c === "." || c === "..")) throw new PolicyError("bad_share_path", `path, ${SHARE_CWD} içinde bir dosya olmalı`);
     // A mounted logical cwd, not a reason to mkdir /_tmp with elevated permissions.
     abs = path.join(p.roots[0], SHARE_CWD.slice(1), rel);
   }
   const r = resolveSafe(p, abs, "read");
-  if (!r.exists) throw new PolicyError("not_found", `no such source file; stage path under ${SHARE_CWD} or use source_path`);
+  if (!r.exists) throw new PolicyError("not_found", `böyle bir kaynak dosya yok; path'i ${SHARE_CWD} altına koy veya source_path kullan`);
   if (r.abs !== abs || path.relative(r.root, r.abs).split(path.sep).some(c => [".git", ".ht-trash"].includes(c.toLowerCase())))
-    throw new PolicyError("share_protected", "links, trash and version-control metadata cannot be shared");
+    throw new PolicyError("share_protected", "bağlantılar, çöp kutusu ve sürüm kontrolü meta verileri paylaşılamaz");
   return r.abs;
 }
 
@@ -60,7 +60,7 @@ export class Shares {
   }
   private forOwner(owner: string, id?: string) {
     this.prune(); const s = id && idPattern.test(id) ? this.items.get(id) : undefined;
-    if (!s || s.owner !== owner) throw new PolicyError("share_missing", "share not found or expired");
+    if (!s || s.owner !== owner) throw new PolicyError("share_missing", "paylaşım bulunamadı veya süresi dolmuş");
     return s;
   }
   readResource(owner: string, id: string) { return resource(this.forOwner(owner, id)); }
@@ -68,21 +68,21 @@ export class Shares {
     this.prune();
     const createInputs = a.path !== undefined || a.source_path !== undefined || a.name !== undefined || a.ttl_minutes !== undefined;
     if ((a.action === "list" && (createInputs || a.id !== undefined)) || (a.action === "revoke" && createInputs) || ((a.action ?? "create") === "create" && a.id !== undefined))
-      throw new PolicyError("bad_input", "do not mix creation, listing and revocation arguments");
+      throw new PolicyError("bad_input", "oluşturma, listeleme ve iptal argümanlarını karıştırma");
     if (a.action === "list") {
       const files = [...this.items.values()].filter(s => s.owner === owner).map(s => ({ ...summary(s), ...(origin && { url: origin + SHARE_CWD + s.id }) }));
       return { content: [{ type: "text", text: JSON.stringify({ cwd: SHARE_CWD, files }) }] };
     }
     if (a.action === "revoke") {
       const s = this.forOwner(owner, a.id); this.items.delete(s.id); this.save();
-      return { content: [{ type: "text", text: "REVOKED: future downloads and resource reads are disabled" }] };
+      return { content: [{ type: "text", text: "İPTAL EDİLDİ: sonraki indirmeler ve kaynak okumaları kapatıldı" }] };
     }
     if (!p.fs.writeEnabled) throw new PolicyError("write_disabled", "creating a share requires write permission");
     const abs = sourceFile(p, a), name = (a.name ?? path.basename(abs)).normalize("NFC");
     if (!name || name.startsWith(".") || /[\\/<>:"|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(name) || Buffer.byteLength(name) > 180)
       throw new PolicyError("bad_name", "supply a safe display filename (at most 180 bytes)");
     const ttl = a.ttl_minutes ?? 10;
-    if (!Number.isInteger(ttl) || ttl < 1 || ttl > 60) throw new PolicyError("bad_ttl", "ttl_minutes must be 1–60");
+    if (!Number.isInteger(ttl) || ttl < 1 || ttl > 60) throw new PolicyError("bad_ttl", "ttl_minutes 1–60 olmalı");
     if (this.items.size >= MAX_ITEMS) throw new PolicyError("share_limit", "share count limit reached; revoke a share or wait for expiry");
     const bytes = readBytesNoFollow(abs, Math.min(p.fs.maxReadBytes, MAX_FILE), true);
     if ([...this.items.values()].reduce((n, s) => n + s.bytes.length, bytes.length) > MAX_TOTAL) throw new PolicyError("share_limit", "share memory quota reached");
@@ -94,7 +94,7 @@ export class Shares {
     const text = JSON.stringify({ ...summary(s), ...(url && { url }), ...(warnings.length && { warnings }) });
     return { content: url ? [{ type: "text", text: `[Dosyayı indir](${url})\n${text}` }] : [{ type: "text", text }, { type: "resource", resource: resource(s) }] };
   }
-  /** Host / Origin / global request limits are enforced by the HTTP entrypoint first. */
+  /** Host / Origin / genel istek sınırları önce HTTP giriş noktası tarafından uygulanır. */
   download(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
     if (!pathname.startsWith(SHARE_CWD)) return false;
     this.prune(); const id = pathname.slice(SHARE_CWD.length), s = idPattern.test(id) ? this.items.get(id) : undefined;

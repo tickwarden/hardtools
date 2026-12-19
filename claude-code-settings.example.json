@@ -1,5 +1,5 @@
 {
-  "_comment": "Without denying the built-in tools Claude can still use them, and hardtools adds nothing but extra options. Verify the rule syntax for your Claude Code version (see /permissions) before relying on this.",
+  "_comment": "Yerleşik araçları engellemezsen Claude onları yine kullanabilir; hardtools yalnızca ek seçenekler ekler. Buna güvenmeden önce Claude Code sürümünüzün kural sözdizimini (/permissions) doğrulayın.",
   "permissions": {
     "deny": ["Bash", "Edit", "MultiEdit", "Write", "NotebookEdit", "WebFetch"]
   }

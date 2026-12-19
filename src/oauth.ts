@@ -1,20 +1,20 @@
 // AI-generated (Claude, Anthropic), 2026-11-13. Requires human security review before production use.
-// The offline connection card delivers the one-use invite and static token encrypted.
+// Çevrimdışı bağlantı kartı, tek kullanımlık daveti ve statik token'ı şifreli olarak iletir.
 //
-// Minimal, stateless OAuth 2.1 authorization server for the remote (--http) mode.
+// Uzak (--http) kipi için minimal, durumsuz OAuth 2.1 yetkilendirme sunucusu.
 //
-// Why this exists: the claude.ai "custom connector" dialog has no field for a custom
-// `Authorization` header. It probes the URL anonymously and then expects either an
-// authless server or an OAuth flow (RFC 9728 protected-resource metadata, RFC 8414
+// Neden var: claude.ai "özel bağlayıcı" penceresinde özel bir
+// `Authorization` başlığı alanı yoktur. URL'yi anonim olarak yoklar ve ardından ya bir
+// girişsiz sunucu ya da bir OAuth akışı bekler (RFC 9728 korumalı kaynak meta verisi, RFC 8414
 // authorization-server metadata, RFC 7591 dynamic client registration, PKCE). A bare
-// `401 {"error":"unauthorized"}` makes the dialog fail with "could not add connector".
+// `401 {"error":"unauthorized"}` pencerenin "could not add connector" hatasıyla başarısız olmasına neden olur.
 //
 // Security model:
-//   - HARDTOOLS_HTTP_TOKEN is the master secret; disclose it only to the authorized recipient.
-//   - Invite codes are HMAC-signed blobs derived from the master secret.
-//     Each code is single-use (jti tracked in memory) and expires in 24 hours.
+//   - HARDTOOLS_HTTP_TOKEN ana sırdır; yalnızca yetkili alıcıya açıklanır.
+//   - Davet kodları ana sırdan türetilmiş, HMAC ile imzalanmış verilerdir.
+//     Her kod tek kullanımlıktır (jti bellekte izlenir) ve 24 saat sonra sona erer.
 //   - Visiting /invite/<code> pre-authorizes that browser session via a short-lived
-//     session cookie, which the consent page then consumes instead of asking for the token.
+//     oturum çerezi; onay sayfası token istemek yerine bu çerezi tüketir.
 //   - Invite redemption and browser sessions are tracked per process.
 import crypto from "node:crypto";
 import { esc as uiEsc, page as uiPage, heading, PAGE_CSP } from "./ui.js";
@@ -31,7 +31,7 @@ const GITHUB_EXCHANGE_HINTS: Record<string, string> = {
 };
 
 const B64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-// RFC 7636 S256: the challenge is SHA-256 of the ASCII verifier, not a password verifier.
+// RFC 7636 S256: challenge, ASCII doğrulayıcının SHA-256 değeridir; parola doğrulayıcı değildir.
 const pkceS256 = (verifier: string) => crypto.createHash("sha256").update(verifier, "ascii").digest("base64url");
 
 const ACCESS_TTL_S  = 60 * 60;           // 1 h
@@ -44,14 +44,14 @@ const REFRESH_TTL_S = (() => {
 const CODE_TTL_S    = 60;
 const CLIENT_TTL_S  = 7 * 24 * 60 * 60;
 const INVITE_TTL_S  = 24 * 60 * 60;      // 24 h — invite link validity
-const SESSION_TTL_S = 10 * 60;           // 10 min — time to complete OAuth after visiting invite link
+const SESSION_TTL_S = 10 * 60;           // 10 dk — davet bağlantısını ziyaret ettikten sonra OAuth'u tamamlama süresi
 const MAX_BODY      = 16_384;
 
 /**
  * Redirect URIs a client may register: Claude's callbacks, ChatGPT's connector callbacks, and loopback
  * (native clients, MCP inspector). ChatGPT uses either the stable `connector_platform_oauth_redirect`
- * (only when the server returns RFC 9207 `iss`, which this server does not) or the per-connection
- * `connector/oauth/{callback_id}`; the id is chosen by ChatGPT, so only its character set is checked.
+ * (yalnızca sunucu RFC 9207 `iss` döndürdüğünde — bu sunucu döndürmez — veya bağlantı başına
+ * `connector/oauth/{callback_id}`; kimliği ChatGPT seçer, bu yüzden yalnızca karakter kümesi denetlenir.
  */
 const CHATGPT_CALLBACK_ID = /^[A-Za-z0-9_-]{1,128}$/;
 function redirectAllowed(uri: string, extra: Set<string>): boolean {
@@ -152,7 +152,7 @@ export class OAuth {
   }
   private now() { return Math.floor(Date.now() / 1000); }
 
-  /** True if `bearer` is an access token minted by this server. */
+  /** `bearer` bu sunucu tarafından üretilmiş bir erişim token'ıysa true döner. */
   accessScope(bearer: string): string | null {
     const at = this.verify(bearer.startsWith("hta.") ? bearer.slice(4) : "", "at");
     if (!at) return null;
@@ -164,8 +164,8 @@ export class OAuth {
   // ---- invite codes ---------------------------------------------------------------------
 
   /**
-   * Mint a single-use invite code valid for 24 hours.
-   * Returns the one-use URL for the encrypted connection card.
+   * 24 saat geçerli tek kullanımlık bir davet kodu üretir.
+   * Şifreli bağlantı kartının tek kullanımlık URL'sini döndürür.
    */
   mintInvite(origin: string): string {
     const jti = crypto.randomBytes(12).toString("base64url");
@@ -174,8 +174,8 @@ export class OAuth {
   }
 
   /**
-   * Validate and consume an invite code.
-   * Returns a short-lived session token on success, null on failure.
+   * Bir davet kodunu doğrular ve tüketir.
+   * Başarıda kısa ömürlü bir oturum token'ı, başarısızlıkta null döndürür.
    */
   private redeemInvite(code: string): string | null {
     const p = this.verify(code, "inv");
@@ -192,7 +192,7 @@ export class OAuth {
     return sessionId;
   }
 
-  /** Check whether a session cookie is still valid (without consuming it). */
+  /** Oturum çerezinin hâlâ geçerli olup olmadığını denetler (tüketmeden). */
   private hasValidSession(req: http.IncomingMessage): boolean {
     const sid = this.parseCookie(req, "ht_session");
     if (!sid) return false;
@@ -201,7 +201,7 @@ export class OAuth {
     return true;
   }
 
-  /** Consume (invalidate) the session after the authorization code is issued. */
+  /** Yetkilendirme kodu verildikten sonra oturumu tüketir (geçersiz kılar). */
   private consumeSession(req: http.IncomingMessage): void {
     const sid = this.parseCookie(req, "ht_session");
     if (sid) this.sessions.delete(sid);
@@ -217,7 +217,7 @@ export class OAuth {
   }
 
   // ---- helpers --------------------------------------------------------------------------
-  /** Public origin. The Host header was already validated against HARDTOOLS_ALLOWED_HOSTS by the caller. */
+  /** Genel origin. Host başlığı çağıran taraf tarafından HARDTOOLS_ALLOWED_HOSTS ile zaten doğrulandı. */
   origin(req: http.IncomingMessage): string {
     const fixed = (process.env.PUBLIC_BASE_URL ?? "").trim().replace(/[/]+$/, "");
     if (fixed) return fixed;
@@ -254,7 +254,7 @@ export class OAuth {
   }
 
   // ---- routing --------------------------------------------------------------------------
-  /** Returns true when the request was an OAuth/discovery/invite route and has been fully handled. */
+  /** İstek bir OAuth/keşif/davet rotasıysa ve tamamen işlendiyse true döndürür. */
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<boolean> {
     const path = (req.url ?? "").split("?")[0];
     const method = req.method ?? "GET";
@@ -300,8 +300,8 @@ export class OAuth {
       this.page(res, 410, "Bu davet kullanılmış veya süresi dolmuş. Daveti az önce açtıysan aynı tarayıcı profilinde Claude’dan veya ChatGPT’den devam et. Aksi halde yayın sahibiyle iletişime geç.", null);
       return;
     }
-    // Establish the guest browser session; Claude or ChatGPT initiates its own /authorize request.
-    // The user still needs to complete the OAuth flow (connector dialog drives this).
+    // Misafir tarayıcı oturumunu kur; Claude veya ChatGPT kendi /authorize isteğini başlatır.
+    // Kullanıcının OAuth akışını tamamlaması hâlâ gerekir (bağlayıcı penceresi bunu yönetir).
     const cookieExp = new Date((this.now() + SESSION_TTL_S) * 1000).toUTCString();
     res.writeHead(200, {
       "set-cookie": `ht_session=${encodeURIComponent(sessionId)}; HttpOnly; SameSite=Lax; Path=/; Expires=${cookieExp}${origin.startsWith("https") ? "; Secure" : ""}`,
@@ -325,9 +325,9 @@ export class OAuth {
     if (!p) return this.oerr(res, 400, "invalid_client_metadata", "body must be a JSON object under 16 KB");
     const uris = p.redirect_uris;
     if (!Array.isArray(uris) || uris.length < 1 || uris.length > 10 || !uris.every(u => typeof u === "string" && u.length < 512))
-      return this.oerr(res, 400, "invalid_redirect_uri", "redirect_uris must be 1-10 URI strings");
+      return this.oerr(res, 400, "invalid_redirect_uri", "redirect_uris 1-10 URI dizesi olmalı");
     const bad = (uris as string[]).find(u => !redirectAllowed(u, this.extra));
-    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI not allowed (only Claude and ChatGPT callbacks and loopback addresses)");
+    if (bad) return this.oerr(res, 400, "invalid_redirect_uri", "redirect URI'ye izin verilmiyor (yalnızca Claude ve ChatGPT geri çağrıları ile loopback adresleri)");
     const iat = this.now();
     const client_id = this.sign({ t: "c", ru: uris, exp: iat + CLIENT_TTL_S });
     const name = typeof p.client_name === "string" ? p.client_name.slice(0, 100) : undefined;
@@ -342,7 +342,7 @@ export class OAuth {
     try { const j = JSON.parse(raw.toString("utf8")); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch { return null; }
   }
 
-  // ---- upstream GitHub identity (removes the token-paste form) ---------------------------
+  // ---- üst akış GitHub kimliği (token yapıştırma formunu kaldırır) ---------------------------
   /** GitHub'a yönlendir; orijinal istek imzalı state içinde taşınır. */
   private redirectToGithub(res: http.ServerResponse, origin: string, q: Record<string, string>) {
     const state = this.sign({
@@ -563,14 +563,14 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
   private async authorize(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
     let q: Record<string, string>;
     if (req.method === "GET") q = Object.fromEntries(new URL(req.url ?? "/", origin).searchParams);
-    else if (req.method === "POST") { const b = await this.readParams(req); if (!b) return this.page(res, 400, "Request too large or malformed.", null); q = b; }
-    else return this.oerr(res, 405, "invalid_request", "GET or POST only");
+    else if (req.method === "POST") { const b = await this.readParams(req); if (!b) return this.page(res, 400, "İstek çok büyük veya bozuk.", null); q = b; }
+    else return this.oerr(res, 405, "invalid_request", "yalnızca GET veya POST");
 
     // Validate client + redirect_uri FIRST; on failure never redirect (open-redirect protection).
     const client = this.verify(q.client_id, "c");
-    if (!client) return this.page(res, 400, "Unknown or expired client. Remove the connector and add it again.", null);
+    if (!client) return this.page(res, 400, "Bilinmeyen veya süresi dolmuş istemci. Bağlayıcıyı kaldırıp yeniden ekleyin.", null);
     if (!q.redirect_uri || !Array.isArray(client.ru) || !client.ru.includes(q.redirect_uri))
-      return this.page(res, 400, "redirect_uri does not match the registered client.", null);
+      return this.page(res, 400, "redirect_uri kayıtlı istemciyle eşleşmiyor.", null);
     const fromForm = req.method === "POST";
     const back = (params: Record<string, string>) => {
       const u = new URL(q.redirect_uri); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
@@ -586,10 +586,10 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     };
     if (q.response_type !== "code") return back({ error: "unsupported_response_type" });
     if (q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge ?? ""))
-      return back({ error: "invalid_request", error_description: "PKCE with S256 is required" });
+      return back({ error: "invalid_request", error_description: "S256 ile PKCE gerekli" });
 
     if (req.method === "GET") {
-      // Check for valid invite session — if present, skip the token form
+      // Geçerli davet oturumu var mı denetle — varsa token formunu atla
       if (this.hasValidSession(req)) {
         // Auto-authorize: issue the code immediately
         this.consumeSession(req);
@@ -615,9 +615,9 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
       return this.page(res, 200, "", q);
     }
 
-    // POST: direct token entry when the web client has no valid invite session.
+    // POST: web istemcisinin geçerli davet oturumu yoksa doğrudan token girişi.
     const now = Date.now(); this.failures = this.failures.filter(t => now - t < 60_000);
-    if (this.failures.length >= 10) return this.page(res, 429, "Too many failed attempts. Wait a minute.", q);
+    if (this.failures.length >= 10) return this.page(res, 429, "Çok fazla başarısız deneme. Bir dakika bekleyin.", q);
     if (typeof q.access_token !== "string" || !equalSecret(q.access_token.trim(), this.o.token)) {
       this.failures.push(now); this.o.audit?.({ ev: "oauth_authorize", ok: false });
       const ciphertext = typeof q.access_token === "string" && /^(?:YWdlLWVuY3J5|-----BEGIN AGE ENCRYPTED FILE-----)/.test(q.access_token.trim());
@@ -647,8 +647,8 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const keep = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"];
     const hidden = q ? keep.filter(k => typeof q[k] === "string").map(k => `<input type="hidden" name="${k}" value="${esc(q[k])}">`).join("") : "";
-    const form = q ? `<p>Enter the access token only, without the <code>Bearer</code> prefix. Do not paste a connection password, encrypted text, invite URL or private key.</p>
-<p>Where the token comes from: a <code>fly secrets</code> deployment stores it in the server’s <code>HARDTOOLS_HTTP_TOKEN</code> secret (for example <code>deploy/fly/.env.local</code> on the machine that deployed it). A GitHub Actions publish shows it in <strong>BAGLAN.html</strong> from that run’s hardtools-connect ZIP.</p>
+    const form = q ? `<p>Yalnızca erişim token'ını girin, <code>Bearer</code> öneki olmadan. Bağlantı parolası, şifreli metin, davet URL'si veya özel anahtar yapıştırmayın.</p>
+<p>Token nereden gelir: <code>fly secrets</code> ile yapılan bir dağıtımda sunucunun <code>HARDTOOLS_HTTP_TOKEN</code> sırrında saklanır (örneğin dağıtımı yapan makinedeki <code>deploy/fly/.env.local</code>). GitHub Actions yayını ise bu çalıştırmanın hardtools-connect ZIP'indeki <strong>BAGLAN.html</strong> dosyasında gösterir.</p>
 <form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token"><button type="submit">Authorize</button></form>` : "";
     res.writeHead(code, {
       "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY",
@@ -663,7 +663,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
   private async deviceAuthorize(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
     if (req.method !== "POST") return this.oerr(res, 405, "invalid_request", "POST only");
     const p = await this.readParams(req);
-    if (!p) return this.oerr(res, 400, "invalid_request", "malformed or oversized body");
+    if (!p) return this.oerr(res, 400, "invalid_request", "bozuk veya çok büyük gövde");
     const cid = String(p.client_id ?? "device-client").slice(0, 200);
     const alphabet = "BCDFGHJKLMNPQRSTVWXZ";
     const pick = (n: number) => Array.from(crypto.randomBytes(n)).map(b => alphabet[b % alphabet.length]).join("");
@@ -689,7 +689,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     let msg = "", cls = "";
     if (req.method === "POST") {
       const p = await this.readParams(req);
-      if (!p) return this.oerr(res, 400, "invalid_request", "malformed body");
+      if (!p) return this.oerr(res, 400, "invalid_request", "bozuk gövde");
       const code = String(p.user_code ?? "").trim().toUpperCase();
       const entry = [...this.devices.entries()].find(([, d]) => d.uc === code && d.exp >= this.now());
       if (!entry) { msg = "Kod geçersiz ya da süresi doldu."; cls = "e"; }
@@ -727,11 +727,11 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
     res.end(uiPage({ title: "hardtools · cihaz onayı", subtitle: "OAuth device", referrer: "same-origin", body }));
   }
 
-  // ---- token endpoint ---------------------------------------------------------------------
+  // ---- token uç noktası ---------------------------------------------------------------------
   private async tokenEndpoint(req: http.IncomingMessage, res: http.ServerResponse) {
     if (req.method !== "POST") return this.oerr(res, 405, "invalid_request", "POST only");
     const p = await this.readParams(req);
-    if (!p) return this.oerr(res, 400, "invalid_request", "malformed or oversized body");
+    if (!p) return this.oerr(res, 400, "invalid_request", "bozuk veya çok büyük gövde");
     const mint = (cid: string, grant: string) => {
       const iat = this.now();
       return {
@@ -741,13 +741,13 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
     };
     if (p.grant_type === "authorization_code") {
       const c = this.verify(p.code, "code");
-      if (!c) return this.oerr(res, 400, "invalid_grant", "invalid or expired code");
-      if (this.o.grantRevoked?.(String(c.jti))) return this.oerr(res, 400, "invalid_grant", "grant was revoked (signed out)");
-      if (c.cid !== p.client_id || c.ru !== p.redirect_uri) return this.oerr(res, 400, "invalid_grant", "client_id or redirect_uri mismatch");
+      if (!c) return this.oerr(res, 400, "invalid_grant", "geçersiz veya süresi dolmuş kod");
+      if (this.o.grantRevoked?.(String(c.jti))) return this.oerr(res, 400, "invalid_grant", "yetki iptal edildi (oturum kapatıldı)");
+      if (c.cid !== p.client_id || c.ru !== p.redirect_uri) return this.oerr(res, 400, "invalid_grant", "client_id veya redirect_uri uyuşmuyor");
       const v = p.code_verifier ?? "";
-      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(v) || !equalSecret(pkceS256(v), String(c.cc))) return this.oerr(res, 400, "invalid_grant", "PKCE verification failed");
+      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(v) || !equalSecret(pkceS256(v), String(c.cc))) return this.oerr(res, 400, "invalid_grant", "PKCE doğrulaması başarısız");
       const nowS = this.now(); for (const [k, e] of this.usedCodes) if (e < nowS) this.usedCodes.delete(k);
-      if (this.usedCodes.has(c.jti)) return this.oerr(res, 400, "invalid_grant", "code already used");
+      if (this.usedCodes.has(c.jti)) return this.oerr(res, 400, "invalid_grant", "kod zaten kullanıldı");
       this.usedCodes.set(c.jti, c.exp);
       this.o.audit?.({ ev: "oauth_token", grant: "authorization_code" });
       return this.json(res, 200, mint(c.cid, c.jti));
@@ -756,13 +756,13 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
       const nowS = this.now();
       for (const [k, d] of this.devices) if (d.exp < nowS) this.devices.delete(k);
       const d = this.devices.get(String(p.device_code ?? ""));
-      if (!d) return this.oerr(res, 400, "expired_token", "unknown or expired device code");
-      if (p.client_id && p.client_id !== d.cid) return this.oerr(res, 400, "invalid_grant", "client_id mismatch");
+      if (!d) return this.oerr(res, 400, "expired_token", "bilinmeyen veya süresi dolmuş cihaz kodu");
+      if (p.client_id && p.client_id !== d.cid) return this.oerr(res, 400, "invalid_grant", "client_id uyuşmuyor");
       if (!d.approved) {
         // RFC 8628 §3.5: çok sık yoklama slow_down ile yavaşlatılır.
         if (nowS - d.lastPoll < d.interval) { d.lastPoll = nowS; return this.oerr(res, 400, "slow_down", "polling too fast"); }
         d.lastPoll = nowS; d.polls++;
-        return this.oerr(res, 400, "authorization_pending", "the user has not approved the device yet");
+        return this.oerr(res, 400, "authorization_pending", "kullanıcı cihazı henüz onaylamadı");
       }
       this.devices.delete(String(p.device_code));           // tek kullanımlık
       const grant = d.grant ?? crypto.randomBytes(12).toString("base64url");
@@ -771,11 +771,11 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
     }
     if (p.grant_type === "refresh_token") {
       const r = this.verify(p.refresh_token, "rt");
-      if (!r || (p.client_id && p.client_id !== r.cid)) return this.oerr(res, 400, "invalid_grant", "invalid or expired refresh token");
-      if (this.o.grantRevoked?.(String(r.grant))) return this.oerr(res, 400, "invalid_grant", "grant was revoked (signed out)");
+      if (!r || (p.client_id && p.client_id !== r.cid)) return this.oerr(res, 400, "invalid_grant", "geçersiz veya süresi dolmuş yenileme token'ı");
+      if (this.o.grantRevoked?.(String(r.grant))) return this.oerr(res, 400, "invalid_grant", "yetki iptal edildi (oturum kapatıldı)");
       this.o.audit?.({ ev: "oauth_token", grant: "refresh_token" });
       return this.json(res, 200, mint(r.cid, r.grant ?? crypto.randomUUID()));
     }
-    this.oerr(res, 400, "unsupported_grant_type", "authorization_code or refresh_token only");
+    this.oerr(res, 400, "unsupported_grant_type", "yalnızca authorization_code veya refresh_token");
   }
 }

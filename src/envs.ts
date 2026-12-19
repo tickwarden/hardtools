@@ -1,4 +1,4 @@
-// Fresh shell environments: rotate the workspace root so a broken tree can be abandoned
+// Yeni kabuk ortamları: bozuk bir ağaç terk edilebilsin diye çalışma alanı kökünü döndür
 // without losing the previous one (it is moved to a bounded recycle bin, never deleted
 // outright). The shared policy object carries the active root, so every tool follows.
 import fs from "node:fs";
@@ -69,16 +69,16 @@ function recycleRoot(policy: Policy, base: string): { recycled?: string; files: 
 
 /**
  * Create a new environment root and make it the active one. rotation=true keeps the tree
- * clean by moving the previous contents to the recycle bin first.
+ * temiz; önce önceki içerikleri çöp kutusuna taşıyarak.
  */
 export function createEnv(policy: Policy, o: { label?: string; rotate?: boolean } = {}): EnvInfo {
   if (policy.roots.length !== 1) throw new PolicyError("bad_env", "environment rotation needs exactly one project root");
   if (!policy.fs.writeEnabled) throw new PolicyError("read_only", "environment rotation needs write access");
   const base = envBase(policy);
   const current = policy.roots[0];
-  if (base === current || isInside(current, base)) throw new PolicyError("bad_env_dir", "the environment directory must be outside the current workspace");
-  if (policy.protectedDirs.some(d => isInside(d, base) || isInside(base, d))) throw new PolicyError("bad_env_dir", "the environment directory overlaps an audit or configuration directory");
-  if (o.label !== undefined && !LABEL.test(o.label)) throw new PolicyError("bad_input", "label must be 1–24 chars of a-z, 0-9 and '-'");
+  if (base === current || isInside(current, base)) throw new PolicyError("bad_env_dir", "ortam dizini mevcut çalışma alanının dışında olmalı");
+  if (policy.protectedDirs.some(d => isInside(d, base) || isInside(base, d))) throw new PolicyError("bad_env_dir", "ortam dizini bir denetim veya yapılandırma dizini ile çakışıyor");
+  if (o.label !== undefined && !LABEL.test(o.label)) throw new PolicyError("bad_input", "etiket a-z, 0-9 ve '-' karakterlerinden 1–24 karakter olmalı");
 
   fs.mkdirSync(base, { recursive: true, mode: 0o700 });
   const name = `${ENV_PREFIX}${stamp()}${o.label ? `-${o.label}` : ""}`;

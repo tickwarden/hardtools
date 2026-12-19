@@ -11,9 +11,9 @@ const interpretedObjects = {
   setup(builder) {
     builder.onLoad({ filter: /[/\\]v4[/\\]core[/\\]index\.js$/ }, async ({ path }) => {
       if (path !== zodCore) return;
-      // Zod Classic asks its own core barrel for the object constructor. The explicit
-      // re-export takes precedence over the original export *, selecting Zod's real
-      // non-generating parser (also used by Mini). No edits to installed packages.
+      // Zod Classic, nesne kurucusunu kendi core barrel'ından ister. Açık
+      // yeniden dışa aktarma, orijinal export * üzerinde öncelik alır ve Zod'un gerçek
+      // üretmeyen ayrıştırıcısını seçer (Mini de kullanır). Kurulu paketlere dokunulmaz.
       return { loader: "js", resolveDir: dirname(path), watchFiles: [path], contents:
         (await readFile(path, "utf8")) + '\nexport { $ZodObject as $ZodObjectJIT } from "./schemas.js";\n' };
     });
@@ -26,13 +26,13 @@ const { metafile } = await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   plugins: [interpretedObjects], metafile: true,
 });
-// Check what was actually emitted (not just imported for tree shaking). A dependency update
-// that reintroduces a compiler, general template matcher or URL adapter must be reviewed.
+// Gerçekte ne üretildiği denetlenir (yalnızca tree shaking için içe aktarılanlar değil). Bağımlılık güncellemesi
+// bir derleyici, genel şablon eşleştirici veya URL uyarlayıcısını yeniden getiriyorsa gözden geçirilmelidir.
 const unnecessary = ["/zod/v4/core/doc.js", "/zod/v4/core/compile.js", "/@hono/node-server/", "/@modelcontextprotocol/sdk/dist/esm/shared/uriTemplate.js"];
 for (const output of Object.values(metafile.outputs)) {
   for (const [file, { bytesInOutput }] of Object.entries(output.inputs)) {
     if (bytesInOutput && unnecessary.some(part => file.replaceAll("\\", "/").includes(part)))
-      throw new Error(`Unexpected dependency in the hardtools runtime: ${file}`);
+      throw new Error(`hardtools çalışma zamanında beklenmeyen bağımlılık: ${file}`);
   }
 }
 await buildReader();

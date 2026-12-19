@@ -1,8 +1,8 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
 //
-// Reading, validating, diffing and atomically writing the operator's policy file (the same file loadPolicy reads).
-// Used by the terminal CLI (policy-cli.ts) and the operator panel (panel-policy.ts). It is deliberately NOT
-// reachable from any MCP tool: the model must not be able to change the limits it runs under.
+// Operatörün politika dosyasını (loadPolicy'nin okuduğu aynı dosya) okuma, doğrulama, farklılık çıkarma ve atomik yazma.
+// Terminal CLI'si (policy-cli.ts) ve operatör paneli (panel-policy.ts) tarafından kullanılır. Bilerek HİÇBİR
+// MCP aracından erişilebilir değildir: model, altında çalıştığı sınırları değiştirebilmemelidir.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -16,11 +16,11 @@ export class PolicyStoreError extends Error {
 export interface PolicyFile {
   path: string;
   exists: boolean;
-  /** Raw text as on disk ("" when the file does not exist). */
+  /** Diskteki ham metin (dosya yoksa ""). */
   text: string;
-  /** "none" when the file does not exist; otherwise a short content hash. */
+  /** Dosya yoksa "none"; aksi halde kısa bir içerik özeti. */
   version: string;
-  /** Parsed JSON object ({} when missing). Throws PolicyStoreError("invalid") when the file is not valid JSON. */
+  /** Ayrıştırılmış JSON nesnesi (yoksa {}). Dosya geçerli JSON değilse PolicyStoreError("invalid") fırlatır. */
   data: Record<string, unknown>;
 }
 
@@ -31,7 +31,7 @@ export function readPolicyFile(file: string): PolicyFile {
   let text = "", exists = false;
   try {
     const st = fs.lstatSync(file);
-    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} normal bir dosya değil (sembolik bağlantılar reddedilir)`);
     text = fs.readFileSync(file, "utf8"); exists = true;
   } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
   const version = exists ? textVersion(text) : NONE;
@@ -43,7 +43,7 @@ export function readPolicyFile(file: string): PolicyFile {
 
 export function parseText(text: string): { ok: true; data: Record<string, unknown> } | { ok: false; errors: string[] } {
   let v: unknown;
-  try { v = JSON.parse(text); } catch (e) { return { ok: false, errors: [`not valid JSON: ${(e as Error).message}`] }; }
+  try { v = JSON.parse(text); } catch (e) { return { ok: false, errors: [`geçerli JSON değil: ${(e as Error).message}`] }; }
   if (!v || typeof v !== "object" || Array.isArray(v)) return { ok: false, errors: ["the policy file must be a JSON object"] };
   return { ok: true, data: v as Record<string, unknown> };
 }
@@ -72,9 +72,9 @@ export function validateData(data: Record<string, unknown>, knownTools?: readonl
   return errors;
 }
 
-/** The effective policy a data object would produce. `roots` default to the ones given (a valid, existing set). */
+/** Bir veri nesnesinin üreteceği etkin politika. `roots` verilenlere varsayılan olur (geçerli, var olan bir küme). */
 export function previewEffective(data: Record<string, unknown>, roots: string[]): Policy {
-  // `profile` is pinned to what the FILE says (a HARDTOOLS_PROFILE in the shell must not change what we preview).
+  // `profile` DOSYANIN söylediğine sabitlenir (kabuktaki bir HARDTOOLS_PROFILE önizlemeyi değiştirmemeli).
   return loadPolicy({ override: data, configPath: null, roots, profile: (data.profile as ProfileName | undefined) ?? "balanced" });
 }
 
@@ -100,7 +100,7 @@ export function setByPath(data: Record<string, unknown>, p: string, value: unkno
   for (const s of parts.slice(0, -1)) {
     const next = cur[s];
     if (next === undefined) cur[s] = {};
-    else if (!next || typeof next !== "object" || Array.isArray(next)) throw new PolicyStoreError("invalid", `${s} is not an object, cannot set ${p}`);
+    else if (!next || typeof next !== "object" || Array.isArray(next)) throw new PolicyStoreError("invalid", `${s} bir nesne değil, ${p} ayarlanamaz`);
     cur = cur[s] as Record<string, unknown>;
   }
   cur[parts.at(-1)!] = value;
@@ -122,8 +122,8 @@ export function unsetByPath(data: Record<string, unknown>, p: string): Record<st
 export interface WriteResult { version: string; backup: string | null }
 
 /**
- * Atomic replace (temp file + rename, mode 0600) with a timestamped backup of the previous content.
- * `expectedVersion` (from readPolicyFile) makes it fail with "conflict" if the file changed meanwhile.
+ * Atomik değiştirme (geçici dosya + yeniden adlandırma, mod 0600); önceki içeriğin zaman damgalı bir yedeğiyle.
+ * `expectedVersion` (readPolicyFile'dan) dosya bu arada değiştiyse "conflict" ile başarısız olmasını sağlar.
  */
 export function writePolicyFile(file: string, text: string, expectedVersion?: string): WriteResult {
   const dir = path.dirname(file);
@@ -131,19 +131,19 @@ export function writePolicyFile(file: string, text: string, expectedVersion?: st
   let current = "", exists = false;
   try {
     const st = fs.lstatSync(file);
-    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} is not a regular file (symlinks are refused)`);
+    if (!st.isFile()) throw new PolicyStoreError("not_regular_file", `${file} normal bir dosya değil (sembolik bağlantılar reddedilir)`);
     current = fs.readFileSync(file, "utf8"); exists = true;
   } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
   const have = exists ? textVersion(current) : NONE;
   if (expectedVersion !== undefined && expectedVersion !== have) {
-    throw new PolicyStoreError("conflict", "the policy file changed on disk since it was read; reload and apply your change again");
+    throw new PolicyStoreError("conflict", "politika dosyası okunduktan sonra diskte değişti; yeniden yükle ve değişikliğini tekrar uygula");
   }
   let backup: string | null = null;
   if (exists) {
-    // Timestamp + zero-padded counter: two writes in the same millisecond must not collide, and names must sort chronologically.
+    // Zaman damgası + sıfırla doldurulmuş sayaç: aynı milisaniyedeki iki yazma çakışmamalı ve adlar kronolojik sıralanmalı.
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     for (let n = 0; ; n++) {
-      if (n > 999) throw new Error("could not pick a free backup name");
+      if (n > 999) throw new Error("boş bir yedek adı seçilemedi");
       const candidate = `${file}.bak-${stamp}${n ? "-" + String(n).padStart(3, "0") : ""}`;
       try { fs.copyFileSync(file, candidate, fs.constants.COPYFILE_EXCL); backup = candidate; break; }
       catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
@@ -158,7 +158,7 @@ export function writePolicyFile(file: string, text: string, expectedVersion?: st
   return { version: textVersion(text), backup };
 }
 
-/** Backups of `file`, newest first. */
+/** `file` dosyasının yedekleri, en yeniden eskiye. */
 export function listBackups(file: string): string[] {
   const dir = path.dirname(file), prefix = path.basename(file) + ".bak-";
   try { return fs.readdirSync(dir).filter((n) => n.startsWith(prefix)).sort().reverse().map((n) => path.join(dir, n)); } catch { return []; }

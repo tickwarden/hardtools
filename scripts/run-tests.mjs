@@ -1,9 +1,9 @@
 // AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
-// Runs test/*.test.mjs on Node 20 and 22+. `node --test <directory>` works on Node 20 but is treated as a
-// module path (and fails) on Node 22, and shell globs are not portable (Windows) — so list the files here.
-//   node scripts/run-tests.mjs                 → all tests
-//   node scripts/run-tests.mjs audit policy    → only files whose name contains one of the words
-//   node scripts/run-tests.mjs --test-name-pattern=foo  → extra flags are passed to `node --test`
+// test/*.test.mjs dosyalarını Node 20 ve 22+ üzerinde çalıştırır. `node --test <directory>` Node 20'de çalışır ama
+// Node 22'de bir modül yolu olarak ele alınır (ve başarısız olur); kabuk glob'ları da taşınabilir değildir (Windows) — bu yüzden dosyalar burada listelenir.
+//   node scripts/run-tests.mjs                 → tüm testler
+//   node scripts/run-tests.mjs audit policy    → yalnızca adında bu kelimelerden biri geçen dosyalar
+//   node scripts/run-tests.mjs --test-name-pattern=foo  → ek bayraklar `node --test`'e iletilir
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,6 @@ const words = process.argv.slice(2).filter(a => !a.startsWith("--"));
 const files = readdirSync(new URL("../test/", import.meta.url))
   .filter(f => f.endsWith(".test.mjs") && (!words.length || words.some(w => f.includes(w))))
   .sort().map(f => `test/${f}`);
-if (!files.length) { console.error(`no test files match: ${words.join(" ")}`); process.exit(1); }
+if (!files.length) { console.error(`eşleşen test dosyası yok: ${words.join(" ")}`); process.exit(1); }
 const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...flags, ...files], { stdio: "inherit", cwd: root });
 process.exit(r.status ?? 1);

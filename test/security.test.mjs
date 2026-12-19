@@ -221,7 +221,7 @@ test("shell: PATH entries inside the workspace are dropped (repo-planted binarie
   const { root, policy } = mk("strict", { shell: { denyCommands: [] } });
   fs.mkdirSync(path.join(root, "bin")); fs.writeFileSync(path.join(root, "bin/fakecmd"), "#!/bin/sh\necho PLANTED\n", { mode: 0o755 });
   const old = process.env.PATH; process.env.PATH = `${path.join(root, "bin")}${path.delimiter}${old}`;
-  try { await assert.rejects(() => htShell(policy, { argv: ["fakecmd"] }), /command not found/); } finally { process.env.PATH = old; }
+  try { await assert.rejects(() => htShell(policy, { argv: ["fakecmd"] }), /komut bulunamadı/); } finally { process.env.PATH = old; }
 });
 
 test("shell: timeout kills the process; output is capped", async () => {

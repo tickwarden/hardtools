@@ -60,7 +60,7 @@ test("oauth: anonymous probe gets a discoverable 401, then the full flow yields 
     const page = await fetch(`${base}/authorize?${form(q)}`); assert.equal(page.status, 200);
     const consent = await page.text();
     assert.match(consent, /name="access_token"/); assert.match(consent, /BAGLAN\.html/);
-    assert.match(consent, /without the <code>Bearer<\/code> prefix/); assert.ok(!consent.includes(token));
+    assert.match(consent, /<code>Bearer<\/code> öneki olmadan/); assert.ok(!consent.includes(token));
     const wrong = await fetch(`${base}/authorize`, { method: "POST", headers: FORM, body: form({ ...q, access_token: "nope" }), redirect: "manual" });
     assert.equal(wrong.status, 401);
     const encrypted = await fetch(`${base}/authorize`, { method: "POST", headers: FORM, body: form({ ...q, access_token: "YWdlLWVuY3J5ExampleCiphertext" }), redirect: "manual" });
