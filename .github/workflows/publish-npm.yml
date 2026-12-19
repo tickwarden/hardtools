@@ -1,6 +1,8 @@
-# hardtools → npm yayını. Kimlik doğrulama: npm "trusted publishing" (OIDC) — uzun ömürlü npm token'ı yok.
-# Yayın öncesi npm'de paket sayfası → Settings → Trusted Publisher: GitHub Actions,
-# owner tickwarden, repo hardtools, workflow dosyası publish-npm.yml (environment boş).
+# hardtools → npm yayını. Kimlik doğrulama: GitHub secret'ı NPM_TOKEN (npm erişim token'ı).
+# Secret: GitHub → Settings → Secrets and variables → Actions → New repository secret → Name: NPM_TOKEN.
+# Token: npmjs.com → Access Tokens → Granular token; paket izni hardtools için "Read and write";
+# "Bypass two-factor authentication" açık olmalı (CI'da yayın için gerekli).
+# Provenance imzası için id-token izni korunur.
 #
 # Tetikleyiciler:
 #   - main'e push: sürüm npm'de yoksa yayınlanır. Sürüm zaten yayınlıysa yayın atlanır (iş başarılı biter).
@@ -46,8 +48,13 @@ jobs:
         id: ver
         env:
           EVENT: ${{ github.event_name }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           v="$(node -p "require('./package.json').version")"
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::error::NPM_TOKEN secret'ı yok. GitHub → Settings → Secrets and variables → Actions içine ekleyin."
+            exit 1
+          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if npm view "hardtools@$v" version >/dev/null 2>&1; then
             if [ "$EVENT" = "push" ]; then
@@ -69,4 +76,6 @@ jobs:
         run: npm pack --dry-run
       - name: Yayınla
         if: steps.ver.outputs.publish == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public --provenance
