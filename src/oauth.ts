@@ -21,6 +21,15 @@ import { esc as uiEsc, page as uiPage, heading, PAGE_CSP } from "./ui.js";
 import type http from "node:http";
 import { equalSecret } from "./credentials.js";
 
+/** GitHub token değişimi hata kodları için kullanıcıya gösterilen, kısa ve eyleme dönük açıklamalar. */
+const GITHUB_EXCHANGE_HINTS: Record<string, string> = {
+  bad_verification_code: "Yetkilendirme kodu tek kullanımlıktır ve kısa sürelidir; sayfayı yenilemek yerine girişi baştan başlat.",
+  incorrect_client_credentials: "Sunucudaki Client Secret bu Client ID'ye ait değil ya da yanlış. OAuth App'ten yeni secret üret ve repo secret'ını güncelle.",
+  incorrect_client_secret: "Sunucudaki Client Secret bu Client ID'ye ait değil ya da yanlış. OAuth App'ten yeni secret üret ve repo secret'ını güncelle.",
+  redirect_uri_mismatch: "GitHub OAuth App'teki Callback URL, bu sunucunun /oauth/github/callback adresiyle aynı olmalı.",
+  network: "GitHub'a ulaşılamadı. Birkaç saniye sonra girişi yeniden dene.",
+};
+
 const B64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 // RFC 7636 S256: the challenge is SHA-256 of the ASCII verifier, not a password verifier.
 const pkceS256 = (verifier: string) => crypto.createHash("sha256").update(verifier, "ascii").digest("base64url");
@@ -531,7 +540,14 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
       body: new URLSearchParams({ client_id: this.github.clientId, client_secret: this.github.clientSecret, code: q.code, redirect_uri: `${origin}/oauth/github/callback` }).toString(),
     });
     const ghToken = tok && typeof tok.access_token === "string" ? tok.access_token : "";
-    if (!ghToken) { this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: "token_exchange" }); return this.infoPage(res, 400, "GitHub erişim anahtarı alınamadı. Tekrar dene.", null); }
+    if (!ghToken) {
+      // GitHub'ın hata kodu gizli değildir (ör. bad_verification_code); yalnız kısa harf/alt çizgi biçimi alınır. Token ve secret asla yazılmaz.
+      const code = !tok ? "network" : (typeof tok.error === "string" && /^[a-z_]{1,40}$/.test(tok.error) ? tok.error : "no_token");
+      console.error(`[hardtools] GitHub token exchange failed: ${code}`);
+      this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github", error: `token_exchange:${code}` });
+      const hint = GITHUB_EXCHANGE_HINTS[code] ?? "GitHub beklenmeyen bir yanıt verdi. Girişi ChatGPT veya Claude'dan yeniden başlat.";
+      return this.infoPage(res, 400, `GitHub erişim anahtarı alınamadı (${code}). ${hint}`, null);
+    }
 
     const who = await this.githubIdentity(ghToken);
     if (!who.permitted) {
