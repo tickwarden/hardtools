@@ -97,7 +97,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      # A missing password fails BEFORE entering the serve concurrency group.
+      # Parola eksikse işlem, serve eşzamanlılık grubuna girmeden ÖNCE başarısız olur.
       - name: Yayın parolası yapılandırılmış mı?
         if: github.event_name == 'workflow_dispatch' && (inputs.action == 'serve' || inputs.action == 'check-connection')
         env:

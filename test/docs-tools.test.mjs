@@ -23,12 +23,12 @@ test("the repository documentation matches the code", () => {
 
 test("a registered tool missing from the README table is reported", () => {
   const p = checkDocs({ ...base, readme: readme("| `ht_a` | - | x |") });
-  assert.deepEqual(p, ["tool ht_b is registered but missing from the README tool table"]);
+  assert.deepEqual(p, ["araç ht_b kayıtlı ama README araç tablosunda yok"]);
 });
 
 test("a README row for a tool that does not exist is reported", () => {
   const p = checkDocs({ ...base, readme: readme("| `ht_a` | - | x |\n| `ht_b` | - | x |\n| `ht_ghost` | - | x |") });
-  assert.deepEqual(p, ["README documents ht_ghost but it is not registered in src/server.ts"]);
+  assert.deepEqual(p, ["README ht_ghost aracını belgeliyor ama src/server.ts içinde kayıtlı değil"]);
 });
 
 test("one cell may document several tools, and rows after the section do not count", () => {
@@ -41,8 +41,8 @@ test("ALL_TOOLS drift is reported in both directions", () => {
   const r = readme("| `ht_a` | - | x |\n| `ht_b` | - | x |");
   const p = checkDocs({ ...base, settingsSrc: `export const ALL_TOOLS = ["ht_a", "ht_old"] as const;`, readme: r });
   assert.deepEqual(p, [
-    "tool ht_b is registered but missing from ALL_TOOLS in src/settings.ts",
-    "ALL_TOOLS lists ht_old but it is not registered in src/server.ts",
+    "araç ht_b kayıtlı ama src/settings.ts içindeki ALL_TOOLS'da yok",
+    "ALL_TOOLS ht_old aracını listeliyor ama src/server.ts içinde kayıtlı değil",
   ]);
 });
 

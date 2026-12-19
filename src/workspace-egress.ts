@@ -1,4 +1,4 @@
-// Operator opt-in for a single isolated HTTP shell call. No TCP listener on the host;
+// Tek bir yalıtılmış HTTP kabuk çağrısı için operatör onayı. Ana makinede TCP dinleyici yok;
 // the only guest-facing resource is a private Unix socket carrying HTTP CONNECT.
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -9,7 +9,7 @@ import type { Policy } from "./config.js";
 import { isInside, PolicyError } from "./guard.js";
 import { checkUrl, isBlockedIp } from "./net.js";
 
-const deny = () => new PolicyError("workspace_https_denied", "destination is not an allowed public HTTPS endpoint");
+const deny = () => new PolicyError("workspace_https_denied", "hedef izinli bir genel HTTPS uç noktası değil");
 const global6 = new net.BlockList(); global6.addSubnet("2000::", 3, "ipv6");
 const special = new net.BlockList();
 // Additional special-purpose prefixes and the Azure host-platform virtual IP on hosted runners.
@@ -20,11 +20,11 @@ special.addSubnet("2001::", 23, "ipv6"); special.addSubnet("3fff::", 20, "ipv6")
 export function requireWorkspaceHttps(p: Policy): void {
   if (p.shellWorker !== "workspace" || !p.shell.enabled || !p.workspaceHttps || !p.net.enabled || !p.net.schemes.includes("https") ||
       (p.net.ports.length > 0 && !p.net.ports.includes(443)) || (p.net.requireAllowDomains && !p.net.allowDomains.length))
-    throw new PolicyError("workspace_https_unavailable", "an enabled workspace shell and a policy permitting public HTTPS:443 are required");
+    throw new PolicyError("workspace_https_unavailable", "etkin bir çalışma alanı kabuğu ve genel HTTPS:443'e izin veren bir politika gerekli");
 }
 
 // getaddrinfo itself cannot be canceled; cap outstanding resolutions across commands,
-// including clients which disconnected while their DNS request was in flight.
+// DNS isteği devam ederken bağlantısı kesilen istemciler dahil.
 let resolving = 0;
 async function lookupHost(host: string) {
   if (resolving >= 16) throw deny();
@@ -63,8 +63,8 @@ export async function workspacePeer(p: Policy, authority: string) {
 export interface EgressLease { readonly socketPath: string; close(): void }
 export async function openWorkspaceEgress(p: Policy): Promise<EgressLease> {
   requireWorkspaceHttps(p);
-  // Do not create management files anywhere reachable from a writable project mount.
-  if (p.roots.some(r => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "the project cannot contain the egress socket directory");
+  // Yazılabilir bir proje bağlamından erişilebilecek hiçbir yere yönetim dosyası oluşturma.
+  if (p.roots.some(r => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "proje, çıkış soket dizinini içeremez");
   const dir = fs.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
   const peers = new Set<net.Socket>();
   // 0.5.3: büyük indirmeler yarıda kesilmesin. Bütçe ve boşta kalma süresi ortamdan

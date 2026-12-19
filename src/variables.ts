@@ -3,9 +3,9 @@ import { PolicyError } from "./guard.js";
 import type { Persist } from "./persist.js";
 
 // Never set a loader, interpreter, credential helper, or host process variable. A short
-// user name becomes HT_VAR_<name>; application-owned names can be used verbatim.
+// kullanıcı adı HT_VAR_<name> olur; uygulamaya ait adlar olduğu gibi kullanılabilir.
 export function varName(input: string): string {
-  if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(input)) throw new PolicyError("bad_var", "invalid variable name (ASCII letters, digits and underscores only)");
+  if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(input)) throw new PolicyError("bad_var", "geçersiz değişken adı (yalnızca ASCII harfler, rakamlar ve alt çizgiler)");
   const name = input.toUpperCase();
   const key = /^(?:HT_VAR_|APP_|MY_|PROJECT_).+/.test(name) ? name : `HT_VAR_${name}`;
   if (key.length > 64) throw new PolicyError("bad_var", "effective name exceeds 64 characters");
@@ -28,7 +28,7 @@ export class Variables {
     this.persist.write(out);
   }
   private scope(p: Policy, owner: string, create = false) {
-    if (!p.shell.enabled) throw new PolicyError("shell_disabled", "shell variables require an enabled shell");
+    if (!p.shell.enabled) throw new PolicyError("shell_disabled", "kabuk değişkenleri etkin bir kabuk gerektirir");
     const now = Date.now();
     for (const [k, v] of this.scopes) if (now - v.at >= IDLE_MS) this.scopes.delete(k);
     let s = this.scopes.get(owner);
@@ -41,16 +41,16 @@ export class Variables {
   }
   add(p: Policy, owner: string, a: { name: string; value: string; overwrite?: boolean }) {
     const key = varName(a.name);
-    if (a.value.includes("\0") || Buffer.byteLength(a.value) > 4096) throw new PolicyError("bad_value", "value must have no NUL and fit in 4096 bytes");
-    if (Object.keys(process.env).some(k => k.toUpperCase() === key)) throw new PolicyError("reserved_var", "cannot shadow an existing host variable");
+    if (a.value.includes("\0") || Buffer.byteLength(a.value) > 4096) throw new PolicyError("bad_value", "değer NUL içermemeli ve 4096 bayta sığmalı");
+    if (Object.keys(process.env).some(k => k.toUpperCase() === key)) throw new PolicyError("reserved_var", "mevcut bir ana makine değişkeninin üstüne yazılamaz");
     const vars = this.scope(p, owner, true)!;
-    if (vars.has(key) && !a.overwrite) throw new PolicyError("var_exists", "already set; use overwrite=true to replace");
+    if (vars.has(key) && !a.overwrite) throw new PolicyError("var_exists", "zaten ayarlı; değiştirmek için overwrite=true kullan");
     if (!vars.has(key) && vars.size >= MAX_VARS) throw new PolicyError("var_limit", `maximum ${MAX_VARS} variables`);
     vars.set(key, a.value);
     this.save();
-    return `SET ${key}; pass its name in ht_shell.inherit_vars to use it`;
+    return `AYARLANDI ${key}; kullanmak için adını ht_shell.inherit_vars içinde geçir`;
   }
-  /** Drop every variable of this scope (used when the environment is reset). */
+  /** Bu kapsamdaki her değişkeni sil (ortam sıfırlandığında kullanılır). */
   clear(owner: string): number {
     const s = this.scopes.get(owner);
     this.scopes.delete(owner);
@@ -74,7 +74,7 @@ export class Variables {
     const vars = this.scope(p, owner);
     for (const name of names) {
       const key = varName(name), v = vars?.get(key);
-      if (v === undefined) throw new PolicyError("var_missing", `no such session variable: ${key}`);
+      if (v === undefined) throw new PolicyError("var_missing", `böyle bir oturum değişkeni yok: ${key}`);
       out[key] = v;
     }
     return out;

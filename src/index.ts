@@ -37,7 +37,7 @@ function arg(name: string): string | undefined {
 
 async function main() {
   if (arg("--version")) { console.log(VERSION); return; }
-  // Operator policy editor (terminal only, never an MCP tool). Runs before loadPolicy so it can repair a broken config.
+  // Operatör politika düzenleyicisi (yalnızca terminal, asla bir MCP aracı değil). Bozuk bir yapılandırmayı onarabilmesi için loadPolicy'den önce çalışır.
   const pi = process.argv.indexOf("--policy");
   if (pi !== -1) process.exit(runPolicyCli(process.argv.slice(pi + 1), { configPath: defaultConfigPath(), knownTools: ALL_TOOLS }));
   if (arg("--verify")) { const r = verifyAuditChain(arg("--verify")!, arg("--expect-head")); console.log(JSON.stringify(r)); process.exit(r.ok ? 0 : 2); }
@@ -56,7 +56,7 @@ async function main() {
     if (!envFlag("HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS")) {
       policy = { ...policy, fs: { ...policy.fs, writeEnabled: false }, shell: { ...policy.shell, enabled: false } };
     } else if (policy.shell.enabled) {
-      // Opt-in enables both shell forms in the dedicated workspace, never on the HTTP host.
+      // Açık onayla, ayrılmış çalışma alanında iki kabuk biçimini de etkinleştirir; asla HTTP ana makinesinde değil.
       policy.shellWorker = "workspace";
       probeWorkspaceShell(policy);
     }
@@ -81,11 +81,11 @@ async function main() {
   // ---------------------------------------------------------------------------------
   // Public connector modes (0.5.2):
   //   HARDTOOLS_PUBLIC=open -> https://host/mcp      all tools, LOGIN REQUIRED (static bearer or OAuth)
-  //   HARDTOOLS_PUBLIC=key  -> https://host/c/<key>  all tools, the key in the URL is the credential
+  //   HARDTOOLS_PUBLIC=key  -> https://host/c/<key>  tüm araçlar, URL'deki anahtar kimlik bilgisidir
   //   HARDTOOLS_PUBLIC=open + HARDTOOLS_PUBLIC_TOOLS=safe|ht_read,ht_glob,...  -> login-free, allowlisted tools
-  // Login-free modes never answer 401 and never advertise OAuth metadata, so claude.ai shows no
-  // "Oturum açma gerekli" button. The full tool set in open mode is deliberately *not* an anonymous
-  // door: it keeps the normal login gate, exactly like a token-protected server.
+  // Girişsiz kipler asla 401 yanıtı vermez ve OAuth meta verisi duyurmaz; bu yüzden claude.ai
+  // "Oturum açma gerekli" düğmesi göstermez. Açık kipteki tam araç kümesi bilerek anonim bir *kapı* değildir
+  // Token korumalı bir sunucu gibi normal giriş kapısını korur.
   // ---------------------------------------------------------------------------------
   const publicMode = (process.env.HARDTOOLS_PUBLIC ?? "off").trim().toLowerCase();
   const isPublic = ["1", "true", "open", "key"].includes(publicMode);
@@ -94,9 +94,9 @@ async function main() {
   const rawPublicTools = (process.env.HARDTOOLS_PUBLIC_TOOLS ?? "").trim().toLowerCase();
   let publicTools: Set<string> | null = null;
   if (isPublic) {
-    if (publicMode === "key") publicTools = null;                                        // key is the credential: every tool
-    else if (rawPublicTools === "all" || rawPublicTools === "") publicTools = null;      // open, full set -> login required
-    else if (rawPublicTools === "safe") publicTools = new Set(SAFE_TOOLS);               // open + allowlist -> login-free
+    if (publicMode === "key") publicTools = null;                                        // anahtar kimlik bilgisidir: tüm araçlar
+    else if (rawPublicTools === "all" || rawPublicTools === "") publicTools = null;      // açık, tam küme -> giriş gerekli
+    else if (rawPublicTools === "safe") publicTools = new Set(SAFE_TOOLS);               // açık + izin listesi -> girişsiz
     else publicTools = new Set(rawPublicTools.split(",").map(t => t.trim()).filter(Boolean));
     if (publicMode === "key" && publicKey.length < 32) {
       console.error("[hardtools] refusing to start: HARDTOOLS_PUBLIC=key needs HARDTOOLS_PUBLIC_KEY of at least 32 characters (openssl rand -hex 32).");
@@ -116,14 +116,14 @@ async function main() {
   /** ht_operator yalnızca bu anahtar tanımlıysa vardır (en az 16 karakter). */
   const operatorConfigured = (process.env.HARDTOOLS_OPERATOR_TOKEN ?? "").trim().length >= 16;
   const hasToken = token.length >= 32;
-  if (!hasToken && !isPublic) { console.error("[hardtools] refusing to start HTTP mode: set HARDTOOLS_HTTP_TOKEN to a random secret of at least 32 chars (e.g. `openssl rand -hex 32`), or run the no-login connector with HARDTOOLS_PUBLIC=open|key."); process.exit(1); }
-  if (!hasToken) console.error("[hardtools] no static bearer token; the no-login connector is the only entry point.");
+  if (!hasToken && !isPublic) { console.error("[hardtools] HTTP kipi başlatılmıyor: HARDTOOLS_HTTP_TOKEN için en az 32 karakterlik rastgele bir sır ayarlayın (ör. `openssl rand -hex 32`) veya girişsiz bağlayıcıyı HARDTOOLS_PUBLIC=open|key ile çalıştırın."); process.exit(1); }
+  if (!hasToken) console.error("[hardtools] statik bearer token yok; girişsiz bağlayıcı tek giriş noktası.");
   const host = arg("--host") ?? "127.0.0.1"; const port = Number(arg("--port") ?? 8787);
   const allowedHosts = new Set((process.env.HARDTOOLS_ALLOWED_HOSTS ?? `127.0.0.1:${port},localhost:${port}`).split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
   const hits = new Map<string, { n: number; reset: number }>();
-  // claude.ai's connector dialog cannot send a custom Authorization header, so it uses OAuth.
-  // Upstream GitHub login: when configured, /authorize redirects to github.com instead of
-  // showing the token form, so the connector flow is a normal "Sign in with GitHub".
+  // claude.ai bağlayıcı penceresi özel bir Authorization başlığı gönderemez; bu yüzden OAuth kullanır.
+  // Üst akış GitHub girişi: yapılandırıldığında /authorize,
+  // token formu göstermek yerine github.com'a yönlendirir; böylece bağlayıcı akışı normal bir "GitHub ile giriş" olur.
   const ghId = (process.env.HARDTOOLS_OAUTH_GITHUB_CLIENT_ID ?? "").trim();
   const ghSecret = (process.env.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET ?? "").trim();
   const ghLogins = (process.env.HARDTOOLS_OAUTH_ALLOWED_LOGINS ?? "").split(",").map(s => s.trim()).filter(Boolean);
@@ -143,7 +143,7 @@ async function main() {
   let github: GithubIdp | undefined;
   if (ghId) {
     if (!ghLogins.length && !ghEmails.length && !ghAllowAny) {
-      console.error("[hardtools] refusing to start: HARDTOOLS_OAUTH_GITHUB_CLIENT_ID is set but HARDTOOLS_OAUTH_ALLOWED_LOGINS/EMAILS is empty, so every login would be denied.");
+      console.error("[hardtools] başlatılmıyor: HARDTOOLS_OAUTH_GITHUB_CLIENT_ID ayarlı ama HARDTOOLS_OAUTH_ALLOWED_LOGINS/EMAILS boş; bu yüzden her giriş reddedilir.");
       process.exit(1);
     }
     // Sır verilirse tarayıcı yönlendirmeli akış; verilmezse GitHub device flow (sır gerekmez).
@@ -159,7 +159,7 @@ async function main() {
     console.error("[hardtools] ignoring HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET without HARDTOOLS_OAUTH_GITHUB_CLIENT_ID.");
   }
   if (loginRequired && !hasToken && !github) {
-    console.error("[hardtools] warning: HARDTOOLS_PUBLIC=open with the full tool set needs a login, but neither HARDTOOLS_HTTP_TOKEN nor GitHub OAuth is configured — every MCP request will be rejected. Set a token, configure OAuth, or use HARDTOOLS_PUBLIC_TOOLS=safe for the login-free read-only connector.");
+    console.error("[hardtools] uyarı: tam araç kümeli HARDTOOLS_PUBLIC=open giriş gerektirir, ama ne HARDTOOLS_HTTP_TOKEN ne de GitHub OAuth yapılandırılmış — her MCP isteği reddedilecek. Bir token ayarlayın, OAuth yapılandırın veya girişsiz salt okunur bağlayıcı için HARDTOOLS_PUBLIC_TOOLS=safe kullanın.");
   }
   // Durum dosyaları: /data/state/*
   // Kullanıcı ayarları (araç/ağ/allowlist) ve çıkış: grant -> login eşlemesi burada tutulur.
@@ -180,9 +180,9 @@ async function main() {
     },
     grantRevoked: (grant) => settingsStore.isRevoked(grant),
   });
-  // Mint an invite URL for the first user; additional invites can be generated by calling mintInvite() again.
-  // The public tunnel origin is not known at startup; invite generation is deferred to after the server starts
-  // and the tunnel URL is available (workflow injects HARDTOOLS_INVITE_ORIGIN for this purpose).
+  // İlk kullanıcı için bir davet URL'si üret; ek davetler mintInvite() yeniden çağrılarak üretilebilir.
+  // Genel tünel origin'i başlangıçta bilinmez; davet üretimi sunucu başladıktan sonraya ertelenir
+  // ve tünel URL'si hazır olduğunda yapılır (iş akışı bu amaçla HARDTOOLS_INVITE_ORIGIN ekler).
   const inviteOrigin = process.env.HARDTOOLS_INVITE_ORIGIN ?? "";
   if (inviteOrigin) {
     const inviteUrl = oauth.mintInvite(inviteOrigin);
@@ -331,9 +331,9 @@ async function main() {
     const send = (code: number, msg: string, headers: Record<string, string> = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify({ error: msg })); };
     try {
       const path = (req.url ?? "").split("?")[0];
-      // Liveness probe for 7/24 hosts (Fly.io, systemd, Docker). It answers before the Host
-      // allowlist so a monitor with an unexpected Host header cannot mark a healthy machine down.
-      // It exposes no roots, tokens, paths or policy details.
+      // 7/24 ana makineler (Fly.io, systemd, Docker) için canlılık yoklaması. Host
+      // izin listesinden önce yanıt verir; beklenmeyen Host başlığı olan bir izleyici sağlıklı bir makineyi kapalı işaretleyemez.
+      // Kökleri, token'ları, yolları veya politika ayrıntılarını açığa çıkarmaz.
       if (path === "/healthz") {
         res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({
@@ -349,7 +349,7 @@ async function main() {
       const h = String(req.headers.host ?? "").toLowerCase();
       if (!allowedHosts.has(h)) return send(403, "host not allowed");                 // DNS-rebinding defence
       // Capability URL for ht_user_input: a random one-time id, answered by the user's browser
-      // (so it must be checked before the browser-origin rejection below).
+      // (bu yüzden aşağıdaki tarayıcı-origin reddinden önce denetlenmelidir).
       // Ayar sayfası: tarayıcıdan açılır, bu yüzden browser-origin reddinden önce.
       if (path === "/" || path === "/local" || path.startsWith("/local/") ||
           path === "/settings" || path.startsWith("/settings/") || path === "/workspaces" ||
@@ -366,7 +366,7 @@ async function main() {
       const tunnelOrigin = Boolean(process.env.PUBLIC_BASE_URL) && req.headers.origin === `https://localhost:${port}`;
       if (req.headers.origin && !sameOrigin && !tokenProtected && !tunnelOrigin) return send(403, `browser origins are not allowed (got ${req.headers.origin}, want ${oauth.origin(req)})`);
       const ip = req.socket.remoteAddress ?? "?"; const now = Date.now();
-      if (hits.size > 4096) for (const [k, v] of hits) if (v.reset < now) hits.delete(k); // the window map must not grow forever
+      if (hits.size > 4096) for (const [k, v] of hits) if (v.reset < now) hits.delete(k); // pencere haritası sonsuza kadar büyümemeli
       const b = hits.get(ip) ?? { n: 0, reset: now + 60_000 };
       if (now > b.reset) { b.n = 0; b.reset = now + 60_000; } b.n++; hits.set(ip, b);
       if (b.n > 120) return send(429, "rate limited");
@@ -393,8 +393,8 @@ async function main() {
       if (!isMcpPath) return send(404, "not found");
 
       const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
-      // /mcp accepts an OAuth-issued access token, the run-specific static bearer, or — in
-      // public mode — the connector URL itself.
+      // /mcp, OAuth ile verilmiş bir erişim token'ını, çalışmaya özgü statik bearer'ı veya —
+      // genel kipte — bağlayıcı URL'sinin kendisini kabul eder.
       let owner: string | null = m ? (hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1])) : null;
       if (!owner && localPath) {
         const lu = localAccounts.userForConnector(localPath[1]);
@@ -406,7 +406,7 @@ async function main() {
       }
       if (!owner) {
         // login-free modlarda OAuth keşfi yok; anahtar modunda /c/<key> ipucu verilir.
-        return send(401, publicMode === "key" ? "unauthorized: this connector needs its /c/<key> url" : "unauthorized",
+        return send(401, publicMode === "key" ? "unauthorized: bu bağlayıcı /c/<key> URL'sine ihtiyaç duyar" : "unauthorized",
           publicMode === "key" ? {} : { "www-authenticate": `Bearer resource_metadata="${oauth.resourceMetadataUrl(req)}"` });
       }
       // Çıkış yapılmış izinler: bağlantı anında düşsün (istemci 401 görür).
@@ -416,7 +416,7 @@ async function main() {
       const chunks: Buffer[] = []; let size = 0;
       for await (const c of req) { size += (c as Buffer).length; if (size > 1_000_000) return send(413, "body too large"); chunks.push(c as Buffer); }
       let body: unknown; try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return send(400, "invalid JSON"); }
-      // We have already authenticated, routed and bounded the POST. Use the SDK's Web transport
+      // POST'u zaten doğruladık, yönlendirdik ve sınırladık. SDK'nın Web taşımasını
       // directly instead of reparsing an arbitrary incoming URL with a second HTTP framework.
       const origin = oauth.origin(req);
       // Araç kısıtı yalnızca adsız public kimliğe uygulanır; /c/<anahtar> kimliği her zaman tam settir.
@@ -491,10 +491,10 @@ async function main() {
       if (!res.headersSent) send(500, "internal error"); else res.destroy();
     }
   });
-  /** Human page that shows the connector URL to paste into claude.ai (no login involved). */
+  /** claude.ai'ye yapıştırılacak bağlayıcı URL'sini gösteren insan sayfası (giriş gerekmez). */
   const settingsUI = new SettingsUI({
     store: settingsStore,
-    // Browser-only policy editor; opens only when the running profile is "custom".
+    // Yalnızca tarayıcıdan erişilen politika düzenleyicisi; yalnızca çalışan profil "custom" ise açılır.
     policy: new PolicyAdmin({ configPath: defaultConfigPath(), running: policy, knownTools: ALL_TOOLS, audit: (e) => audit.write(e) }),
     local: localAccounts,
     reservedLogin: (n: string) => settingsStore.hasUser(n) && !localAccounts.has(n),
@@ -539,7 +539,7 @@ async function main() {
     const us = settingsStore.get(user);
     let p: Policy = policy;
     const shell = { ...policy.shell };
-    // Under `custom` the operator's list is a ceiling the user can only narrow; built-in profiles keep their old behaviour.
+    // `custom` altında operatör listesi, kullanıcının yalnızca daraltabileceği bir üst sınırdır; yerleşik profiller eski davranışını korur.
     if (us.allowlistEnabled && us.allowedCommands.length) shell.allowCommands = policy.custom ? narrowAllowCommands(policy.shell.allowCommands, us.allowedCommands) : us.allowedCommands;
     const net = { ...policy.net };
     if (!us.networkEnabled) { net.enabled = false; }
@@ -580,8 +580,8 @@ ${path !== "/connect" ? `<p class="muted"><a href="${origin}/connect">bağlanma 
     res.end(html);
   };
 
-  // Wedge watchdog: if the event loop stalls for 30s the process is useless but may still look
-  // alive to a TCP check, so exit and let the container supervisor / Fly restart it.
+  // Takılma bekçisi: olay döngüsü 30 sn durursa süreç işe yaramaz ama
+  // TCP denetiminde hâlâ canlı görünebilir; bu yüzden çıkar ve kapsayıcı denetleyicisinin / Fly'ın yeniden başlatmasına izin ver.
   let last = Date.now();
   let stalls = 0; // iki ölçüm üst üste kilitlenirse çık: kısa bir donma (host taşıması, CPU kıtlığı) yeniden başlatma sebebi olmasın
   setInterval(() => {
@@ -594,7 +594,7 @@ ${path !== "/connect" ? `<p class="muted"><a href="${origin}/connect">bağlanma 
     } else stalls = 0;
   }, 5000).unref();
 
-  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (put a TLS-terminating reverse proxy/tunnel in front for Claude or ChatGPT; OAuth enabled for the claude.ai and ChatGPT connector dialogs)`));
+  srv.listen(port, host, () => console.error(`[hardtools] HTTP listening on http://${host}:${port}/mcp (Claude veya ChatGPT için önüne TLS sonlandıran bir ters vekil/tünel koyun; claude.ai ve ChatGPT bağlayıcı pencereleri için OAuth etkin)`));
 }
 
 main().catch((e) => { console.error("[hardtools] fatal:", (e as Error).message); process.exit(1); });

@@ -1,5 +1,5 @@
-// Shared by the packaging CLI and the offline browser. Public metadata is authenticated
-// as AAD. Only encrypted invite/token bytes are embedded. No user-controlled algorithms.
+// Paketleme CLI'si ve çevrimdışı tarayıcı tarafından paylaşılır. Genel meta veriler
+// AAD olarak doğrulanır. Yalnızca şifreli davet/token baytları gömülür. Kullanıcı kontrolünde algoritma yoktur.
 const utf8 = new TextEncoder(), decode = b => new TextDecoder('utf-8', { fatal: true }).decode(b);
 const endpointRE = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com\/mcp$/;
 const runRE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/[1-9][0-9]{0,19}$/;

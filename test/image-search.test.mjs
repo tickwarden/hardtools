@@ -31,7 +31,7 @@ test('image search: capped downloads, metadata-only mode, empty page, blocked pr
   const pages=Array.from({length:8},(_,i)=>make({},i+1));
   const a=fake(pages); const r=await imageSearch(p,{query:'x',limit:8},a.get); assert.equal(a.calls.length,4);assert.equal(r.content.filter(c=>c.type==='image').length,3);
   const b=fake(pages); await imageSearch(p,{query:'x',previews:false},b.get);assert.equal(b.calls.length,1);
-  assert.match((await imageSearch(p,{query:'x'},fake([]).get)).content.at(-1).text,/No matching/);
+  assert.match((await imageSearch(p,{query:'x'},fake([]).get)).content.at(-1).text,/eşleşen görsel yok/);
   for(const net of [{enabled:false},{allowDomains:['example.org']},{requireAllowDomains:true}]){
     const c=fake(pages); await assert.rejects(imageSearch({...p,net:{...p.net,...net}},{query:'x'},c.get)); assert.equal(c.calls.length,0);
   }
@@ -64,14 +64,14 @@ test('project logo intent selects the official Fabric asset, respects filters an
     const c=fake([]);const r=await imageSearch(p,{query:'Fabric mod logo',...a},c.get); assert.equal(c.calls.length,0);assert.ok(!r.content.some(c=>c.type==='image'));
   }
   for(const query of ['Different Minecraft mod logo','Fabric API mod logo','Fabric furniture mod icon']) {
-    const c=fake([]);const r=await imageSearch(p,{query},c.get); assert.equal(c.calls.length,0);assert.match(r.content[0].text,/No reliable/);
+    const c=fake([]);const r=await imageSearch(p,{query},c.get); assert.equal(c.calls.length,0);assert.match(r.content[0].text,/güvenilir/);
   }
 });
 
 test('Fabric logo never substitutes a Commons photo or an unapproved/unbounded preview', async () => {
   for(const opts of [{redirect:'https://other.example/logo.png'},{redirect:'https://fabricmc.net/user/file.png'},{mime:'text/html'},{body:png},{truncated:true}]) {
     const c=fake([],{body:portrait,...opts});const result=await imageSearch(p,{query:'Fabric mod logo'},c.get);
-    assert.deepEqual(result.content.map(c=>c.type),['text']); assert.match(result.content[0].text,/No reliable.*Fabric/); assert.equal(c.calls.length,1);
+    assert.deepEqual(result.content.map(c=>c.type),['text']); assert.match(result.content[0].text,/Fabric.*güvenilir/); assert.equal(c.calls.length,1);
   }
   for(const net of [{enabled:false},{allowDomains:['commons.wikimedia.org']},{requireAllowDomains:true}]) {
     const c=fake([]);await assert.rejects(imageSearch({...p,net:{...p.net,...net}}, {query:'Fabric mod logo',previews:false},c.get)); assert.equal(c.calls.length,0);

@@ -1,5 +1,5 @@
 // AI-generated (Claude, Anthropic), 2026-11-12. Requires human security review before production use.
-// Runs inside a worker thread so a catastrophic regex can be terminated by the parent (ReDoS containment).
+// Bir iş parçacığında çalışır; böylece felaket düzeyinde bir regex üst süreç tarafından sonlandırılabilir (ReDoS sınırlaması).
 import fs from "node:fs";
 import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
@@ -11,7 +11,7 @@ const SKIP_DIRS = new Set([".git", "node_modules", ".venv", "venv", "__pycache__
 const flags = q.caseSensitive ? "" : "i";
 let rx: RegExp;
 try { rx = new RegExp(q.fixed ? q.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : q.pattern, flags); }
-catch (e) { parentPort!.postMessage({ type: "error", message: `invalid regex: ${(e as Error).message}` }); process.exit(0); }
+catch (e) { parentPort!.postMessage({ type: "error", message: `geçersiz regex: ${(e as Error).message}` }); process.exit(0); }
 
 // Minimal .gitignore support (dir names, simple globs, trailing-slash dirs; negations ignored).
 const ignoreRx: { rx: RegExp; dirOnly: boolean }[] = [];

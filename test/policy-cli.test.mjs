@@ -125,7 +125,7 @@ test("unset returns a value to the base; custom.tools rules are validated (unkno
   assert.match(typo.err, /unknown tool\(s\): ht_shel/);
   const mgmt = run("set", "custom.tools.ht_manage_tool", '{"enabled":false}');
   assert.equal(mgmt.code, 1);
-  assert.match(mgmt.err, /cannot be disabled/);
+  assert.match(mgmt.err, /kapatılamaz/);
   assert.equal(run("unset", "custom.tools.ht_fetch").code, 3, "removing a limit loosens");
   assert.equal(run("unset", "custom.tools.ht_fetch", "--allow-loosen").code, 0);
   assert.equal(file().custom.tools, undefined);

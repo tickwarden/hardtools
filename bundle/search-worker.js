@@ -61,7 +61,7 @@ var rx;
 try {
   rx = new RegExp(q.fixed ? q.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : q.pattern, flags);
 } catch (e) {
-  parentPort.postMessage({ type: "error", message: `invalid regex: ${e.message}` });
+  parentPort.postMessage({ type: "error", message: `ge\xE7ersiz regex: ${e.message}` });
   process.exit(0);
 }
 var ignoreRx = [];

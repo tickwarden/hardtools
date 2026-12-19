@@ -97,7 +97,7 @@ export function htSchedule(s: Scheduler, available: Set<string>, a: ScheduleArgs
   if (action === "add") {
     if (typeof a.tool !== "string" || !a.tool) throw new PolicyError("bad_input", "tool gerekli");
     const it = s.add(available, a.tool, a.arguments ?? {}, a.after_s ?? 0, maxDelayS);
-    return `SCHEDULED ${it.id}: ${it.tool} @ ${new Date(it.run_at).toISOString().slice(11, 19)}Z (${Math.round((it.run_at - Date.now()) / 1000)}s)`;
+    return `ZAMANLANDI ${it.id}: ${it.tool} @ ${new Date(it.run_at).toISOString().slice(11, 19)}Z (${Math.round((it.run_at - Date.now()) / 1000)}s)`;
   }
   if (action === "cancel") {
     if (!a.id) throw new PolicyError("bad_input", "id gerekli");

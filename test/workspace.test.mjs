@@ -46,7 +46,7 @@ test('MCP shell: confined stdin_file, independent streams, byte budget, JSON and
   assert.equal(b.omitted_bytes.stdout + b.omitted_bytes.stderr, 16000); assert.match(b.stdout, /omitted/);
   const capped = JSON.parse(ok(await sh({ argv: ['node', '-e', 'process.stdout.write("X".repeat(200000))'], output_format: 'json', capture: 'stdout', max_output_bytes: 2**20 })));
   assert.equal(capped.omitted_bytes.stdout, 200000 - (128 << 10));
-  denied(await sh({ ...base, stdin: '' }), /mutually exclusive/);
+  denied(await sh({ ...base, stdin: '' }), /birlikte kullanılamaz/);
   denied(await sh({ ...base, stdin_file: '../.env' }), /denied_path/);
   denied(await sh({ ...base, stdin_file: '../../nope' }), /outside_roots/);
   denied(await sh({ ...base, stdin_file: '../large' }), /too_large/);
@@ -71,23 +71,23 @@ test('MCP variables: selectable, literal, delete/overwrite; values absent from l
 test('variables: OS/runtime names are never overridden, quotas and owner separation', t => {
   const { policy: p } = fixture(t), s = new Variables(); const orig = process.env.PATH;
   assert.match(s.add(p, 'a', {name:'PATH',value:'only-data'}), /HT_VAR_PATH/); assert.deepEqual(Object.keys(s.select(p,'a',['PATH'])), ['HT_VAR_PATH']); assert.equal(process.env.PATH,orig);
-  assert.equal(s.list(p,'b'), '{"names":[]}'); assert.throws(() => s.select(p,'b',['PATH']), /no such session/);
-  for (const name of ['bad-name','__proto__','']) assert.throws(() => s.add(p,'a',{name,value:'x'}), /name/);
+  assert.equal(s.list(p,'b'), '{"names":[]}'); assert.throws(() => s.select(p,'b',['PATH']), /oturum değişkeni yok/);
+  for (const name of ['bad-name','__proto__','']) assert.throws(() => s.add(p,'a',{name,value:'x'}), /geçersiz değişken adı/);
   assert.throws(() => s.add(p,'a',{name:'x',value:'ü'.repeat(2049)}), /4096/);
   assert.throws(() => s.add(p,'a',{name:'x',value:'x\0y'}), /NUL/);
   for(let i=0;i<31;i++) s.add(p,'a',{name:`k${i}`,value:''}); assert.throws(() => s.add(p,'a',{name:'excess',value:''}), /maximum 32/);
-  assert.throws(() => s.add({...p,shell:{...p.shell,enabled:false}}, 'a', {name:'x',value:'x'}), /enabled shell/);
+  assert.throws(() => s.add({...p,shell:{...p.shell,enabled:false}}, 'a', {name:'x',value:'x'}), /etkin bir kabuk/);
 });
 
 test('trash: preview before purge, one root only; retain root and never follow directory or entry links', t => {
   const { base, root, policy: p } = fixture(t), other = path.join(base,'other'); fs.mkdirSync(other); p.roots.push(other);
   fs.writeFileSync(path.join(other,'keep'),'keep'); fs.writeFileSync(path.join(root,'item'),'ok'); htTrash(p,{path:'item'});
   const bin = path.join(root,'.ht-trash'); fs.symlinkSync(other,path.join(bin,'linked')); fs.mkdirSync(path.join(bin,'nested')); fs.symlinkSync(other,path.join(bin,'nested','link'));
-  assert.match(htEmptyTrash(p,{}), /PREVIEW: 3/); assert.equal(fs.readdirSync(bin).length,4);
+  assert.match(htEmptyTrash(p,{}), /ÖNİZLEME: 3/); assert.equal(fs.readdirSync(bin).length,4);
   assert.throws(() => htEmptyTrash(p,{root: bin,confirm:true}), /configured root/);
   const readonly = {...p,fs:{...p.fs,writeEnabled:false}};
-  assert.match(htEmptyTrash(readonly,{}),/PREVIEW: 3/);
-  assert.throws(() => htEmptyTrash(readonly,{confirm:true}), /disabled/);
+  assert.match(htEmptyTrash(readonly,{}),/ÖNİZLEME: 3/);
+  assert.throws(() => htEmptyTrash(readonly,{confirm:true}), /kapatılmış/);
   assert.throws(() => htEmptyTrash({...p,protectedDirs:[path.join(bin,'nested')]},{confirm:true}), /protected/);
   assert.throws(() => htEmptyTrash({...p,fs:{...p.fs,denyWrite:['.ht-trash/nested/*']}},{confirm:true}), /protected/); assert.equal(fs.readdirSync(bin).length,4);
   assert.match(htEmptyTrash(p,{confirm:true}), /EMPTIED: 3/); assert.deepEqual(fs.readdirSync(bin),[]); assert.equal(fs.readFileSync(path.join(other,'keep'),'utf8'),'keep');
@@ -118,8 +118,8 @@ test('MCP share: virtual cwd, embedded binary, authenticated resources/read, imm
 test('share: no publication through paths/links or disabled writes; expiry, scope and byte limits', t => {
   const { base, root, policy:p }=fixture(t); let now=1000; const store=new Shares(()=>now), f=path.join(root,'demo'); fs.writeFileSync(f,'ok');
   const m=JSON.parse(text(store.tool(p,'A',{source_path:'demo',ttl_minutes:1}))); assert.equal(JSON.parse(text(store.tool(p,'B',{action:'list'}))).files.length,0);
-  assert.throws(()=>store.tool(p,'B',{action:'revoke',id:m.id}),/not found/); assert.throws(()=>store.readResource('B',m.id),/not found/);
-  now+=60000; assert.throws(()=>store.readResource('A',m.id),/expired/);
+  assert.throws(()=>store.tool(p,'B',{action:'revoke',id:m.id}),/bulunamadı/); assert.throws(()=>store.readResource('B',m.id),/bulunamadı/);
+  now+=60000; assert.throws(()=>store.readResource('A',m.id),/süresi dolmuş/);
   fs.symlinkSync(f,path.join(root,'symlink')); fs.writeFileSync(path.join(root,'.env'),'private'); fs.linkSync(path.join(root,'.env'),path.join(root,'linked'));
   fs.writeFileSync(path.join(root,'too-large'),Buffer.alloc((2<<20)+1)); fs.writeFileSync(path.join(root,'looks-like-a-key.txt'),'-----BEGIN PRIVATE KEY-----');
   for(const a of [{path:'../demo'},{path:'/outside'},{source_path:path.join(base,'outside')},{source_path:'.env'},{source_path:'symlink'},{source_path:'linked'},{source_path:'too-large'},{source_path:'looks-like-a-key.txt'},{source_path:'demo',name:'../x'},{source_path:'demo',ttl_minutes:61}]) assert.throws(()=>store.tool(p,'a',a));
@@ -165,12 +165,12 @@ test('MCP restore reconciles only on success; read-only preview neither purges n
   // Simulate an index left by an older release. A preview cannot silently repair it.
   fs.appendFileSync(manifest, JSON.stringify({...row, name:'missing-from-old-version', original:'old.txt'})+'\n');
   const bytes = fs.readFileSync(manifest), mtime = fs.statSync(manifest).mtimeMs;
-  assert.match(ok(await call('ht_empty_trash')), /PREVIEW: 3 item\(s\); stale index rows=1/);
+  assert.match(ok(await call('ht_empty_trash')), /ÖNİZLEME: 3 öğe; dizin satırı \(eski\)=1/);
   assert.equal(fs.statSync(manifest).mtimeMs, mtime); assert.deepEqual(fs.readFileSync(manifest), bytes);
   ok(await call('ht_move', {from,to:'b.txt'}));
   assert.deepEqual(rows().map(r=>r.original).sort(), ['a.txt','c.txt']);
   assert.equal(fs.readFileSync(path.join(root,'b.txt'),'utf8'), 'b.txt');
-  assert.match(ok(await call('ht_empty_trash')), /PREVIEW: 2 item\(s\); stale index rows=0, unindexed items=0/);
+  assert.match(ok(await call('ht_empty_trash')), /ÖNİZLEME: 2 öğe; dizin satırı \(eski\)=0, dizine eklenmemiş öğe=0/);
   assert.equal(fs.readdirSync(bin).length, 3);
 });
 

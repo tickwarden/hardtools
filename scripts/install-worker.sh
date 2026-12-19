@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Provision the supported launcher on an ephemeral GitHub-hosted Ubuntu runner only.
-# Do not disable AppArmor, change sysctls, setuid a binary, or fall back to a host shell.
+# Desteklenen başlatıcıyı yalnızca geçici bir GitHub barındırmalı Ubuntu runner'ında kur.
+# AppArmor'u devre dışı bırakma, sysctl değiştirme, bir ikiliyi setuid yapma veya ana makine kabuğuna dönme.
 set -euo pipefail
 install_package() {
   sudo apt-get -q update

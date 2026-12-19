@@ -14,7 +14,7 @@ const MAX_MEMBER = 32 * 1024;
 export class ReaderError extends Error {}
 const fail = message => { throw new ReaderError(message); };
 
-// Match what the user sees in the authorize tab. Never use a host hardcoded at build time.
+// Kullanıcının yetkilendirme sekmesinde gördüğüyle eşleşsin. Derleme zamanında sabitlenmiş bir host asla kullanılmaz.
 export function targetMatches(input, endpoint) {
   const s = input.trim();
   let h;

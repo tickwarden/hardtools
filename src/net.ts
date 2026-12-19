@@ -44,12 +44,12 @@ function hostAllowed(policy: Policy, host: string): void {
     const x = raw.replace(/^\*?\./, "");
     return h === x || h.endsWith("." + x);
   };
-  if (policy.net.denyDomains.some(match)) throw new PolicyError("domain_denied", `domain is denied by policy: ${h}`);
+  if (policy.net.denyDomains.some(match)) throw new PolicyError("domain_denied", `alan adı politika tarafından engellendi: ${h}`);
   if (policy.net.allowDomains.length === 0) {
-    if (policy.net.requireAllowDomains) throw new PolicyError("allowlist_required", "this profile requires net.allowDomains to be configured before ht_fetch can be used");
+    if (policy.net.requireAllowDomains) throw new PolicyError("allowlist_required", "bu profil, ht_fetch kullanılmadan önce net.allowDomains yapılandırılmasını gerektirir");
     return;
   }
-  if (!policy.net.allowDomains.some(match)) throw new PolicyError("domain_not_allowed", `domain is not in net.allowDomains: ${h}`);
+  if (!policy.net.allowDomains.some(match)) throw new PolicyError("domain_not_allowed", `alan adı net.allowDomains içinde değil: ${h}`);
 }
 
 function addrAllowed(policy: Policy, hostname: string, addr: string, port: number): boolean {
@@ -60,18 +60,18 @@ function addrAllowed(policy: Policy, hostname: string, addr: string, port: numbe
 }
 
 export function checkUrl(policy: Policy, u: URL): { host: string; port: number } {
-  if (!policy.net.enabled) throw new PolicyError("net_disabled", "network access is disabled by policy");
+  if (!policy.net.enabled) throw new PolicyError("net_disabled", "ağ erişimi politika tarafından kapatılmış");
   const scheme = u.protocol.replace(":", "") as "http" | "https";
-  if (!policy.net.schemes.includes(scheme)) throw new PolicyError("scheme_denied", `scheme not allowed: ${u.protocol}`);
-  if (u.username || u.password) throw new PolicyError("credentials_in_url", "URLs with embedded credentials are refused");
+  if (!policy.net.schemes.includes(scheme)) throw new PolicyError("scheme_denied", `şemaya izin verilmiyor: ${u.protocol}`);
+  if (u.username || u.password) throw new PolicyError("credentials_in_url", "gömülü kimlik bilgisi içeren URL'ler reddedilir");
   const port = u.port ? Number(u.port) : scheme === "https" ? 443 : 80;
   if (policy.net.ports.length && !policy.net.ports.includes(port) && !policy.net.loopbackPorts.includes(port))
-    throw new PolicyError("port_denied", `port not allowed: ${port}`);
+    throw new PolicyError("port_denied", `bağlantı noktasına izin verilmiyor: ${port}`);
   const host = u.hostname.replace(/^\[|\]$/g, "");
   if (!host) throw new PolicyError("bad_url", "missing host");
   hostAllowed(policy, host);
   if (net.isIP(host) && !addrAllowed(policy, host, host, port))
-    throw new PolicyError("private_address", `address is private/reserved and not whitelisted: ${host}`);
+    throw new PolicyError("private_address", `adres özel/ayrılmış ve beyaz listede değil: ${host}`);
   return { host, port };
 }
 
@@ -83,7 +83,7 @@ function validatedLookup(policy: Policy, port: number) {
       // ALL records must be acceptable (defends against mixed public/private answers); the vetted record is the one we connect to (defends against DNS rebinding).
       for (const a of addrs) {
         if (!addrAllowed(policy, hostname, a.address, port))
-          return cb(new PolicyError("private_address", `host resolves to a private/reserved address (${a.address}) and is not whitelisted`));
+          return cb(new PolicyError("private_address", `ana makine özel/ayrılmış bir adrese (${a.address}) çözülüyor ve beyaz listede değil`));
       }
       if (options && options.all) cb(null, addrs); else cb(null, addrs[0].address, addrs[0].family);
     });
@@ -108,7 +108,7 @@ function requestOnce(policy: Policy, url: URL, deadline: number, accept: string)
     }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode ?? 0) && res.headers.location) {
         resolve({ status: res.statusCode!, headers: res.headers, url, truncated: false, body: Buffer.alloc(0) });
-        res.destroy(); return; // do not download intermediate redirect bodies
+        res.destroy(); return; // ara yönlendirme gövdelerini indirme
       }
       const max = policy.net.maxBytes;
       let stream: Readable = res;

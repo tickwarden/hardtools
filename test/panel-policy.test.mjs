@@ -50,7 +50,7 @@ test("view: status, lint, lock and the 'restart needed' marker", () => {
   assert.equal(v.restartNeeded, true, "the file now differs from what the running process loaded");
   fs.writeFileSync(a.configPath, "{broken");
   v = a.pa.view();
-  assert.match(v.error, /not valid JSON/);
+  assert.match(v.error, /geçerli JSON değil/);
   assert.equal(v.restartNeeded, true);
 });
 
@@ -69,7 +69,7 @@ test("preview: parse errors, schema errors, unknown tools, size; no writes", () 
   const a = admin();
   const before = fs.readFileSync(a.configPath, "utf8");
   const bad = (text, re) => { const p = a.pa.preview(text); assert.equal(p.ok, false); assert.match(p.errors.join("|"), re); };
-  bad("{nope", /not valid JSON/);
+  bad("{nope", /geçerli JSON değil/);
   bad("[]", /must be a JSON object/);
   bad('{"profile":"custom","shell":{"timeoutMz":1}}', /shell/);
   bad('{"profile":"balanced","custom":{"lock":true}}', /requires "profile": "custom"/);

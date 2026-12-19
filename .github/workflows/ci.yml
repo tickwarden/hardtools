@@ -1,6 +1,6 @@
 # AI-generated (Claude, Anthropic), 2026-12-16. Requires human security review before production use. See CREDITS.md.
-# Build + test on Node 20 and 22, and check that the committed bundle/ matches the sources.
-# Read-only token; actions are pinned to commit SHAs (tag in the comment).
+# Node 20 ve 22 üzerinde derle ve test et; commit edilmiş bundle/ dizininin kaynaklarla eşleştiğini denetle.
+# Salt okunur token; actions commit SHA'larına sabitlenmiştir (etiket yorumda).
 name: CI
 
 on:
@@ -48,11 +48,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # test:bundle rebuilds bundle/ and runs the integration tests against it.
+      # test:bundle, bundle/ dizinini yeniden üretir ve entegrasyon testlerini ona karşı çalıştırır.
       - run: npm run test:bundle
       - name: bundle/ must match the sources
         run: |
           if ! git diff --exit-code --stat -- bundle; then
-            echo "::error::bundle/ is out of date. Run 'npm run bundle' and commit the result."
+            echo "::error::bundle/ güncel değil. 'npm run bundle' çalıştırıp sonucu commit edin."
             exit 1
           fi

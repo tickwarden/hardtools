@@ -1,6 +1,6 @@
 // Append-only, hash-linked JSONL. Original implementation AI-assisted; see CREDITS.md.
-// Rotation (AI-written, Claude, Anthropic, 2026-12-16): when a file reaches `maxBytes` it is sealed with a
-// `segment_end` record and the log continues in `<base>.s<n>.jsonl`, whose first record `segment_start` carries
+// Döndürme (yapay zekâ yazımı, Claude, Anthropic, 2026-12-16): bir dosya `maxBytes` boyutuna ulaştığında bir
+// `segment_end` kaydıyla kapatılır; günlük `<base>.s<n>.jsonl` içinde sürer ve ilk kaydı `segment_start` taşır
 // the sealed segment's last hash and entry count. Every segment is still an ordinary chain that starts at
 // seq 0 / prev ZERO, so verifyAuditText/verifyAuditFile work on a single segment exactly as before and
 // verifyAuditChain follows the links across segments.
@@ -19,10 +19,10 @@ export interface ChainResult extends VerifyResult { segments?: number; file?: st
 const SEGMENT_NAME = /^[A-Za-z0-9._-]{1,200}\.s(\d{1,6})\.jsonl$/;
 
 // Host events remain in the process log. HTTP exports use a second, real, grant-specific
-// chain; filtering or redacting a process-wide hash chain after the fact would break it.
+// zincir; süreç genelindeki hash zincirini sonradan filtrelemek veya gizlemek onu bozar.
 export class Audit {
   private cur: string;
-  /** File name without ".jsonl"; segments are `${base}.s${n}.jsonl`. */
+  /** ".jsonl" olmayan dosya adı; segmentler `${base}.s${n}.jsonl`. */
   private readonly base: string;
   private segIdx = 0;
   private bytes = 0;
@@ -70,7 +70,7 @@ export class Audit {
   write(entry: Record<string, unknown>): void {
     if (this.rotation.maxBytes > 0 && this.bytes >= this.rotation.maxBytes && Date.now() >= this.rotateRetryAt) {
       try { this.rotate(); } catch (e) {
-        // A failed rotation loses no records (the append below still works on the current file), but
+        // Başarısız bir döndürme kayıt kaybetmez (aşağıdaki ekleme yine geçerli dosyaya yazar), ama
         // fail-closed deployments refuse the call, exactly like any other audit failure.
         if (this.failClosed) throw new Error(`audit log rotation failed (fail-closed): ${(e as Error).message}`);
         this.rotateRetryAt = Date.now() + 60_000;
@@ -102,7 +102,7 @@ export class Audit {
     catch (e) { try { fs.unlinkSync(next); } catch { /* best effort */ } throw e; }
     const sealedHead = this.prev, sealedEntries = this.seq;
     this.cur = next; this.identity = nextId; this.segIdx = idx; this.bytes = 0; this.seq = 0; this.prev = ZERO;
-    this.snapshots.clear();   // export snapshots are byte offsets into the file that was just sealed
+    this.snapshots.clear();   // dışa aktarma anlık görüntüleri, az önce kapatılan dosyadaki bayt konumlarıdır
     this.appendRaw({ ev: "segment_start", index: idx, prev_segment: oldName, prev_head: sealedHead, prev_entries: sealedEntries });
     this.parent?.write({ ev: "segment_rotated", from: oldName, to: nextName, segment: nextName });
     this.prune();
@@ -121,7 +121,7 @@ export class Audit {
     const fd = this.open(fs.constants.O_RDONLY);
     try { return verifyAuditText(fs.readFileSync(fd, "utf8"), this.prev); } finally { fs.closeSync(fd); }
   }
-  /** Pin a prefix before the result event is logged. Further MCP calls append, but never move its end. */
+  /** Sonuç olayı kaydedilmeden önce bir öneki sabitle. Sonraki MCP çağrıları ekler, ama sonunu asla taşımaz. */
   exportPage(id?: string, offset = 0) {
     const now = Date.now();
     for (const [k, v] of this.snapshots) if (v.expires <= now) this.snapshots.delete(k);
@@ -131,7 +131,7 @@ export class Audit {
       let s: Snapshot;
       if (id !== undefined) {
         const existing = this.snapshots.get(id);
-        if (!existing) throw new PolicyError("audit_snapshot", "unknown or expired snapshot for this authorization");
+        if (!existing) throw new PolicyError("audit_snapshot", "bu yetkilendirme için bilinmeyen veya süresi dolmuş anlık görüntü");
         s = existing;
       } else {
         if (offset !== 0) throw new PolicyError("audit_offset", "begin an export at offset zero");
@@ -144,7 +144,7 @@ export class Audit {
       const buf = Buffer.alloc(Math.min(CHUNK, s.size - offset));
       for (let n = 0; n < buf.length;) {
         const got = fs.readSync(fd, buf, n, buf.length - n, offset + n);
-        if (!got) throw new PolicyError("audit_changed", "unexpected end of audit file");
+        if (!got) throw new PolicyError("audit_changed", "denetim dosyasının beklenmeyen sonu");
         n += got;
       }
       const next = offset + buf.length;
@@ -170,7 +170,7 @@ export function verifyAuditText(text: string, expectedHead?: string): VerifyResu
     if (sha(JSON.stringify(rest)) !== hash) return bad("entry content modified");
     prev = hash;
   }
-  if (expectedHead !== undefined && prev !== expectedHead) return { ok: false, entries: lines.length, reason: "expected head does not match (wrong snapshot or missing tail)" };
+  if (expectedHead !== undefined && prev !== expectedHead) return { ok: false, entries: lines.length, reason: "beklenen baş eşleşmiyor (yanlış anlık görüntü veya eksik kuyruk)" };
   return { ok: true, entries: lines.length };
 }
 export function verifyAuditFile(file: string, expectedHead?: string): VerifyResult {
@@ -178,7 +178,7 @@ export function verifyAuditFile(file: string, expectedHead?: string): VerifyResu
 }
 /**
  * Verify a segment and every segment it links to (via `segment_end.next`). Starting at a later segment is
- * allowed (older ones may have been pruned) and is reported as `anchoredAtSegment`. `expectedHead` applies
+ * izinli (eski olanlar budanmış olabilir) ve `anchoredAtSegment` olarak bildirilir. `expectedHead` uygulanır
  * to the last segment. A single plain file returns exactly what verifyAuditFile returns.
  */
 export function verifyAuditChain(first: string, expectedHead?: string): ChainResult {
@@ -207,7 +207,7 @@ export function verifyAuditChain(first: string, expectedHead?: string): ChainRes
       const p = prevInfo!;
       if (firstRec?.ev !== "segment_start" || firstRec.prev_segment !== p.name || firstRec.prev_head !== p.head
         || firstRec.prev_entries !== p.entries || firstRec.index !== p.index + 1) {
-        total += r.entries; return fail("segment does not continue the previous one", { entries: total, brokenAt: 0 });
+        total += r.entries; return fail("segment önceki segmenti sürdürmüyor", { entries: total, brokenAt: 0 });
       }
     }
     total += r.entries;

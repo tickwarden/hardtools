@@ -2,19 +2,19 @@
 //
 // The `custom` profile: developer-oriented and fully configurable. It starts from a hardened developer base
 // (balanced ergonomics + strict's write-protection and a fail-closed audit) or from `custom.extends`, accepts
-// every override the built-in profiles accept, and adds:
+// yerleşik profillerin kabul ettiği her geçersiz kılmayı kabul eder ve şunları ekler:
 //   - custom.tools   per-tool on/off and a calls-per-minute limit (operator policy, not per-user)
-//   - custom.lock    the admin panel may not change the policy file while this is true
-//   - lintPolicy / loosening / diffOverrides  helpers used by the terminal CLI and the admin panel
+//   - custom.lock    bu değer true iken yönetici paneli politika dosyasını değiştiremez
+//   - lintPolicy / loosening / diffOverrides  terminal CLI ve yönetici paneli tarafından kullanılan yardımcılar
 //
-// Policy lives in the operator's config file and is only ever changed from the terminal or the operator
-// panel — never through an MCP tool, so the model cannot loosen its own limits.
+// Politika operatörün yapılandırma dosyasında tutulur ve yalnızca terminalden veya operatör
+// panelinden değiştirilir — asla bir MCP aracıyla; böylece model kendi sınırlarını gevşetemez.
 import "./schema-runtime.js";
 import * as z from "zod/v4";
 import { PolicyError } from "./guard.js";
 import type { BuiltinProfile, Policy } from "./config.js";
 
-/** Tools that can never be switched off (the user must always be able to see and manage what is on). */
+/** Asla kapatılamayan araçlar (kullanıcı neyin açık olduğunu her zaman görebilmeli ve yönetebilmeli). */
 export const ALWAYS_ON_TOOLS = ["ht_list_all_tools", "ht_manage_tool", "ht_status"] as const;
 
 const ToolRuleSchema = z.object({
@@ -30,13 +30,13 @@ export const CustomSchema = z.object({
 }).strict().partial().superRefine((c, ctx) => {
   for (const [name, rule] of Object.entries(c.tools ?? {})) {
     if (rule.enabled === false && (ALWAYS_ON_TOOLS as readonly string[]).includes(name)) {
-      ctx.addIssue({ code: "custom", path: ["tools", name, "enabled"], message: `${name} cannot be disabled (management tool)` });
+      ctx.addIssue({ code: "custom", path: ["tools", name, "enabled"], message: `${name} kapatılamaz (yönetim aracı)` });
     }
   }
 });
 
 export interface CustomPolicy {
-  /** null = the developer base of the custom profile itself. */
+  /** null = özel profilin kendi geliştirici tabanı. */
   extends: BuiltinProfile | null;
   lock: boolean;
   tools: Record<string, ToolRule>;
@@ -52,7 +52,7 @@ export function toolDisabledByPolicy(p: Pick<Policy, "custom">, tool: string): b
   return p.custom?.tools[tool]?.enabled === false && !(ALWAYS_ON_TOOLS as readonly string[]).includes(tool);
 }
 
-/** A typo'd tool name would silently leave that tool unrestricted, so unknown names are an error. */
+/** Yazım hatalı bir araç adı o aracı sessizce sınırsız bırakırdı; bu yüzden bilinmeyen adlar hatadır. */
 export function assertKnownTools(p: Pick<Policy, "custom">, known: readonly string[]): void {
   const unknown = Object.keys(p.custom?.tools ?? {}).filter((n) => !known.includes(n));
   if (unknown.length) throw new Error(`hardtools: custom.tools names unknown tool(s): ${unknown.join(", ")}`);
@@ -75,7 +75,7 @@ export class ToolLimiter {
   }
 }
 // Keyed by the custom block, not the Policy object: index.ts derives a fresh Policy per authorization
-// (spreading the same `custom`), and the limit must be shared by all of them.
+// (aynı `custom` nesnesini yayarak) ve sınır hepsi arasında paylaşılmalı.
 const limiters = new WeakMap<CustomPolicy, ToolLimiter>();
 const NO_LIMITS = new ToolLimiter({});
 export function limiterFor(p: Pick<Policy, "custom">): ToolLimiter {
@@ -86,7 +86,7 @@ export function limiterFor(p: Pick<Policy, "custom">): ToolLimiter {
   return l;
 }
 
-// ---- operator policy is the ceiling for per-user lists ---------------------------------------------------
+// ---- kullanıcıya özel listeler için üst sınır operatör politikasıdır ---------------------------------------------------
 // The built-in profiles let a user's own command/URL list REPLACE the operator's (src/index.ts policyFor).
 // Under `custom` a user list may only narrow what the operator allows.
 
@@ -97,7 +97,7 @@ export function narrowAllowCommands(operator: string[], user: string[]): string[
   return kept.length ? kept : operator;
 }
 
-/** A user domain survives only if an operator entry covers it (equal, subdomain, or operator "*"). */
+/** Bir kullanıcı alan adı yalnızca bir operatör girdisi onu kapsıyorsa kalır (eşit, alt alan veya operatör "*"). */
 export function narrowAllowDomains(operator: string[], user: string[]): string[] {
   if (!operator.length) return user;
   if (operator.includes("*")) return user;
@@ -149,7 +149,7 @@ export function lintPolicy(p: Policy): LintFinding[] {
 
 /**
  * What a change makes *looser*, comparing two effective policies. Used so the terminal and the panel can ask
- * for an explicit confirmation before weakening anything. Tightening is never listed.
+ * bir şeyi zayıflatmadan önce açık onay için. Sıkılaştırmalar hiçbir zaman listelenmez.
  */
 export function loosening(before: Policy, after: Policy): string[] {
   const out: string[] = [];
@@ -157,7 +157,7 @@ export function loosening(before: Policy, after: Policy): string[] {
   const num = (name: string, b: number, a: number) => { if (a > b) out.push(`${name}: ${b} → ${a}`); };
   const removed = (name: string, b: string[], a: string[]) => { for (const x of b) if (!a.includes(x)) out.push(`${name}: "${x}" kaldırıldı`); };
   const added = (name: string, b: unknown[], a: unknown[]) => { for (const x of a) if (!b.includes(x)) out.push(`${name}: "${x}" eklendi`); };
-  /** An allowlist: emptying it removes the restriction; growing it widens it. */
+  /** Bir izin listesi: boşaltmak kısıtlamayı kaldırır; büyütmek genişletir. */
   const allow = (name: string, b: unknown[], a: unknown[]) => {
     if (b.length > 0 && a.length === 0) out.push(`${name}: izin listesi kaldırıldı (kısıt yok)`);
     else if (b.length > 0) added(name, b, a);
@@ -185,7 +185,7 @@ export function loosening(before: Policy, after: Policy): string[] {
   allow("net.ports", before.net.ports, after.net.ports);
   added("net.schemes", before.net.schemes, after.net.schemes);
   added("net.loopbackPorts", before.net.loopbackPorts, after.net.loopbackPorts);
-  // Retention deletes evidence: turning it on, or keeping fewer segments, is a weakening.
+  // Saklama süresi kanıtı siler: açmak veya daha az segment tutmak zayıflatmadır.
   const kb = before.audit.keepSegments, ka = after.audit.keepSegments;
   if ((kb === 0 && ka > 0) || (kb > 0 && ka > 0 && ka < kb)) out.push(`audit.keepSegments: ${kb} → ${ka} (eski kanıt silinir)`);
   const cb = before.custom, ca = after.custom;
@@ -204,7 +204,7 @@ export function loosening(before: Policy, after: Policy): string[] {
   return [...new Set(out)];
 }
 
-// ---- diff of two policy files ------------------------------------------------------------------------
+// ---- iki politika dosyasının farkı ------------------------------------------------------------------------
 
 export interface Change { path: string; from: unknown; to: unknown }
 

@@ -1,12 +1,16 @@
-# hardtools → npm yayını (manuel). Kimlik doğrulama: npm "trusted publishing" (OIDC) — uzun ömürlü npm token'ı yok.
+# hardtools → npm yayını. Kimlik doğrulama: npm "trusted publishing" (OIDC) — uzun ömürlü npm token'ı yok.
 # Yayın öncesi npm'de paket sayfası → Settings → Trusted Publisher: GitHub Actions,
 # owner tickwarden, repo hardtools, workflow dosyası publish-npm.yml (environment boş).
 #
-# Kullanım: Actions → "npm publish" → Run workflow → confirm alanına PUBLISH yaz.
-# Sürüm package.json'daki "version"dır; aynı sürüm zaten yayınlıysa iş durur.
+# Tetikleyiciler:
+#   - main'e push: sürüm npm'de yoksa yayınlanır. Sürüm zaten yayınlıysa yayın atlanır (iş başarılı biter).
+#   - Elle: Actions → "npm publish" → Run workflow → confirm alanına PUBLISH yaz. Sürüm zaten yayınlıysa iş durur.
+# Sürüm package.json'daki "version"dır; yeni içerik için sürümü artırmak gerekir.
 name: npm publish
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm:
@@ -23,7 +27,7 @@ concurrency:
 
 jobs:
   publish:
-    if: inputs.confirm == 'PUBLISH'
+    if: github.event_name == 'push' || inputs.confirm == 'PUBLISH'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -38,17 +42,31 @@ jobs:
       # Trusted publishing için npm ≥ 11.5.1 gerekir.
       - name: npm CLI'yi güncelle
         run: npm install -g npm@11
-      - run: npm ci
-      - name: Testler
-        run: npm test
       - name: Sürüm daha önce yayınlanmış mı?
+        id: ver
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           v="$(node -p "require('./package.json').version")"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
           if npm view "hardtools@$v" version >/dev/null 2>&1; then
+            if [ "$EVENT" = "push" ]; then
+              echo "hardtools@$v zaten npm'de; push ile yayın atlandı. Yeni içerik için package.json sürümünü artır."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::hardtools@$v zaten npm'de. package.json içindeki sürümü artır."; exit 1
           fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "Yayınlanacak sürüm: $v"
+      - run: npm ci
+        if: steps.ver.outputs.publish == 'true'
+      - name: Testler
+        if: steps.ver.outputs.publish == 'true'
+        run: npm test
       - name: Paket içeriği (önizleme)
+        if: steps.ver.outputs.publish == 'true'
         run: npm pack --dry-run
       - name: Yayınla
+        if: steps.ver.outputs.publish == 'true'
         run: npm publish --access public --provenance

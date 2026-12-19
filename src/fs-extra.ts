@@ -18,28 +18,28 @@ const relParts = (r: Resolved) => path.relative(r.root, r.abs).split(path.sep).f
 
 /** Version-control metadata and the trash itself are never moved/trashed/created through these tools. */
 function assertNotProtectedTree(policy: Policy, r: Resolved, what: string): void {
-  if ([...policy.roots, ...policy.protectedDirs].some(d => isInside(r.abs, d))) throw new PolicyError("is_root", `cannot ${what} an allowed root or the parent of a protected directory`);
+  if ([...policy.roots, ...policy.protectedDirs].some(d => isInside(r.abs, d))) throw new PolicyError("is_root", `${what} izinli bir köke veya korumalı bir dizinin üst dizinine uygulanamaz`);
   const parts = relParts(r);
   if (parts.includes(".git")) throw new PolicyError("vcs_protected", `paths inside .git are protected (${what})`);
-  if (parts[0] === SHELL_SKELETON) throw new PolicyError("protected_path", `${SHELL_SKELETON} is the shell skeleton and cannot be modified (${what})`);
-  if (parts[0] === TRASH_DIR && parts.length === 1) throw new PolicyError("trash_protected", `the trash directory itself cannot be modified (${what})`);
+  if (parts[0] === SHELL_SKELETON) throw new PolicyError("protected_path", `${SHELL_SKELETON} kabuk iskeletidir ve değiştirilemez (${what})`);
+  if (parts[0] === TRASH_DIR && parts.length === 1) throw new PolicyError("trash_protected", `çöp kutusu dizininin kendisi değiştirilemez (${what})`);
 }
 
-/** resolveSafe() realpaths the last component, so a symlink would silently be replaced by its target. Refuse instead. */
+/** resolveSafe() son bileşeni gerçek yola çevirir; sembolik bağlantı sessizce hedefiyle değiştirilirdi. Bunun yerine reddet. */
 function refuseSymlinkSource(policy: Policy, input: string): void {
   let st: fs.Stats | null = null;
   try { st = fs.lstatSync(path.resolve(policy.roots[0], input)); } catch { /* resolveSafe reports not_found later */ }
-  if (st?.isSymbolicLink()) throw new PolicyError("symlink_source", "source is a symlink; refusing (it would be resolved to its target). Operate on the real path.");
+  if (st?.isSymbolicLink()) throw new PolicyError("symlink_source", "kaynak bir sembolik bağlantı; reddedildi (hedefine çözülürdü). Gerçek yol üzerinde çalış.");
 }
 
 /* -------------------------------- ht_glob -------------------------------- */
 export interface GlobArgs { pattern: string; path?: string; type?: "file" | "dir" | "any"; sort?: "name" | "mtime"; max_results?: number; include_hidden?: boolean }
 
 export function htGlob(policy: Policy, a: GlobArgs): string {
-  if (typeof a.pattern !== "string" || a.pattern.length < 1 || a.pattern.length > 500) throw new PolicyError("bad_pattern", "pattern must be 1–500 chars");
-  if (a.pattern.startsWith("/") || a.pattern.split("/").includes("..") || a.pattern.includes("\0")) throw new PolicyError("bad_pattern", "pattern must be relative and must not contain '..'");
+  if (typeof a.pattern !== "string" || a.pattern.length < 1 || a.pattern.length > 500) throw new PolicyError("bad_pattern", "desen 1–500 karakter olmalı");
+  if (a.pattern.startsWith("/") || a.pattern.split("/").includes("..") || a.pattern.includes("\0")) throw new PolicyError("bad_pattern", "desen göreli olmalı ve '..' içermemeli");
   const base = resolveSafe(policy, a.path ?? ".", "read");
-  if (!fs.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "path is not a directory");
+  if (!fs.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "yol bir dizin değil");
   const pat = a.pattern.includes("/") ? a.pattern.replace(/^\.\//, "") : "**/" + a.pattern; // bare names match at any depth
   const rx = globToRegExp(pat);
   const want = a.type ?? "file";
@@ -102,7 +102,7 @@ function moveNoClobber(from: string, to: string, isFile: boolean) {
     }
   } catch (e: any) {
     if (e.code === "EEXIST") throw new PolicyError("exists", "destination already exists");
-    if (e.code === "EXDEV") throw new PolicyError("cross_device", "source and destination are on different filesystems");
+    if (e.code === "EXDEV") throw new PolicyError("cross_device", "kaynak ve hedef farklı dosya sistemlerinde");
     throw e;
   }
 }
@@ -110,47 +110,47 @@ function moveNoClobber(from: string, to: string, isFile: boolean) {
 export function htMove(policy: Policy, a: { from: string; to: string; mkdirp?: boolean }): string {
   refuseSymlinkSource(policy, a.from);
   const src = resolveSafe(policy, a.from, "write");
-  if (!src.exists) throw new PolicyError("not_found", `source does not exist: ${a.from}`);
+  if (!src.exists) throw new PolicyError("not_found", `kaynak yok: ${a.from}`);
   assertNotProtectedTree(policy, src, "move");
   const st = fs.lstatSync(src.abs);
-  if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "only regular files and directories can be moved");
+  if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "yalnızca normal dosya ve dizinler taşınabilir");
   const dst = resolveSafe(policy, a.to, "write");
   if (dst.exists) throw new PolicyError("exists", "destination already exists; moves never overwrite (give the full new path, not a target directory)");
   assertNotProtectedTree(policy, dst, "move into");
-  if (st.isDirectory() && isInside(src.abs, dst.abs)) throw new PolicyError("into_self", "cannot move a directory into itself");
+  if (st.isDirectory() && isInside(src.abs, dst.abs)) throw new PolicyError("into_self", "bir dizin kendi içine taşınamaz");
   const parts = relParts(src);
-  if (parts[0] === TRASH_DIR && parts[1] === INDEX) throw new PolicyError("trash_protected", "cannot move the trash index");
-  if (relParts(dst)[0] === TRASH_DIR) throw new PolicyError("trash_protected", "use ht_trash to move an item into the trash");
+  if (parts[0] === TRASH_DIR && parts[1] === INDEX) throw new PolicyError("trash_protected", "çöp kutusu dizini taşınamaz");
+  if (relParts(dst)[0] === TRASH_DIR) throw new PolicyError("trash_protected", "öğeyi çöp kutusuna taşımak için ht_trash kullan");
   const move = () => {
     const parent = path.dirname(dst.abs);
     if (!fs.existsSync(parent)) {
-      if (!a.mkdirp) throw new PolicyError("no_parent", "destination directory does not exist (set mkdirp=true)");
+      if (!a.mkdirp) throw new PolicyError("no_parent", "hedef dizin yok (mkdirp=true ayarlayın)");
       fs.mkdirSync(parent, { recursive: true });
     }
     moveNoClobber(src.abs, dst.abs, st.isFile());
   };
   if (parts[0] === TRASH_DIR && parts.length === 2) {
     updateTrashIndex(policy, src.root, rows => rows.delete(parts[1]), move, () => moveNoClobber(dst.abs, src.abs, st.isFile()));
-  } else move(); // restoring one nested file leaves the top-level directory in the active index
+  } else move(); // iç içe tek bir dosyayı geri yüklemek, üst düzey dizini etkin dizinde bırakır
   return `MOVED ${path.relative(src.root, src.abs)} -> ${path.relative(dst.root, dst.abs)} (${st.isDirectory() ? "directory" : `file, ${st.size} B`})`;
 }
 
 /* -------------------------------- ht_trash ------------------------------- */
-/** Reversible "delete": moves the target into <root>/.ht-trash/ and logs the original path. Only ht_empty_trash can purge the trash. */
+/** Geri alınabilir "silme": hedefi <root>/.ht-trash/ içine taşır ve özgün yolu kaydeder. Çöp kutusunu yalnızca ht_empty_trash boşaltabilir. */
 export function htTrash(policy: Policy, a: { path: string; recursive?: boolean }): string {
   refuseSymlinkSource(policy, a.path);
   const src = resolveSafe(policy, a.path, "write");
-  if (!src.exists) throw new PolicyError("not_found", `does not exist: ${a.path}`);
+  if (!src.exists) throw new PolicyError("not_found", `yok: ${a.path}`);
   assertNotProtectedTree(policy, src, "trash");
   const parts = relParts(src);
-  if (parts[0] === TRASH_DIR) throw new PolicyError("already_in_trash", "item is already in the trash; use ht_empty_trash to purge the trash");
+  if (parts[0] === TRASH_DIR) throw new PolicyError("already_in_trash", "öğe zaten çöp kutusunda; çöp kutusunu temizlemek için ht_empty_trash kullan");
   const st = fs.lstatSync(src.abs);
-  if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "only regular files and directories can be trashed");
-  if (st.isDirectory() && !a.recursive) throw new PolicyError("needs_recursive", "target is a directory; pass recursive=true to trash it with all its contents");
+  if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "yalnızca normal dosya ve dizinler çöp kutusuna taşınabilir");
+  if (st.isDirectory() && !a.recursive) throw new PolicyError("needs_recursive", "hedef bir dizin; tüm içeriğiyle çöp kutusuna taşımak için recursive=true geçir");
 
   const trashDir = path.join(src.root, TRASH_DIR);
   try { fs.mkdirSync(trashDir, { mode: 0o700 }); } catch (e: any) { if (e.code !== "EEXIST") throw e; }
-  if (!fs.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} exists but is not a real directory`);
+  if (!fs.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} var ama gerçek bir dizin değil`);
   const safeName = path.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
   const name = `${Date.now()}-${crypto.randomBytes(3).toString("hex")}-${safeName}`;
   const dst = resolveSafe(policy, path.join(trashDir, name), "write");
@@ -160,7 +160,7 @@ export function htTrash(policy: Policy, a: { path: string; recursive?: boolean }
   return `TRASHED ${original} -> ${TRASH_DIR}/${name}\nRestore with ht_move from=${JSON.stringify(`${TRASH_DIR}/${name}`)} to=${JSON.stringify(original)}`;
 }
 
-/** The caller selects an actual configured root, never the directory to delete. Keep the trash directory. */
+/** Çağıran, silinecek dizini değil yapılandırılmış gerçek bir kökü seçer. Çöp kutusu dizinini koru. */
 export function htEmptyTrash(policy: Policy, a: { root?: string; confirm?: boolean }): string {
   const mode = a.confirm === true ? "write" : "read";
   const root = resolveSafe(policy, a.root ?? ".", mode).abs;
@@ -170,15 +170,15 @@ export function htEmptyTrash(policy: Policy, a: { root?: string; confirm?: boole
   if (checked.abs !== dir || [...policy.roots, ...policy.protectedDirs].some(d => isInside(dir, d)))
     throw new PolicyError("trash_invalid", "trash is a link or overlaps a protected directory");
   if (!checked.exists) return "EMPTY: no trash directory; nothing deleted";
-  if (!fs.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "trash is not a real directory");
+  if (!fs.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "çöp kutusu gerçek bir dizin değil");
   if (a.confirm !== true) {
     const names = fs.readdirSync(dir).filter(n => n !== INDEX);
     let note: string;
     try {
       const { stale, untracked } = readTrashIndex(policy, root, names);
-      note = `stale index rows=${stale}, unindexed items=${untracked}`;
+      note = `dizin satırı (eski)=${stale}, dizine eklenmemiş öğe=${untracked}`;
     } catch { note = "index unavailable; counted directory entries only"; }
-    return `PREVIEW: ${names.length} item(s); ${note}; nothing deleted. To permanently empty this trash and clear its index, set confirm=true.`;
+    return `ÖNİZLEME: ${names.length} öğe; ${note}; hiçbir şey silinmedi. Bu çöp kutusunu kalıcı olarak boşaltmak ve dizinini temizlemek için confirm=true ayarla.`;
   }
   return withTrashLock(policy, root, () => purgeTrash(policy, dir));
 }

@@ -1,5 +1,5 @@
-// Guest-only entry point, mounted read-only and run *after* Bubblewrap isolation.
-// The loopback listener is in a fresh network namespace. Its Unix peer is a
+// Yalnızca misafir giriş noktası; salt okunur bağlanır ve Bubblewrap yalıtımından *sonra* çalışır.
+// Loopback dinleyici yeni bir ağ ad alanındadır. Unix eşi bir
 // CONNECT-only broker, not a host port, general network interface or resolver.
 import net from "node:net";
 
@@ -14,6 +14,6 @@ relay.on("error", () => { console.error("workspace HTTPS relay unavailable"); pr
 relay.listen(0, "127.0.0.1", () => {
   const address = relay.address();
   if (!address || typeof address === "string") process.exit(125);
-  // The parent guest shell reads this once before exec; no command or caller data here.
+  // Üst misafir kabuk, exec'ten önce bunu bir kez okur; burada komut veya çağıran verisi yoktur.
   process.stdout.write(`${address.port}\n`);
 });

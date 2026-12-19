@@ -140,7 +140,7 @@ test("public mode (key): /mcp needs the key url, /c/<key> exposes the full tool 
 
 test("public mode: open without any token still refuses anonymous access (no accidental open door)", async (t) => {
   const { port, err } = await start(t, { HARDTOOLS_PUBLIC: "open" }, { token: "" });
-  assert.match(err, /neither HARDTOOLS_HTTP_TOKEN nor GitHub OAuth/);
+  assert.match(err, /ne HARDTOOLS_HTTP_TOKEN ne de GitHub OAuth/);
 
   const init = await rpc(port, "/mcp", { jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.status, 401, "token yoksa anonim istek geçmemeli");

@@ -6,11 +6,11 @@ import type { Policy } from "./config.js";
 import { isInside, PolicyError } from "./guard.js";
 import { openWorkspaceEgress, type EgressLease } from "./workspace-egress.js";
 
-// The launcher is chosen by the operator's OS, never by an MCP argument or a workspace PATH.
+// Başlatıcı, operatörün işletim sistemi tarafından seçilir; asla bir MCP argümanı veya çalışma alanı PATH'i ile değil.
 // Dağıtımdan dağıtıma değişebilir (NixOS, /usr/local/bin): HARDTOOLS_BWRAP ile geçersiz kılınır.
 const launcher = (process.env.HARDTOOLS_BWRAP ?? "").trim() || "/usr/bin/bwrap";
-// Runs INSIDE the namespace. The FIFO is in a fresh guest tmpfs and carries only
-// the relay's readiness/port. The requested argv follows the fixed script; it
+// Ad alanının İÇİNDE çalışır. FIFO yeni bir misafir tmpfs'tedir ve yalnızca taşır
+// aktarıcının hazır olma durumunu/bağlantı noktasını. İstenen argv sabit betiği izler; o
 // is never inserted into it. exec preserves normal command exit/signal semantics.
 const guestStart = `set -eu
 r=$(mktemp -d /tmp/ht-ready.XXXXXXXX)
@@ -153,15 +153,15 @@ function workspaceArgs(p: Policy, cwd: string, program: string, args: string[], 
   ];
 }
 
-/** Pin this process's executable via procfs, not a name from process.execPath or PATH.
+/** Bu sürecin çalıştırılabilirini procfs ile sabitle; process.execPath veya PATH'teki bir addan değil.
  * spawn duplicates this descriptor into child stdio slot 3 before returning. Bubblewrap
- * consumes that fd for the read-only mount; no descriptor is handed to the guest program. */
+ * bu fd'yi salt okunur bağlama için tüketir; misafir programa hiçbir tanımlayıcı verilmez. */
 function withRuntimeFd<T>(launch: (fd: number) => T): T {
   let fd: number;
   try { fd = fs.openSync("/proc/self/exe", fs.constants.O_RDONLY); }
-  catch { throw new PolicyError("worker_unavailable", "cannot open the running Node executable through procfs"); }
+  catch { throw new PolicyError("worker_unavailable", "çalışan Node çalıştırılabilirine procfs üzerinden erişilemiyor"); }
   try {
-    if (!fs.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "the running Node executable is not a regular file");
+    if (!fs.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "çalışan Node çalıştırılabilirisi normal bir dosya değil");
     return launch(fd);
   } finally { fs.closeSync(fd); }
 }
@@ -183,7 +183,7 @@ export function spawnWorkspaceShell(p: Policy, cwd: string, program: string, arg
   });
 }
 
-/** Exercise the same fd mount before opening the HTTP endpoint. Never fall back to the host. */
+/** HTTP uç noktasını açmadan önce aynı fd bağlamasını sına. Asla ana makineye geri dönme. */
 export function probeWorkspaceShell(p: Policy): void {
   const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
   const scratch = prepareScratch(p);

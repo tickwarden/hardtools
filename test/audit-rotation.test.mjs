@@ -77,7 +77,7 @@ test("rotation: substituting another valid segment is detected (links are bound 
   fs.copyFileSync(files[3], files[2]);   // a perfectly valid chain, but not the one that was sealed
   const r = verifyAuditChain(files[0]);
   assert.equal(r.ok, false);
-  assert.equal(r.reason, "segment does not continue the previous one");
+  assert.equal(r.reason, "segment önceki segmenti sürdürmüyor");
 });
 
 test("rotation: --expect-head applies to the last segment (truncated tails are caught)", () => {
@@ -87,7 +87,7 @@ test("rotation: --expect-head applies to the last segment (truncated tails are c
   assert.equal(verifyAuditChain(files[0], lastHash(files.at(-1))).ok, true);
   const bad = verifyAuditChain(files[0], ZERO);
   assert.equal(bad.ok, false);
-  assert.match(bad.reason, /expected head/);
+  assert.match(bad.reason, /beklenen baş/);
 });
 
 test("retention: keep=N deletes only older segments of this chain, and the rest still verifies", () => {
@@ -132,7 +132,7 @@ test("rotation invalidates open export snapshots; a fresh export covers the curr
   const id = a.exportPage(undefined, 0).info.snapshot;
   fill(a, 30);
   assert.ok(segs(dir, a).length >= 2);
-  assert.throws(() => a.exportPage(id, 0), /unknown or expired snapshot/);
+  assert.throws(() => a.exportPage(id, 0), /bilinmeyen veya süresi dolmuş anlık görüntü/);
   const e = a.exportPage(undefined, 0);
   assert.equal(e.info.expected_head, lastHash(a.file));
   assert.equal(verifyAuditText(Buffer.from(e.resource.blob, "base64").toString("utf8"), e.info.expected_head).ok, true);

@@ -249,7 +249,7 @@ export class UserSettingsStore {
 
 export interface SettingsUIOptions {
   store: UserSettingsStore;
-  /** Policy editor of the operator panel (/operator/policy). Browser-only; deliberately not part of OperatorHost, so ht_operator cannot reach it. */
+  /** Operatör panelinin politika düzenleyicisi (/operator/policy). Yalnızca tarayıcı; bilerek OperatorHost'un parçası değil, böylece ht_operator ona erişemez. */
   policy?: PolicyAdmin;
   /** Statik token; yalnızca operatör girişinde kullanılır. */
   operatorToken?: string;
@@ -1000,8 +1000,8 @@ ${valid ? `<div class="card">
   }
 
   /**
-   * Policy editor. Needs a browser operator session AND, for every save, the operator key again (a stolen or
-   * left-open session is not enough to weaken the policy). Failed keys share the login throttle.
+   * Politika düzenleyicisi. Tarayıcıda operatör oturumu gerekir VE her kayıtta operatör anahtarı yeniden istenir (çalınmış veya
+   * açık bırakılmış bir oturum politikayı zayıflatmak için yeterli değildir). Hatalı anahtarlar giriş sınırlamasını paylaşır.
    */
   private async operatorPolicy(req: http.IncomingMessage, res: http.ServerResponse, origin: string) {
     const pa = this.o.policy;

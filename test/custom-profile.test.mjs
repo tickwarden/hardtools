@@ -60,11 +60,11 @@ test("validation: typos, a custom block without the custom profile, and manageme
   bad({ custom: { tools: { ht_shell: { enabled: false, maxCalls: 1 } } } }, /invalid config/);
   bad({ custom: { tools: { shell: { enabled: false } } } }, /invalid config/);
   bad({ custom: { tools: { ht_shell: { maxCallsPerMinute: 0 } } } }, /invalid config/);
-  for (const t of ALWAYS_ON_TOOLS) bad({ custom: { tools: { [t]: { enabled: false } } } }, /cannot be disabled/);
+  for (const t of ALWAYS_ON_TOOLS) bad({ custom: { tools: { [t]: { enabled: false } } } }, /kapatılamaz/);
   assert.throws(() => loadPolicy({ roots: [root], configPath: null, override: { profile: "balanced", custom: { lock: true } } }),
-    /"custom" block but the active profile is "balanced"/);
+    /"custom" bloğu var ama etkin profil "balanced"/);
   assert.throws(() => loadPolicy({ roots: [root], configPath: null, profile: "strict", override: { profile: "custom", custom: {} } }),
-    /"custom" block but the active profile is "strict"/);
+    /"custom" bloğu var ama etkin profil "strict"/);
   assert.throws(() => loadPolicy({ roots: [root], configPath: null, profile: "toString" }), /unknown profile/);
 });
 
