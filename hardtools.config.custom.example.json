@@ -1,0 +1,19 @@
+{
+  "profile": "custom",
+  "custom": {
+    "lock": false,
+    "tools": {
+      "ht_fetch": { "maxCallsPerMinute": 30 },
+      "ht_image_search": { "enabled": false }
+    }
+  },
+  "shell": {
+    "timeoutMs": 120000,
+    "denyCommands": ["^sudo( |$)", "^(curl|wget) .*\\|\\s*(ba|z)?sh"]
+  },
+  "net": {
+    "requireAllowDomains": true,
+    "allowDomains": ["github.com", "registry.npmjs.org"]
+  },
+  "audit": { "maxSegmentBytes": 67108864, "keepSegments": 0 }
+}

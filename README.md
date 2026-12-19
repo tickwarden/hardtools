@@ -2,7 +2,7 @@
 
 Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmış, denetlenebilir** karşılıkları. Tek bir MCP sunucusu; Claude Code, Claude Desktop (stdio) ve uzak MCP (HTTP) üzerinden çalışır.
 
-> **Durum:** v1.5.24, kod AI tarafından yazıldı (bkz. `CREDITS.md`). Otomatik testler var; bağımsız insan güvenlik incelemesi yapılmadı. Pazar yerinden kurulum Claude Code CLI ile doğrulandı. MCP testleri SDK istemcisi ve ham HTTP ile yapılır; Claude Desktop ve claude.ai arayüzlerinde uçtan uca kurulum burada denenmedi.
+> **Durum:** kod AI tarafından yazıldı (bkz. `CREDITS.md`). Otomatik testler var; bağımsız insan güvenlik incelemesi yapılmadı. Pazar yerinden kurulum Claude Code CLI ile doğrulandı. MCP testleri SDK istemcisi ve ham HTTP ile yapılır; Claude Desktop ve claude.ai arayüzlerinde uçtan uca kurulum burada denenmedi.
 
 ## Araçlar
 
@@ -28,6 +28,14 @@ Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmı�
 | `ht_fetch_html` | HTML fetch | `ht_fetch` ile aynı ağ güvenliği; HTML **dönüştürülmeden** (script/style/yorum korunur). `css=keep|inline|strip`, `scripts=keep|strip`, `sanitize=true` (tarayıcıda açma öncesi tehlikeleri nötrler), `max_chars`/`start_index` sayfalama, `<untrusted_html>` sarmalı |
 | `ht_ask` | `ask_user_input` | **tek çağrıda soru + seçenek**: 2–12 seçenek (açıklamalı), çoklu seçim (`multi`), serbest metin, uzun yoklama (`wait_seconds`), `action=cancel`/`get`; cevap aynı turda döner |
 | `ht_status` | – | aktif politika, audit zinciri ve bağımsız doğrulama için kendi JSONL kaydını dışa aktarma |
+| `ht_user_input` | — | **kabukla yapılamaz**: kullanıcıya tek kullanımlık tarayıcı formu açar; cevap `ht_shell` içinde `$HT_USER_INPUT` olarak gelir. Çok alan, açılır liste, `wait_seconds` ile bekleme; `secret=true` alanlar modele dönmez, audit'e yazılmaz, komut çıktısında maskelenir |
+| `ht_workspace` | — | çalışma klasörlerini sahibi, dosya sayısı, boyut ve son kullanımla listeler; seçilen eski klasörü mevcut sohbete devralır (dosyalar taşınır, var olan adların üstüne yazılmaz) |
+| `ht_transfer_file` | `cp` (kısıtlı) | çalışma alanı dışındaki **yapılandırılmış kaynak klasörlerden** (ör. yükleme klasörü) düz dosyayı sandbox'a kopyalar; boyut sınırlı, hedef proje kökünde kalır; `action=sources` kaynakları listeler |
+| `ht_new_shell_env` | — | ağaç bozulduğunda çalışma alanını yepyeni boş bir köke (`/work`) çevirir; varsayılanda eski dosyalar sınırlı geri dönüşüm kutusuna gider, yönetilen değişkenler ve açık `ht_user_input` cevabı temizlenir; `carry_files=true` dosyaları korur |
+| `ht_stop` | — | oturumu bilinçli bitirir (isteğe bağlı temiz ortama geçiş) ve istemcinin uygulaması gereken bir `end_conversation` yönergesi döndürür; MCP sohbeti kendi başına kapatamaz |
+| `ht_list_all_tools` | — | tüm araçları ve bu kullanıcı için durumlarını (açık/kapalı) listeler |
+| `ht_manage_tool` | — | tek bir aracı geçerli kullanıcı için ayar sayfasına gitmeden açar/kapatır; kapalı araç listelenmez ve çağrılamaz. `ht_manage_tool` ve `ht_list_all_tools` hiçbir zaman kapatılamaz |
+| `ht_operator` | — | `/operator` yönetici panelinin işlevlerini sohbetten yapar (hesap, davet kodu, parola, kayıt modu). `HARDTOOLS_OPERATOR_TOKEN` tanımlı değilse **hiç çalışmaz**; yıkıcı işlemler `confirm` ister; sırlar sohbette sansürlü görünür, tam değer yalnız tek kullanımlık bağlantıda açılır |
 
 ## Yeni araçları dene
 
@@ -74,6 +82,17 @@ Değişken adları büyük harfe çevrilir. `APP_`, `MY_`, `PROJECT_`, `HT_VAR_`
 
 Stdio’da mevcut sürecin zinciri; HTTP’de yalnızca mevcut OAuth onayının (veya aynı statik bearer’ı kullananların) araç/kaynak zinciri verilir. Token yenilemesi yeni kapsam açmaz. Süreç günlüğü ve başka onayların kayıtları HTTP aracıyla dışa aktarılamaz. Yeniden başlatma veya HTTP kapsamının 12 saat kullanılmaması yeni bir zincir başlatır. Kaydedilmiş çağrı argümanları proje bilgisi içerebilir; dosyanı özel tut.
 
+### Audit günlüğü rotasyonu
+
+Günlük dosyası `audit.maxSegmentBytes` (varsayılan **64 MiB**, `0` = hiç bölme) değerine ulaşınca mühürlenir (`segment_end`) ve kayıt `<ad>.s<n>.jsonl` dosyasında sürer; yeni dosyanın ilk kaydı (`segment_start`) önceki dosyanın son hash'ini ve kayıt sayısını taşır. Her segment kendi başına sıradan bir zincirdir (`seq` 0'dan başlar), bu yüzden tek bir segmenti doğrulamak eskisi gibi çalışır.
+
+- Tüm zinciri doğrulamak için **ilk** segmenti ver: `node bundle/index.js --verify <ilk-dosya>`. Doğrulayıcı `segment_end` bağlantılarını izler; eksik, değiştirilmiş, başka bir segmentle yer değiştirilmiş dosyayı veya günlük klasörü dışına işaret eden bağlantıyı reddeder. Çıktıda birden çok segment varsa `segments` alanı görünür.
+- `--expect-head` **son** segmente uygulanır.
+- `audit.keepSegments` varsayılan **0**'dır: hiçbir dosya silinmez. `N > 0` verirsen yalnızca bu zincirin en yeni `N` segmenti kalır, eskiler **silinir** (ve `segments_pruned` kaydı düşülür). Bu, eski kanıtı bilerek atmaktır; sonraki bir segmentten doğrulamak mümkündür ve `anchoredAtSegment` ile belirtilir.
+- `ht_status` dışa aktarması **geçerli segmenti** kapsar. Rotasyon olunca açık `audit_snapshot` değerleri geçersizleşir; yeni bir dışa aktarma başlat.
+- Rotasyon başarısız olursa kayıt kaybolmaz (yazma mevcut dosyada sürer). `strict` gibi fail-closed profillerde o çağrı reddedilir.
+
+
 ### Kullanıcıya dosya ver: `ht_share`
 
 - Projede zaten bulunan bir dosya: `{"source_path":"raporlar/özet.pdf","name":"Ozet.pdf","ttl_minutes":15}`. **Kaynak taşınmaz.** Paylaşılan kopya sonradan yapılan değişikliklerden etkilenmez.
@@ -92,6 +111,36 @@ Stdio’da mevcut sürecin zinciri; HTTP’de yalnızca mevcut OAuth onayının 
 `strict` (`ht_fetch` ve görsel araması için `net.allowDomains` zorunlu, audit hatasında durur) · `balanced` (günlük geliştirme, `command` + `argv`) · `open` (`command` + `argv`). `strict` varsayılanı yalnız `argv`’dir. Mevcut özel `balanced` politikanda dolu `denyCommands`/`denyArgs` varsa açıkça `allowShellSyntax:true` demedikçe önceki `argv` davranışı korunur. **Profiller tek başına işletim sistemi sandbox’ı değildir.** Üçünde de varsayılan `shell.denyCommands` ve `shell.denyArgs` boştur. Bu, uzaktan kabuğu açmaz: `shell.enabled` ayrı bir ayardır.
 
 Politika dosyası **yalnızca** `HARDTOOLS_CONFIG` veya `~/.hardtools/config.json` yolundan okunur, **asla çalışma alanından değil** (kötü niyetli bir repo kendi gevşek politikasını getiremesin). Bilinmeyen/typo anahtarlar hata verir. Örnek: `hardtools.config.example.json`. Öncelik: `--profile` > `HARDTOOLS_PROFILE` > dosya > `balanced`.
+
+### `custom` profili: geliştirici odaklı, tamamen özelleştirilebilir
+
+`"profile": "custom"` (ya da `--profile custom`). Taban: `balanced`'ın günlük geliştirme rahatlığı + `strict`'in yazma korumaları (`.git`, CI iş akışları…) + **audit hatasında durur** (`failClosed`). Başka bir yerleşik profilden başlamak için `custom.extends` ver (`strict`/`balanced`/`open`). Mevcut tüm ayarlar (`fs`, `shell`, `net`, `search`, `audit`) aynen geçerlidir; `custom` yalnızca şunları ekler. Hazır örnek: `hardtools.config.custom.example.json`.
+
+| Ayar | Anlamı |
+|---|---|
+| `custom.extends` | Taban profil. Verilmezse `custom`'ın kendi geliştirici tabanı |
+| `custom.tools.<araç>.enabled` | `false` → araç **operatör düzeyinde** kapanır: listelenmez, çağrılamaz, kullanıcı `ht_manage_tool` ile açamaz. `ht_status`, `ht_list_all_tools`, `ht_manage_tool` kapatılamaz |
+| `custom.tools.<araç>.maxCallsPerMinute` | Süreç genelinde, aracın dakikadaki çağrı sınırı (kayan pencere); aşılınca `rate_limited` ile reddedilir ve audit'e yazılır |
+| `custom.lock` | `true` iken yönetici paneli politika dosyasını **değiştiremez**; açmak yalnızca terminalden (`--policy unlock`) |
+| `audit.maxSegmentBytes`, `audit.keepSegments` | Tüm profillerde geçerli, yukarıdaki rotasyon bölümüne bak |
+
+Sıkı kurallar: kök olarak dosya sistemi kökü ya da çıplak ev dizini **her zaman** reddedilir (`custom.extends: "open"` olsa bile). `custom.tools`'ta bilinmeyen bir araç adı (typo) açılışta hata verir; yoksa o araç sessizce sınırsız kalırdı. `custom` bloğu yalnızca `profile: custom` iken geçerlidir. `custom` altında kullanıcının kendi komut/URL listesi (ayar sayfası) operatörün listesini **yalnızca daraltır** (kesişim); yerleşik profillerde bu liste operatörünkinin yerine geçer (aşağıdaki `SECURITY.md` notuna bak).
+
+**Terminalden yönetim.** Politika dosyasını elle düzenlemek yerine (MCP aracı değildir, model erişemez):
+
+```bash
+node bundle/index.js --policy init                      # başlangıç custom politikası
+node bundle/index.js --policy explain                   # etkin her ayar ve kaynağı (dosya | taban)
+node bundle/index.js --policy set shell.timeoutMs 60000
+node bundle/index.js --policy add fs.denyWrite 'secrets/**'
+node bundle/index.js --policy set custom.tools.ht_fetch '{"maxCallsPerMinute":30}'
+node bundle/index.js --policy validate                  # şema + lint
+node bundle/index.js --policy lock                      # panel artık değiştiremez
+```
+
+Komutlar: `show`, `explain`, `get`, `set`, `unset`, `add`, `remove`, `validate`, `diff`, `init`, `lock`, `unlock`. Politikayı **gevşeten** bir değişiklik çıkış kodu `3` ile reddedilir; bilerek yapıyorsan `--allow-loosen` ekle. `add`/`remove` dosyada o anahtar yoksa **etkin diziden** başlar, taban girdiler silinmez. Her yazım atomiktir (geçici dosya + rename, `0600`), önceki dosya `config.json.bak-*` olarak saklanır (son 10), dosya başka biri tarafından değiştirildiyse yazılmaz. `shell.denyCommands`/`denyArgs`/`shellDenyPatterns` büyük/küçük harf duyarsız düzenli ifadelerdir ve geçersiz olanlar kaydedilmez. CLI, politika dosyası bozuk olsa bile çalışır (onarım için). Değişiklikler **sunucu yeniden başlayınca** geçerli olur.
+
+**Yönetici panelinden.** HTTP modunda `HARDTOOLS_OPERATOR_TOKEN` tanımlı ve çalışan profil `custom` ise `/operator/policy` açılır: JSON editörü, önizleme (anahtar bazlı fark, gevşetme listesi, yeni lint bulguları), kaydet. Kaydetmek için yönetici oturumu **ve her kayıtta yönetici anahtarı** gerekir (hatalı denemeler girişle aynı sınıra tabidir); gevşeten değişiklik onay kutusu ister; sen düzenlerken dosya değiştiyse kayıt reddedilir; `custom.lock` açıksa hiç kaydedilmez. Audit'e yalnızca değişen anahtar yolları yazılır, değerler yazılmaz. Yerleşik profillerde bu sayfa yalnızca "custom profilde açıktır" notunu gösterir.
 
 ## Kurulum
 
@@ -124,7 +173,7 @@ Manifest artık yalnızca zorunlu alanları değil, **kullanıcıdan istenen aya
 
 | Seçenek | Tip / varsayılan | Sunucudaki karşılığı | Nerede etkili |
 |---|---|---|---|
-| `profile` | `string`, `balanced` (`balanced`/`strict`/`open`) | `HARDTOOLS_PROFILE` | Yerel ve uzak sunucu |
+| `profile` | `string`, `balanced` (`balanced`/`strict`/`open`/`custom`) | `HARDTOOLS_PROFILE` | Yerel ve uzak sunucu |
 | `workspace_root` | `directory` (boş: çalışma dizini) | `HARDTOOLS_ROOTS` | Yerel sunucu |
 | `allow_local_tools` | `boolean`, `true` | `HARDTOOLS_ALLOW_LOCAL_TOOLS` | **Kapalıyken salt okunur**: `ht_write`, `ht_edit`, `ht_shell` reddedilir |
 | `allow_workspace_https` | `boolean`, `false` | `HARDTOOLS_WORKSPACE_HTTPS` | HTTP/izole çalışma modu; `ht_status.shell.network` |

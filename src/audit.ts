@@ -1,4 +1,9 @@
 // Append-only, hash-linked JSONL. Original implementation AI-assisted; see CREDITS.md.
+// Rotation (AI-written, Claude, Anthropic, 2026-12-16): when a file reaches `maxBytes` it is sealed with a
+// `segment_end` record and the log continues in `<base>.s<n>.jsonl`, whose first record `segment_start` carries
+// the sealed segment's last hash and entry count. Every segment is still an ordinary chain that starts at
+// seq 0 / prev ZERO, so verifyAuditText/verifyAuditFile work on a single segment exactly as before and
+// verifyAuditChain follows the links across segments.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,26 +13,39 @@ const ZERO = "0".repeat(64), CHUNK = 128 * 1024;
 const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 export interface VerifyResult { ok: boolean; entries: number; brokenAt?: number; reason?: string }
 interface Snapshot { id: string; size: number; head: string; entries: number; expires: number }
+/** maxBytes 0 = never rotate. keep 0 = keep every segment (nothing is ever deleted). */
+export interface AuditRotation { maxBytes: number; keep: number }
+export interface ChainResult extends VerifyResult { segments?: number; file?: string; anchoredAtSegment?: number }
+const SEGMENT_NAME = /^[A-Za-z0-9._-]{1,200}\.s(\d{1,6})\.jsonl$/;
 
 // Host events remain in the process log. HTTP exports use a second, real, grant-specific
 // chain; filtering or redacting a process-wide hash chain after the fact would break it.
 export class Audit {
-  readonly file: string;
+  private cur: string;
+  /** File name without ".jsonl"; segments are `${base}.s${n}.jsonl`. */
+  private readonly base: string;
+  private segIdx = 0;
+  private bytes = 0;
+  private rotateRetryAt = 0;
   private prev = ZERO;
   private seq = 0;
-  private readonly identity: fs.Stats;
+  private identity: fs.Stats;
   private grants = new Map<string, { chain: Audit; lastUse: number }>();
   private snapshots = new Map<string, Snapshot>();
-  constructor(private dir: string, private failClosed: boolean, private parent?: Audit) {
+  /** The segment currently being written. */
+  get file(): string { return this.cur; }
+  constructor(private dir: string, private failClosed: boolean, private parent?: Audit,
+              private rotation: AuditRotation = { maxBytes: 0, keep: 0 }) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     try { fs.chmodSync(dir, 0o700); } catch { /* best effort (Windows) */ }
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    this.file = path.join(dir, `${stamp}-${process.pid}-${crypto.randomUUID()}.jsonl`);
-    const fd = fs.openSync(this.file, "wx", 0o600);
+    this.base = `${stamp}-${process.pid}-${crypto.randomUUID()}`;
+    this.cur = path.join(dir, `${this.base}.jsonl`);
+    const fd = fs.openSync(this.cur, "wx", 0o600);
     try { this.identity = fs.fstatSync(fd); } finally { fs.closeSync(fd); }
   }
   private open(flags: number): number {
-    const fd = fs.openSync(this.file, flags | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
+    const fd = fs.openSync(this.cur, flags | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
     try {
       const st = fs.fstatSync(fd);
       if (!st.isFile() || st.nlink !== 1 || st.ino !== this.identity.ino || st.dev !== this.identity.dev)
@@ -44,23 +62,60 @@ export class Audit {
     const hit = this.grants.get(owner);
     if (hit) { hit.lastUse = now; return hit.chain; }
     if (this.grants.size >= 256) throw new PolicyError("audit_capacity", "too many active audit scopes");
-    const child = new Audit(this.dir, this.failClosed, this);
+    const child = new Audit(this.dir, this.failClosed, this, this.rotation);
     child.write({ ev: "scope_start", scope: "authorization" });
     this.grants.set(owner, { chain: child, lastUse: now });
     return child;
   }
   write(entry: Record<string, unknown>): void {
-    this.parent?.write({ ...entry, segment: path.basename(this.file) });
-    try {
-      const rec = { ts: new Date().toISOString(), seq: this.seq, ...entry, prev: this.prev };
-      const hash = sha(JSON.stringify(rec));
-      const fd = this.open(fs.constants.O_WRONLY | fs.constants.O_APPEND);
-      try { fs.writeFileSync(fd, JSON.stringify({ ...rec, hash }) + "\n"); } finally { fs.closeSync(fd); }
-      this.seq++; this.prev = hash;
-    } catch (e) {
+    if (this.rotation.maxBytes > 0 && this.bytes >= this.rotation.maxBytes && Date.now() >= this.rotateRetryAt) {
+      try { this.rotate(); } catch (e) {
+        // A failed rotation loses no records (the append below still works on the current file), but
+        // fail-closed deployments refuse the call, exactly like any other audit failure.
+        if (this.failClosed) throw new Error(`audit log rotation failed (fail-closed): ${(e as Error).message}`);
+        this.rotateRetryAt = Date.now() + 60_000;
+        console.error("[hardtools] audit rotation failed:", (e as Error).message);
+      }
+    }
+    this.parent?.write({ ...entry, segment: path.basename(this.cur) });
+    try { this.appendRaw(entry); } catch (e) {
       if (this.failClosed) throw new Error(`audit log write failed (fail-closed): ${(e as Error).message}`);
       console.error("[hardtools] audit write failed:", (e as Error).message);
     }
+  }
+  /** One chained record; throws on any I/O problem. */
+  private appendRaw(entry: Record<string, unknown>): void {
+    const rec = { ts: new Date().toISOString(), seq: this.seq, ...entry, prev: this.prev };
+    const hash = sha(JSON.stringify(rec));
+    const line = JSON.stringify({ ...rec, hash }) + "\n";
+    const fd = this.open(fs.constants.O_WRONLY | fs.constants.O_APPEND);
+    try { fs.writeFileSync(fd, line); } finally { fs.closeSync(fd); }
+    this.seq++; this.prev = hash; this.bytes += Buffer.byteLength(line);
+  }
+  private rotate(): void {
+    const oldName = path.basename(this.cur), idx = this.segIdx + 1;
+    const nextName = `${this.base}.s${idx}.jsonl`, next = path.join(this.dir, nextName);
+    const nfd = fs.openSync(next, "wx", 0o600);   // exclusive: never adopt a pre-existing file
+    let nextId: fs.Stats;
+    try { nextId = fs.fstatSync(nfd); } finally { fs.closeSync(nfd); }
+    try { this.appendRaw({ ev: "segment_end", index: this.segIdx, next: nextName }); }
+    catch (e) { try { fs.unlinkSync(next); } catch { /* best effort */ } throw e; }
+    const sealedHead = this.prev, sealedEntries = this.seq;
+    this.cur = next; this.identity = nextId; this.segIdx = idx; this.bytes = 0; this.seq = 0; this.prev = ZERO;
+    this.snapshots.clear();   // export snapshots are byte offsets into the file that was just sealed
+    this.appendRaw({ ev: "segment_start", index: idx, prev_segment: oldName, prev_head: sealedHead, prev_entries: sealedEntries });
+    this.parent?.write({ ev: "segment_rotated", from: oldName, to: nextName, segment: nextName });
+    this.prune();
+  }
+  /** Opt-in retention: delete this chain's segments older than the newest `keep`. Default keeps everything. */
+  private prune(): void {
+    if (this.rotation.keep <= 0) return;
+    const removed: string[] = [];
+    for (let i = 0; i <= this.segIdx - this.rotation.keep; i++) {
+      const name = i === 0 ? `${this.base}.jsonl` : `${this.base}.s${i}.jsonl`;
+      try { fs.unlinkSync(path.join(this.dir, name)); removed.push(name); } catch { /* already gone */ }
+    }
+    if (removed.length) { try { this.appendRaw({ ev: "segments_pruned", files: removed }); } catch { /* non-critical */ } }
   }
   verify(): VerifyResult {
     const fd = this.open(fs.constants.O_RDONLY);
@@ -120,6 +175,48 @@ export function verifyAuditText(text: string, expectedHead?: string): VerifyResu
 }
 export function verifyAuditFile(file: string, expectedHead?: string): VerifyResult {
   return verifyAuditText(fs.readFileSync(file, "utf8"), expectedHead);
+}
+/**
+ * Verify a segment and every segment it links to (via `segment_end.next`). Starting at a later segment is
+ * allowed (older ones may have been pruned) and is reported as `anchoredAtSegment`. `expectedHead` applies
+ * to the last segment. A single plain file returns exactly what verifyAuditFile returns.
+ */
+export function verifyAuditChain(first: string, expectedHead?: string): ChainResult {
+  const dir = path.dirname(first);
+  type Rec = { ev?: string; hash: string; index?: number; next?: unknown; prev_segment?: unknown; prev_head?: unknown; prev_entries?: unknown };
+  let file = first, total = 0, segments = 0, anchored: number | undefined, prevInfo: { name: string; head: string; entries: number; index: number } | null = null;
+  const seen = new Set<string>();
+  for (;;) {
+    const name = path.basename(file);
+    const fail = (reason: string, extra: Partial<ChainResult> = {}): ChainResult =>
+      ({ ok: false, entries: total, reason, ...(segments > 1 && { segments }), ...(segments > 1 && { file: name }), ...extra });
+    if (seen.has(file) || seen.size > 100_000) return fail("segment links form a loop");
+    seen.add(file); segments++;
+    let text: string;
+    try { text = fs.readFileSync(file, "utf8"); } catch { return fail("segment file missing or unreadable"); }
+    const lines = text.split("\n"); if (lines.at(-1) === "") lines.pop();
+    const recs: Rec[] = []; for (const l of lines) { try { recs.push(JSON.parse(l)); } catch { /* verifyAuditText reports it */ } }
+    const last = recs.length === lines.length ? recs.at(-1) : undefined;
+    const next = last?.ev === "segment_end" && typeof last.next === "string" ? last.next : null;
+    const r = verifyAuditText(text, next ? undefined : expectedHead);
+    if (!r.ok) { total += r.entries; return fail(r.reason ?? "verification failed", { entries: total, ...(r.brokenAt !== undefined && { brokenAt: r.brokenAt }) }); }
+    const head = recs.at(-1)?.hash ?? ZERO, firstRec = recs[0];
+    const idx: number = firstRec?.ev === "segment_start" && Number.isInteger(firstRec.index) ? firstRec.index! : (prevInfo ? prevInfo.index + 1 : 0);
+    if (segments === 1) { if (firstRec?.ev === "segment_start") anchored = firstRec.index; }
+    else if (recs.length) {   // an empty next segment = the process ended right after sealing; nothing to link yet
+      const p = prevInfo!;
+      if (firstRec?.ev !== "segment_start" || firstRec.prev_segment !== p.name || firstRec.prev_head !== p.head
+        || firstRec.prev_entries !== p.entries || firstRec.index !== p.index + 1) {
+        total += r.entries; return fail("segment does not continue the previous one", { entries: total, brokenAt: 0 });
+      }
+    }
+    total += r.entries;
+    if (!next) break;
+    if (!SEGMENT_NAME.test(next) || path.basename(next) !== next) return fail("segment_end points outside the log directory");
+    prevInfo = { name, head, entries: r.entries, index: idx };
+    file = path.join(dir, next);
+  }
+  return { ok: true, entries: total, ...(segments > 1 && { segments }), ...(anchored !== undefined && { anchoredAtSegment: anchored }) };
 }
 export function summarize(v: unknown, max = 400): unknown {
   if (typeof v === "string") { const r = redact(v); return r.length > max ? r.slice(0, max) + `…(+${r.length - max})` : r; }
