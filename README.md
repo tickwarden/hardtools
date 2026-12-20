@@ -183,9 +183,9 @@ Manifest artık yalnızca zorunlu alanları değil, **kullanıcıdan istenen aya
 Manifestteki sunucular:
 
 - `hardtools` — yerel `stdio`, `node ${CLAUDE_PLUGIN_ROOT}/bundle/index.js`; yukarıdaki `env` değerleri `${user_config.…}` ile doldurulur. Bu kayıt `.mcp.json`'daki eşdeğerini eklenti içinde geçersiz kılar; `.mcp.json` eklenti dışı kullanım (düz `claude mcp add`, elle çalıştırma) için aynen durur.
-- `hardtools-remote` — `http`, adresi **sabit**: `https://hardtools-mcp.fly.dev/mcp` (şablon değil; böylece claude.ai özel bağdaştırıcı alanı gerçek adresle doluyor). Kimlik doğrulama OAuth 2.1 ile keşfedilir (RFC 9728/8414/7591 + PKCE); manifestte statik başlık yok. Kendi sunucunu kullanacaksan `claude mcp add --transport http hardtools https://<senin-adresin>/mcp`.
+- `hardtools-remote` — `http`, adresi `${user_config.server_url}` (varsayılan: `https://hardtools-mcp.fly.dev/mcp`; kurulumda değiştirilebilir). Kimlik doğrulama OAuth 2.1 ile keşfedilir (RFC 9728/8414/7591 + PKCE); manifestte statik başlık yok. Kendi sunucunu kullanacaksan `claude mcp add --transport http hardtools https://<senin-adresin>/mcp`.
 
-**Not:** `hardtools-remote` adresi artık `${user_config.…}` içermediği için claude.ai **Chat** de bu kaydı okuyabilir. Web sohbetinde yine de **Bağdaştırıcılar → Özel bağdaştırıcı ekle** ile `https://hardtools-mcp.fly.dev/mcp` adresini kullanabilirsin; OAuth akışı bağlanırken kendiliğinden başlar. Davranış değişikliği yalnızca açıkça kapatıldığında olur: `allow_local_tools` verilmezse sunucu eskisi gibi profil kurallarıyla yazma ve kabuk açar.
+**Not:** Uzak adres bir `user_config` şablonu olduğu için claude.ai özel bağdaştırıcı alanı bu kayıttan otomatik dolmayabilir. Web sohbetinde **Bağdaştırıcılar → Özel bağdaştırıcı ekle** ile `https://hardtools-mcp.fly.dev/mcp` (veya kendi adresin) elle girilmeli; OAuth akışı bağlanırken kendiliğinden başlar. Davranış değişikliği yalnızca açıkça kapatıldığında olur: `allow_local_tools` verilmezse sunucu eskisi gibi profil kurallarıyla yazma ve kabuk açar.
 
 ### Claude Desktop (stdio)
 `claude_desktop_config.example.json` içeriğini Desktop'un MCP yapılandırmasına ekle. Desktop'ta çalışma dizini proje olmadığı için `HARDTOOLS_ROOTS` **zorunlu** pratikte.

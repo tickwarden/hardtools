@@ -56,6 +56,12 @@
       "title": "Yayını otomatik yenile",
       "description": "Yalnızca GitHub Actions yayını için. Yenileme yeni adres ve token üretir; dosyaları taşımaz. Yerel sunucuyu etkilemez.",
       "default": false
+    },
+    "server_url": {
+      "type": "string",
+      "title": "Uzak MCP adresi",
+      "description": "hardtools-remote kaydının adresi (https://.../mcp). Varsayılan: hardtools-mcp.fly.dev. Kendi sunucunuzu kullanıyorsanız değiştirin.",
+      "default": "https://hardtools-mcp.fly.dev/mcp"
     }
   },
   "mcpServers": {
@@ -73,7 +79,7 @@
     },
     "hardtools-remote": {
       "type": "http",
-      "url": "https://hardtools-mcp.fly.dev/mcp"
+      "url": "${user_config.server_url}"
     }
   }
 }
