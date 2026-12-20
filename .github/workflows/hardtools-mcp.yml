@@ -64,7 +64,7 @@ on:
         type: string
         default: 'Ov23linkSoIzHlt2UF8m'
       oauth_flow:
-        description: 'GitHub giriş akışı: device (varsayılan; callback gerektirmez) veya web (yönlendirmeli; OAuth App callback URL''i bu run''ın adresine ayarlı olmalı).'
+        description: 'GitHub giriş akışı: device (varsayılan; callback gerektirmez). web şu an desteklenmiyor: tünel adresi her çalıştırmada değiştiği için run baştan hata verir; sabit HTTPS alan adı gelene kadar device kullanın.'
         type: choice
         options: [device, web]
         default: device
@@ -183,6 +183,10 @@ jobs:
       - name: Girdileri doğrula (yok sayılan ya da riskli seçenekler)
         run: |
           set -euo pipefail
+          if [ "$REQ_ACTION" = serve ] && [ "$REQ_OAUTH_FLOW" = web ]; then
+            echo '::error::oauth_flow=web bu altyapıda çalışmaz: quick tunnel adresi her çalıştırmada değişir, GitHub OAuth App callback’i ise elle güncellenmeden giriş reddedilir (redirect_uri hatası). device (varsayılan) kullanın. web için sabit bir HTTPS alan adı gerekir.'
+            exit 1
+          fi
           if [ "$REQ_WORKSPACE_HTTPS" = true ] && [ "$REQ_LOCAL_TOOLS" != true ]; then
             echo "::warning::allow_workspace_https yalnızca allow_local_tools ile birlikte etkindir; bu çalıştırmada kapalı kaldı."
           fi
