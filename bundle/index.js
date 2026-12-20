@@ -29680,6 +29680,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
 <li>Kaydet \u2192 makine yeniden ba\u015Flar (<b>Machines</b> \u2192 <b>Restart</b> de yeter).</li>
 <li>Bu sayfay\u0131 yenile ve anahtar\u0131 gir.</li>
 </ol>
+<p class="muted">GitHub Actions ile yay\u0131nl\u0131yorsan: repo \u2192 <b>Settings \u2192 Secrets and variables \u2192 Actions \u2192 Secrets</b> \u2192 <b>New repository secret</b>; ad <code>HARDTOOLS_OPERATOR_TOKEN</code> (variable olarak eklenmez), ard\u0131ndan <b>serve</b> i\u015Fini yeniden \xE7al\u0131\u015Ft\u0131r. Yeni ba\u011Flant\u0131 adresini de bu \xE7al\u0131\u015Ft\u0131rmadan al.</p>
 <p class="muted flush-bottom">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
 </div>
 <p class="muted"><a href="/local">yerel hesap</a> \xB7 <a href="/">panel</a></p>`;
@@ -30069,6 +30070,17 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
 <p class="muted mt">Allowlist a\xE7\u0131kken yaln\u0131zca listelenen alan adlar\u0131na ve yaln\u0131zca listelenen komutlara izin verilir.</p>
 </div>
 
+<div class="card">
+<h2 class="flush-top">Ara\xE7 b\xFCt\xE7eleri</h2>
+<p class="muted">Bu de\u011Ferler yaln\u0131zca profilin izin verdi\u011Fi s\u0131n\u0131r\u0131 <strong>a\u015Fa\u011F\u0131 \xE7eker</strong>; politika hi\xE7bir zaman gev\u015Fetilmez.</p>
+<label for="shareTtlMinutes">Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 s\xFCresi (dakika; 0 = ara\xE7 varsay\u0131lan\u0131)</label>
+<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
+<label for="shellMaxOutputBytes">Kabuk \xE7\u0131kt\u0131 b\xFCt\xE7esi (bayt; 0 = profil varsay\u0131lan\u0131)</label>
+<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
+<label for="scheduleMaxS">Zamanlanm\u0131\u015F \xE7a\u011Fr\u0131 i\xE7in en uzun gecikme (saniye, 0\u20133600)</label>
+<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
+</div>
+
 <p class="row"><button class="primary" type="submit">Kaydet</button><span class="muted">Son g\xFCncelleme: ${s.updatedAt ? esc2(new Date(s.updatedAt).toISOString().replace("T", " ").slice(0, 19)) : "\u2014"}</span></p>
 </form>
 
@@ -30082,17 +30094,6 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
   <input id="newCommand" name="addCommand" type="text" placeholder="\xF6r. git, node, git*, *">
   <p class="row mt"><button class="primary" type="submit" data-once>Komut ekle</button></p>
 </form>
-</div>
-
-<div class="card">
-<h2 class="flush-top">Ara\xE7 b\xFCt\xE7eleri</h2>
-<p class="muted">Bu de\u011Ferler yaln\u0131zca profilin izin verdi\u011Fi s\u0131n\u0131r\u0131 <strong>a\u015Fa\u011F\u0131 \xE7eker</strong>; politika hi\xE7bir zaman gev\u015Fetilmez.</p>
-<label for="shareTtlMinutes">Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 s\xFCresi (dakika; 0 = ara\xE7 varsay\u0131lan\u0131)</label>
-<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
-<label for="shellMaxOutputBytes">Kabuk \xE7\u0131kt\u0131 b\xFCt\xE7esi (bayt; 0 = profil varsay\u0131lan\u0131)</label>
-<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
-<label for="scheduleMaxS">Zamanlanm\u0131\u015F \xE7a\u011Fr\u0131 i\xE7in en uzun gecikme (saniye, 0\u20133600)</label>
-<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
 </div>
 
 <div class="card">
@@ -30147,9 +30148,9 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
     const allowedCommands = addCommand ? uniq([...cur.allowedCommands, addCommand]) : cur.allowedCommands;
     const allowedUrls = addUrl ? uniq([...cur.allowedUrls, addUrl]) : cur.allowedUrls;
     const networkEnabled = p.get("networkEnabled") === "1", allowlistEnabled = p.get("allowlistEnabled") === "1";
-    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? 0, 0, 60);
-    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? 0, 0, 1 << 20);
-    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? 3600, 0, 3600);
+    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? cur.shareTtlMinutes, 0, 60);
+    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? cur.shellMaxOutputBytes, 0, 1 << 20);
+    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? cur.scheduleMaxS, 0, 3600);
     this.o.store.patch(user, { disabledTools, networkEnabled, allowlistEnabled, allowedCommands, allowedUrls, shareTtlMinutes, shellMaxOutputBytes, scheduleMaxS }, user);
     this.o.audit?.({ ev: "settings_save", user, tools: ALL_TOOLS.length - disabledTools.length, network: networkEnabled, allowlist: allowlistEnabled });
     return this.redirect(res, origin);
