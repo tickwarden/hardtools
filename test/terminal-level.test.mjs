@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadPolicy, resolveTerminal, terminalWarnings } from "../dist/config.js";
+delete process.env.HARDTOOLS_TERMINAL_LEVEL; // test paketinin normal varsayılanını kaldır; burada seviyeler açıkça kurulur
 
 const load = (override, profile) => loadPolicy({ override, configPath: null, profile, roots: [process.cwd()] });
 
