@@ -7,13 +7,14 @@ import { fileURLToPath } from "node:url";
 import { render, listingValues, LISTING_ENV } from "./render-chatgpt-plugin.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+// Listeleme URL'leri sabit yazılmaz; CI'da GitHub secret'larından ortama geçirilir.
 const env = {
   HARDTOOLS_CHATGPT_DEVELOPER: "tickwarden",
   HARDTOOLS_CHATGPT_CATEGORY: "Productivity",
-  HARDTOOLS_CHATGPT_SUPPORT_URL: "https://ornek.com/destek",
-  HARDTOOLS_CHATGPT_PRIVACY_URL: "https://ornek.com/gizlilik",
-  HARDTOOLS_CHATGPT_TERMS_URL: "https://ornek.com/kosullar",
-  HARDTOOLS_CHATGPT_DEMO_URL: "https://ornek.com/demo",
+  HARDTOOLS_CHATGPT_SUPPORT_URL: process.env.HARDTOOLS_CHATGPT_SUPPORT_URL,
+  HARDTOOLS_CHATGPT_PRIVACY_URL: process.env.HARDTOOLS_CHATGPT_PRIVACY_URL,
+  HARDTOOLS_CHATGPT_TERMS_URL: process.env.HARDTOOLS_CHATGPT_TERMS_URL,
+  HARDTOOLS_CHATGPT_DEMO_URL: process.env.HARDTOOLS_CHATGPT_DEMO_URL,
 };
 const origin = "https://mcp.ornek.com";
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));

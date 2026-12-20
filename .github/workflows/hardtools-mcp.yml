@@ -117,10 +117,20 @@ jobs:
       - name: İzole kabuk test bağımlılığı
         run: bash scripts/install-worker.sh
       - run: npm test
-      - name: ChatGPT paket şablonlarını derle ve doğrula (.tpl → JSON)
-        run: node scripts/check-chatgpt-templates.mjs
         env:
           HT_REQUIRE_WORKER_TEST: '1'
+      - name: ChatGPT paket şablonlarını derle ve doğrula (.tpl → JSON)
+        env:
+          HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ secrets.HARDTOOLS_CHATGPT_SUPPORT_URL }}
+          HARDTOOLS_CHATGPT_PRIVACY_URL: ${{ secrets.HARDTOOLS_CHATGPT_PRIVACY_URL }}
+          HARDTOOLS_CHATGPT_TERMS_URL: ${{ secrets.HARDTOOLS_CHATGPT_TERMS_URL }}
+          HARDTOOLS_CHATGPT_DEMO_URL: ${{ secrets.HARDTOOLS_CHATGPT_DEMO_URL }}
+        run: |
+          if [ -z "$HARDTOOLS_CHATGPT_SUPPORT_URL" ] || [ -z "$HARDTOOLS_CHATGPT_PRIVACY_URL" ] || [ -z "$HARDTOOLS_CHATGPT_TERMS_URL" ] || [ -z "$HARDTOOLS_CHATGPT_DEMO_URL" ]; then
+            echo "ChatGPT listeleme secret'ları tanımlı değil; şablon adımı atlandı."
+            exit 0
+          fi
+          node scripts/check-chatgpt-templates.mjs
       - name: Dağıtılan bundle ile MCP, çalışma alanı ve OAuth testleri
         run: npm run test:bundle
         env:
@@ -351,20 +361,23 @@ jobs:
       - name: ChatGPT paketini üret (.codex-plugin/plugin.json)
         id: codex_plugin
         if: inputs.action == 'serve'
-        continue-on-error: true   # Paket eksikse ya da alan adı yoksa serve durmaz
+        continue-on-error: true   # Paket eksikse ya da secret yoksa serve durmaz
         env:
-          # Kalıcı HTTPS kökü (repo variable). Geçici tünel adresi derleyici tarafından reddedilir.
-          HARDTOOLS_PUBLIC_URL: ${{ vars.HARDTOOLS_PUBLIC_URL }}
+          # Yalnızca bu job: tünel adresi (geçici) kabul edilir; adres aşağıda log'dan alınır.
+          HARDTOOLS_ALLOW_TUNNEL: '1'
           HARDTOOLS_CHATGPT_DEVELOPER: ${{ vars.HARDTOOLS_CHATGPT_DEVELOPER }}
           HARDTOOLS_CHATGPT_CATEGORY: ${{ vars.HARDTOOLS_CHATGPT_CATEGORY }}
-          HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ vars.HARDTOOLS_CHATGPT_SUPPORT_URL }}
-          HARDTOOLS_CHATGPT_PRIVACY_URL: ${{ vars.HARDTOOLS_CHATGPT_PRIVACY_URL }}
-          HARDTOOLS_CHATGPT_TERMS_URL: ${{ vars.HARDTOOLS_CHATGPT_TERMS_URL }}
-          HARDTOOLS_CHATGPT_DEMO_URL: ${{ vars.HARDTOOLS_CHATGPT_DEMO_URL }}
+          HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ secrets.HARDTOOLS_CHATGPT_SUPPORT_URL }}
+          HARDTOOLS_CHATGPT_PRIVACY_URL: ${{ secrets.HARDTOOLS_CHATGPT_PRIVACY_URL }}
+          HARDTOOLS_CHATGPT_TERMS_URL: ${{ secrets.HARDTOOLS_CHATGPT_TERMS_URL }}
+          HARDTOOLS_CHATGPT_DEMO_URL: ${{ secrets.HARDTOOLS_CHATGPT_DEMO_URL }}
         run: |
           set -uo pipefail
-          if [ -z "$HARDTOOLS_PUBLIC_URL" ]; then
-            echo "::notice::HARDTOOLS_PUBLIC_URL tanımlı değil; ChatGPT paketi üretilmedi."
+          # Tünel adresi "Start tunnel" adımının cloudflared log'undan alınır (aynı runner).
+          HARDTOOLS_PUBLIC_URL="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/cloudflared.log" | head -n1 || true)"
+          export HARDTOOLS_PUBLIC_URL
+          if [ -z "$HARDTOOLS_PUBLIC_URL" ] || [ -z "$HARDTOOLS_CHATGPT_SUPPORT_URL" ] || [ -z "$HARDTOOLS_CHATGPT_PRIVACY_URL" ] || [ -z "$HARDTOOLS_CHATGPT_TERMS_URL" ] || [ -z "$HARDTOOLS_CHATGPT_DEMO_URL" ]; then
+            echo "::notice::Tünel adresi ya da ChatGPT listeleme secret'ları eksik; paket üretilmedi."
             exit 0
           fi
           out="$RUNNER_TEMP/chatgpt"

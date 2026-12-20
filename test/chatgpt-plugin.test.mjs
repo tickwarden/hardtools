@@ -38,6 +38,19 @@ test("chatgpt plugin: endpoints come from live discovery and must share the orig
   await assert.rejects(discover(origin, down), /HTTP 503/);
 });
 
+test("chatgpt plugin: temporary tunnel host is accepted only with HARDTOOLS_ALLOW_TUNNEL=1", () => {
+  const url = "https://abc-def.trycloudflare.com";
+  const prev = process.env.HARDTOOLS_ALLOW_TUNNEL;
+  try {
+    delete process.env.HARDTOOLS_ALLOW_TUNNEL;
+    assert.throws(() => parsePublicOrigin(url), /Geçici tünel/);
+    process.env.HARDTOOLS_ALLOW_TUNNEL = "1";
+    assert.equal(parsePublicOrigin(url), url);
+  } finally {
+    if (prev === undefined) delete process.env.HARDTOOLS_ALLOW_TUNNEL; else process.env.HARDTOOLS_ALLOW_TUNNEL = prev;
+  }
+});
+
 test("chatgpt plugin: missing listing fields fail instead of leaving placeholders", () => {
   assert.throws(() => listingValues({}), /HARDTOOLS_CHATGPT_DEVELOPER/);
   assert.throws(() => listingValues({ ...env, HARDTOOLS_CHATGPT_PRIVACY_URL: "http://ornek.com" }), /https/);

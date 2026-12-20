@@ -21,14 +21,14 @@ export const LISTING_ENV = {
 };
 const HTTPS_FIELDS = ["SUPPORT_URL", "PRIVACY_POLICY_URL", "TERMS_URL", "DEMO_VIDEO_URL"];
 
-/** Yalnızca kalıcı HTTPS kökünü kabul eder; geçici tünel adreslerini reddeder. */
+/** Yalnızca kalıcı HTTPS kökünü kabul eder; geçici tünel adreslerini yalnızca HARDTOOLS_ALLOW_TUNNEL=1 iken kabul eder. */
 export function parsePublicOrigin(raw) {
   let u;
   try { u = new URL(String(raw ?? "").trim()); } catch { throw new Error("HARDTOOLS_PUBLIC_URL geçerli bir URL değil"); }
   if (u.protocol !== "https:") throw new Error("HARDTOOLS_PUBLIC_URL https olmalı");
   if (u.search || u.hash || u.username || u.password) throw new Error("HARDTOOLS_PUBLIC_URL yalnızca kök adres olmalı (sorgu, parça veya kimlik bilgisi yok)");
   if (u.pathname !== "/") throw new Error("HARDTOOLS_PUBLIC_URL yol içermemeli; örnek: https://mcp.ornek.com");
-  if (u.hostname.endsWith(".trycloudflare.com")) throw new Error("Geçici tünel adresi kullanılamaz; kalıcı bir alan adı verin");
+  if (u.hostname.endsWith(".trycloudflare.com") && process.env.HARDTOOLS_ALLOW_TUNNEL !== "1") throw new Error("Geçici tünel adresi kullanılamaz; kalıcı bir alan adı verin (yalnızca serve job'u HARDTOOLS_ALLOW_TUNNEL=1 ile kabul eder)");
   return u.origin;
 }
 
