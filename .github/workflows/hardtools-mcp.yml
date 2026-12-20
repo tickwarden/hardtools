@@ -60,9 +60,9 @@ on:
         options: [balanced, strict, open]
         default: balanced
       oauth_client_id:
-        description: 'GitHub OAuth App Client ID (isteğe bağlı; sır gerekmez, device flow). Boşsa yalnız bağlantı kartı anahtarı kullanılır.'
+        description: 'GitHub OAuth App Client ID (sır gerekmez, device flow). Boş bırakılırsa /authorize GitHub girişi yerine yalnızca erişim token''ı ister.'
         type: string
-        default: ''
+        default: 'Ov23linkSoIzHlt2UF8m'
       oauth_flow:
         description: 'GitHub giriş akışı: device (varsayılan; callback gerektirmez) veya web (yönlendirmeli; OAuth App callback URL''i bu run''ın adresine ayarlı olmalı).'
         type: choice
@@ -197,6 +197,9 @@ jobs:
           fi
           if [ "$REQ_PROFILE" = open ]; then
             echo "::warning::open profili en geniş araç setini açar; yalnızca bilerek seçildiyse kullan."
+          fi
+          if [ "$REQ_ACTION" = serve ] && [ -z "$REQ_OAUTH_CLIENT_ID" ]; then
+            echo "::warning::GitHub girişi KAPALI (oauth_client_id boş). /authorize yalnızca erişim token'ı ister; GitHub ile giriş için Client ID girin."
           fi
 
       - uses: actions/download-artifact@v7
