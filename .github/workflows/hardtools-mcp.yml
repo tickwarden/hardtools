@@ -55,7 +55,7 @@ on:
         type: boolean
         default: false
       profile:
-        description: 'Yayın profili: strict (en kısıtlı), balanced (varsayılan), open (en geniş).'
+        description: 'Yayın profili: strict (en kısıtlı; yerel araçlarla kullanılamaz), balanced (varsayılan), open (en geniş).'
         type: choice
         options: [balanced, strict, open]
         default: balanced
@@ -211,6 +211,10 @@ jobs:
             balanced|strict|open) ;;
             *) echo "::error::Geçersiz profil: $REQ_PROFILE"; exit 1 ;;
           esac
+          if [ "$REQ_ACTION" = serve ] && [ "$REQ_LOCAL_TOOLS" = true ] && [ "$REQ_PROFILE" = strict ]; then
+            echo "::error::strict profilinde yerel araçlar (çalışma alanı kabuğu) ve genel HTTPS çalışmaz; profili balanced seçin ya da allow_local_tools'u kapatın."
+            exit 1
+          fi
           if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
             [[ "$REQ_OAUTH_CLIENT_ID" =~ ^[A-Za-z0-9._-]{8,64}$ ]] || { echo "::error::oauth_client_id geçerli bir GitHub Client ID değil."; exit 1; }
             if [ -n "$REQ_OAUTH_LOGINS" ]; then
@@ -335,7 +339,10 @@ jobs:
 
           ready=0
           for _ in $(seq 1 30); do
-            kill -0 "$NODE_PID" 2>/dev/null || { echo "::error::MCP sunucusu çöktü"; exit 1; }
+            kill -0 "$NODE_PID" 2>/dev/null || {
+              # Tam log'u basma: invite bağlantısı token içerir. Yalnız hata satırları, invite yolu gizli.
+              grep -iE 'fatal|error' "$RUNNER_TEMP/node.log" | sed -E 's#/invite/[^ ]*#/invite/<gizli>#g' | head -n 5 || true
+              echo "::error::MCP sunucusu çöktü (nedeni yukarıdaki fatal/error satırında)"; exit 1; }
             if (exec 3<>"/dev/tcp/127.0.0.1/$MCP_PORT") 2>/dev/null; then ready=1; break; fi
             sleep 1
           done
