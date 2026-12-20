@@ -43,3 +43,26 @@ test("terminal: resolveTerminal without config uses profile defaults", () => {
   assert.equal(resolveTerminal("open", undefined).level, "normal");
   assert.equal(resolveTerminal("strict", undefined).level, "custom");
 });
+
+test("terminal: HARDTOOLS_TERMINAL_LEVEL overrides file; root still needs open", () => {
+  const prev = process.env.HARDTOOLS_TERMINAL_LEVEL;
+  try {
+    process.env.HARDTOOLS_TERMINAL_LEVEL = "root";
+    assert.throws(() => load({}, "balanced"), /yalnız "open"/);
+    assert.equal(load({}, "open").terminal.level, "root");
+    process.env.HARDTOOLS_TERMINAL_LEVEL = "admin";
+    assert.throws(() => load({}, "open"), /geçersiz/);
+  } finally {
+    if (prev === undefined) delete process.env.HARDTOOLS_TERMINAL_LEVEL; else process.env.HARDTOOLS_TERMINAL_LEVEL = prev;
+  }
+});
+
+test("terminal: HARDTOOLS_TERMINAL_ALLOW_DOMAINS feeds the network allowlist", () => {
+  const prev = process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS;
+  try {
+    process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS = "api.github.com, registry.npmjs.org";
+    assert.deepEqual(load({}, "open").terminal.network.allowDomains, ["api.github.com", "registry.npmjs.org"]);
+  } finally {
+    if (prev === undefined) delete process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS; else process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS = prev;
+  }
+});

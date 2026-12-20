@@ -17259,7 +17259,15 @@ function loadPolicy(opts = {}) {
   }
   const custom2 = profile === "custom" ? resolveCustom(o.custom) : void 0;
   const baseProfile = custom2 ? custom2.extends ?? "balanced" : profile;
-  const terminal = resolveTerminal(baseProfile, o.terminal);
+  let termRaw = o.terminal;
+  const termLevel = (process.env.HARDTOOLS_TERMINAL_LEVEL ?? "").trim();
+  if (termLevel) {
+    if (!["normal", "root", "custom"].includes(termLevel)) throw new Error(`hardtools: HARDTOOLS_TERMINAL_LEVEL ge\xE7ersiz: ${termLevel}`);
+    termRaw = { ...termRaw ?? {}, level: termLevel };
+  }
+  const termDomains = (process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS ?? "").split(",").map((d) => d.trim()).filter(Boolean);
+  if (termDomains.length) termRaw = { ...termRaw ?? {}, network: { ...termRaw?.network ?? {}, allowDomains: termDomains } };
+  const terminal = resolveTerminal(baseProfile, termRaw);
   const base = custom2 ? custom2.extends ? PROFILES[custom2.extends] : CUSTOM_BASE : PROFILES[profile];
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path3.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
   const roots = validateRoots(rootsIn, profile === "custom" ? "strict" : profile);

@@ -306,7 +306,16 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   }
   const custom = profile === "custom" ? resolveCustom(o.custom) : undefined;
   const baseProfile: BuiltinProfile = custom ? (custom.extends ?? "balanced") : (profile as BuiltinProfile);
-  const terminal = resolveTerminal(baseProfile, o.terminal);
+  // PR-2: CI/ortam üzerinden seviye ve alan adı listesi (dosya değerlerini geçersiz kılar).
+  let termRaw: Partial<z.infer<typeof TerminalSchema>> | undefined = o.terminal;
+  const termLevel = (process.env.HARDTOOLS_TERMINAL_LEVEL ?? "").trim();
+  if (termLevel) {
+    if (!["normal", "root", "custom"].includes(termLevel)) throw new Error(`hardtools: HARDTOOLS_TERMINAL_LEVEL geçersiz: ${termLevel}`);
+    termRaw = { ...(termRaw ?? {}), level: termLevel as TerminalLevel };
+  }
+  const termDomains = (process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS ?? "").split(",").map(d => d.trim()).filter(Boolean);
+  if (termDomains.length) termRaw = { ...(termRaw ?? {}), network: { ...(termRaw?.network ?? {}), allowDomains: termDomains } };
+  const terminal = resolveTerminal(baseProfile, termRaw);
   const base = custom ? (custom.extends ? PROFILES[custom.extends] : CUSTOM_BASE) : PROFILES[profile as BuiltinProfile];
 
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
