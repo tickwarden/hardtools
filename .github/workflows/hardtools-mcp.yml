@@ -117,10 +117,20 @@ jobs:
       - name: İzole kabuk test bağımlılığı
         run: bash scripts/install-worker.sh
       - run: npm test
-      - name: ChatGPT paket şablonlarını derle ve doğrula (.tpl → JSON)
-        run: node scripts/check-chatgpt-templates.mjs
         env:
           HT_REQUIRE_WORKER_TEST: '1'
+      - name: ChatGPT paket şablonlarını derle ve doğrula (.tpl → JSON)
+        env:
+          HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ secrets.HARDTOOLS_CHATGPT_SUPPORT_URL }}
+          HARDTOOLS_CHATGPT_PRIVACY_URL: ${{ secrets.HARDTOOLS_CHATGPT_PRIVACY_URL }}
+          HARDTOOLS_CHATGPT_TERMS_URL: ${{ secrets.HARDTOOLS_CHATGPT_TERMS_URL }}
+          HARDTOOLS_CHATGPT_DEMO_URL: ${{ secrets.HARDTOOLS_CHATGPT_DEMO_URL }}
+        run: |
+          if [ -z "$HARDTOOLS_CHATGPT_SUPPORT_URL" ] || [ -z "$HARDTOOLS_CHATGPT_PRIVACY_URL" ] || [ -z "$HARDTOOLS_CHATGPT_TERMS_URL" ] || [ -z "$HARDTOOLS_CHATGPT_DEMO_URL" ]; then
+            echo "ChatGPT listeleme secret'ları tanımlı değil; şablon adımı atlandı."
+            exit 0
+          fi
+          node scripts/check-chatgpt-templates.mjs
       - name: Dağıtılan bundle ile MCP, çalışma alanı ve OAuth testleri
         run: npm run test:bundle
         env:
