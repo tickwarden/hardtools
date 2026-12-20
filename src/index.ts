@@ -421,7 +421,7 @@ async function main() {
       for await (const c of req) { size += (c as Buffer).length; if (size > 1_000_000) return send(413, "body too large"); chunks.push(c as Buffer); }
       let body: unknown; try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return send(400, "invalid JSON"); }
       // POST'u zaten doğruladık, yönlendirdik ve sınırladık. SDK'nın Web taşımasını
-      // directly instead of reparsing an arbitrary incoming URL with a second HTTP framework.
+      // doğrudan kullanıyoruz; rastgele gelen URL'yi ikinci bir HTTP çerçevesiyle yeniden ayrıştırmak yerine.
       const origin = oauth.origin(req);
       // Araç kısıtı yalnızca adsız public kimliğe uygulanır; /c/<anahtar> kimliği her zaman tam settir.
       // Oturum (sohbet) kimliği: initialize isteğinde üretilir, sonraki isteklerde başlıkta geri gelir.

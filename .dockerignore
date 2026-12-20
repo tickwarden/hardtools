@@ -7,6 +7,7 @@ test
 uploads
 *.log
 .ht-trash
-harttools-*.txt
-harttools-*.zip
+hardtools-*.txt
+hardtools-*.zip
 deploy/fly/.env.local
+deploy/fly/.env.github
