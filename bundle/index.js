@@ -18062,6 +18062,8 @@ var PolicyAdmin = class {
     if (!parsed.ok) return bad(parsed.errors);
     const errors = validateData(parsed.data, this.o.knownTools);
     if (errors.length) return bad(errors);
+    const term = parsed.data.terminal;
+    if (term?.level === "root") return bad(['terminal.level "root" panelden verilemez; yaln\u0131z terminal (CLI) veya CI \xFCzerinden ayarlanabilir']);
     let after;
     try {
       after = previewEffective(parsed.data, this.o.running.roots);
@@ -18200,6 +18202,858 @@ ${p.loosens.length ? `<label class="check"><input type="checkbox" name="confirm_
   }
   const help = `<p class="muted">Ayn\u0131 dosya terminalden de y\xF6netilir: <code>hardtools --policy explain</code>, <code>set</code>, <code>add</code>, <code>validate</code>, <code>lock</code>. Politika hi\xE7bir MCP arac\u0131ndan de\u011Fi\u015Ftirilemez.</p>`;
   return `${head}${notice}${status}${lint}${editor}${preview}${help}${back}`;
+}
+
+// src/workspace-shell.ts
+import fs7 from "node:fs";
+import os4 from "node:os";
+import path6 from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+
+// src/workspace-egress.ts
+import dns2 from "node:dns/promises";
+import fs6 from "node:fs";
+import http2 from "node:http";
+import net2 from "node:net";
+import os3 from "node:os";
+
+// src/net.ts
+import dns from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import zlib from "node:zlib";
+
+// src/match.ts
+function hasWildcard(pattern) {
+  return pattern.includes("*") || pattern.includes("?");
+}
+function globMatch(pattern, value) {
+  if (pattern === "*") return true;
+  if (!hasWildcard(pattern)) return pattern === value;
+  let re = "^";
+  for (const ch of pattern) {
+    if (ch === "*") re += ".*";
+    else if (ch === "?") re += ".";
+    else re += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  re += "$";
+  try {
+    return new RegExp(re, "i").test(value);
+  } catch {
+    return false;
+  }
+}
+function anyMatch(patterns, value) {
+  return patterns.some((p) => globMatch(p, value));
+}
+
+// src/version.ts
+var VERSION = "1.5.45";
+
+// src/net.ts
+var blocked = new net.BlockList();
+for (const [a, bits] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4]
+]) blocked.addSubnet(a, bits, "ipv4");
+for (const [a, bits] of [
+  ["::", 128],
+  ["::1", 128],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
+  ["2001:db8::", 32],
+  ["64:ff9b::", 96],
+  ["2002::", 16],
+  ["100::", 64]
+]) blocked.addSubnet(a, bits, "ipv6");
+function isBlockedIp(ip) {
+  const bare = ip.replace(/^\[|\]$/g, "");
+  if (net.isIPv4(bare)) return blocked.check(bare, "ipv4");
+  if (net.isIPv6(bare)) return blocked.check(bare, "ipv6");
+  return true;
+}
+function isLoopback(ip) {
+  const bare = ip.replace(/^\[|\]$/g, "");
+  return net.isIPv4(bare) ? bare.startsWith("127.") : bare === "::1";
+}
+function hostAllowed(policy, host) {
+  const h = host.toLowerCase().replace(/\.$/, "");
+  const match = (d) => {
+    const raw = d.toLowerCase().trim();
+    if (!raw) return false;
+    if (raw === "*") return true;
+    if (hasWildcard(raw) && globMatch(raw, h)) return true;
+    const x = raw.replace(/^\*?\./, "");
+    return h === x || h.endsWith("." + x);
+  };
+  if (policy.net.denyDomains.some(match)) throw new PolicyError("domain_denied", `alan ad\u0131 politika taraf\u0131ndan engellendi: ${h}`);
+  if (policy.net.allowDomains.length === 0) {
+    if (policy.net.requireAllowDomains) throw new PolicyError("allowlist_required", "bu profil, ht_fetch kullan\u0131lmadan \xF6nce net.allowDomains yap\u0131land\u0131r\u0131lmas\u0131n\u0131 gerektirir");
+    return;
+  }
+  if (!policy.net.allowDomains.some(match)) throw new PolicyError("domain_not_allowed", `alan ad\u0131 net.allowDomains i\xE7inde de\u011Fil: ${h}`);
+}
+function addrAllowed(policy, hostname, addr, port) {
+  if (!isBlockedIp(addr)) return true;
+  const hn = hostname.toLowerCase();
+  const isLocalName = hn === "localhost" || hn.endsWith(".localhost") || net.isIP(hn.replace(/^\[|\]$/g, "")) !== 0;
+  return isLoopback(addr) && isLocalName && policy.net.loopbackPorts.includes(port);
+}
+function checkUrl(policy, u) {
+  if (!policy.net.enabled) throw new PolicyError("net_disabled", "a\u011F eri\u015Fimi politika taraf\u0131ndan kapat\u0131lm\u0131\u015F");
+  const scheme = u.protocol.replace(":", "");
+  if (!policy.net.schemes.includes(scheme)) throw new PolicyError("scheme_denied", `\u015Femaya izin verilmiyor: ${u.protocol}`);
+  if (u.username || u.password) throw new PolicyError("credentials_in_url", "g\xF6m\xFCl\xFC kimlik bilgisi i\xE7eren URL'ler reddedilir");
+  const port = u.port ? Number(u.port) : scheme === "https" ? 443 : 80;
+  if (policy.net.ports.length && !policy.net.ports.includes(port) && !policy.net.loopbackPorts.includes(port))
+    throw new PolicyError("port_denied", `ba\u011Flant\u0131 noktas\u0131na izin verilmiyor: ${port}`);
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (!host) throw new PolicyError("bad_url", "missing host");
+  hostAllowed(policy, host);
+  if (net.isIP(host) && !addrAllowed(policy, host, host, port))
+    throw new PolicyError("private_address", `adres \xF6zel/ayr\u0131lm\u0131\u015F ve beyaz listede de\u011Fil: ${host}`);
+  return { host, port };
+}
+function validatedLookup(policy, port) {
+  return (hostname, options, cb) => {
+    dns.lookup(hostname, { all: true, verbatim: true }, (err, addrs) => {
+      if (err) return cb(err);
+      if (!addrs.length) return cb(new Error("no address"));
+      for (const a of addrs) {
+        if (!addrAllowed(policy, hostname, a.address, port))
+          return cb(new PolicyError("private_address", `ana makine \xF6zel/ayr\u0131lm\u0131\u015F bir adrese (${a.address}) \xE7\xF6z\xFCl\xFCyor ve beyaz listede de\u011Fil`));
+      }
+      if (options && options.all) cb(null, addrs);
+      else cb(null, addrs[0].address, addrs[0].family);
+    });
+  };
+}
+function requestOnce(policy, url, deadline, accept) {
+  const { port } = checkUrl(policy, url);
+  if (Date.now() >= deadline) throw new PolicyError("request_timeout", "network time budget exhausted");
+  return new Promise((resolve, reject) => {
+    const mod = url.protocol === "https:" ? https : http;
+    const remaining = Math.max(1, deadline - Date.now());
+    const req = mod.request({
+      protocol: url.protocol,
+      hostname: url.hostname.replace(/^\[|\]$/g, ""),
+      port,
+      path: url.pathname + url.search,
+      method: "GET",
+      agent: false,
+      lookup: validatedLookup(policy, port),
+      headers: {
+        "User-Agent": `hardtools/${VERSION} (https://github.com/tickwarden/hardtools; MCP)`,
+        "Accept": accept,
+        "Accept-Encoding": "gzip, deflate, br",
+        "Connection": "close"
+      }
+    }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode ?? 0) && res.headers.location) {
+        resolve({ status: res.statusCode, headers: res.headers, url, truncated: false, body: Buffer.alloc(0) });
+        res.destroy();
+        return;
+      }
+      const max = policy.net.maxBytes;
+      let stream = res;
+      const enc = String(res.headers["content-encoding"] ?? "identity").toLowerCase();
+      if (enc === "gzip" || enc === "x-gzip") stream = res.pipe(zlib.createGunzip());
+      else if (enc === "deflate") stream = res.pipe(zlib.createInflate());
+      else if (enc === "br") stream = res.pipe(zlib.createBrotliDecompress());
+      else if (enc !== "identity") {
+        res.destroy();
+        return reject(new PolicyError("unsupported_encoding", `unsupported content-encoding: ${enc}`));
+      }
+      const chunks = [];
+      let size = 0;
+      let truncated = false;
+      stream.on("data", (c) => {
+        if (truncated) return;
+        size += c.length;
+        if (size > max) {
+          chunks.push(c.subarray(0, c.length - (size - max)));
+          truncated = true;
+          req.destroy();
+          stream.destroy();
+          finish();
+        } else chunks.push(c);
+      });
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks), url, truncated });
+      };
+      stream.on("end", finish);
+      stream.on("error", (e) => {
+        if (!done) {
+          done = true;
+          reject(e);
+        }
+      });
+      res.on("error", (e) => {
+        if (!done) {
+          done = true;
+          reject(e);
+        }
+      });
+    });
+    const clock = setTimeout(() => req.destroy(new Error("request timed out")), remaining);
+    req.once("close", () => clearTimeout(clock));
+    req.on("error", reject);
+    req.end();
+  });
+}
+var caches = /* @__PURE__ */ new WeakMap();
+var INJECTION_HINTS = [
+  ["instruction-override phrase", /ignore (?:all |any )?(?:the )?(?:previous|prior|above|earlier) (?:instructions|prompts|messages)/i],
+  ["system-prompt impersonation", /<\s*\/?\s*(?:system|assistant|instructions?)\s*>|\[\s*system\s*\]/i],
+  ["role reassignment", /\byou are now (?:a|an|the)\b/i],
+  ["concealment request", /do not (?:tell|inform|mention (?:this )?to) the user/i],
+  ["exfiltration request", /(?:send|post|upload|exfiltrate|email)\b.{0,60}\b(?:api[_ -]?key|token|password|secret|credentials|\.env|ssh key)/i]
+];
+var ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+function decodeEntities(t) {
+  return t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const cp = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      try {
+        return String.fromCodePoint(cp);
+      } catch {
+        return " ";
+      }
+    }
+    return ENT[e.toLowerCase()] ?? m;
+  });
+}
+function htmlToText(html) {
+  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
+  let t = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|template|svg|iframe)\b[\s\S]*?<\/\1>/gi, " ");
+  t = t.replace(/<\s*(br|\/p|\/div|\/li|\/tr|\/h[1-6]|\/section|\/article|\/pre|\/table)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ");
+  t = decodeEntities(t);
+  t = t.replace(/[ \t\f\v\r]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { title: title ? decodeEntities(title).replace(/\s+/g, " ").trim() : void 0, text: t };
+}
+var TEXTUAL = /^(text\/|application\/(json|xml|javascript|x-javascript|ecmascript|yaml|x-yaml|xhtml\+xml|toml)|.+\+(json|xml))/i;
+async function fetchBytes(policy, initialUrl, options = {}) {
+  const deadline = Math.min(options.deadline ?? Infinity, Date.now() + policy.net.timeoutMs);
+  let url = initialUrl;
+  const redirects = [];
+  let resp;
+  for (let hop = 0; hop <= policy.net.maxRedirects; hop++) {
+    options.validateHop?.(url);
+    const r = await requestOnce(policy, url, deadline, options.accept ?? "text/html,application/xhtml+xml,application/json,text/plain,*/*;q=0.5");
+    if ([301, 302, 303, 307, 308].includes(r.status) && r.headers.location) {
+      let next;
+      try {
+        next = new URL(String(r.headers.location), url);
+      } catch {
+        throw new PolicyError("bad_redirect", "invalid redirect target");
+      }
+      redirects.push(next.toString());
+      url = next;
+      continue;
+    }
+    resp = r;
+    break;
+  }
+  if (!resp) throw new PolicyError("too_many_redirects", `exceeded ${policy.net.maxRedirects} redirects`);
+  return { response: resp, redirects };
+}
+async function safeFetch(policy, rawUrl) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new PolicyError("bad_url", "invalid URL");
+  }
+  let cache = caches.get(policy);
+  if (!cache) caches.set(policy, cache = /* @__PURE__ */ new Map());
+  const key = url.toString();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < policy.net.cacheTtlSec * 1e3) {
+    checkUrl(policy, url);
+    for (const hop of hit.res.redirects) checkUrl(policy, new URL(hop));
+    return { ...hit.res, fromCache: true };
+  }
+  const { response: resp, redirects } = await fetchBytes(policy, url);
+  url = resp.url;
+  const ctype = String(resp.headers["content-type"] ?? "application/octet-stream");
+  const mime2 = ctype.split(";")[0].trim().toLowerCase();
+  if (!TEXTUAL.test(mime2)) throw new PolicyError("unsupported_content_type", `refusing non-text content-type: ${mime2} (${resp.body.length} bytes)`);
+  const charset = /charset=([^;\s]+)/i.exec(ctype)?.[1]?.replace(/["']/g, "") ?? "utf-8";
+  let decoded;
+  try {
+    decoded = new TextDecoder(charset).decode(resp.body);
+  } catch {
+    decoded = new TextDecoder("utf-8").decode(resp.body);
+  }
+  let title;
+  let text = decoded;
+  if (/html/.test(mime2)) ({ title, text } = htmlToText(decoded));
+  const warnings = [];
+  for (const [name, rx] of INJECTION_HINTS) if (rx.test(text)) warnings.push(`possible prompt-injection content (${name}) \u2014 heuristic, not proof`);
+  if (resp.truncated) warnings.push(`download truncated at ${policy.net.maxBytes} bytes`);
+  if (resp.status >= 400) warnings.push(`HTTP ${resp.status}`);
+  const result = { finalUrl: url.toString(), status: resp.status, contentType: mime2, title, text, bytes: resp.body.length, truncatedDownload: resp.truncated, redirects, warnings, fromCache: false };
+  if (policy.net.cacheTtlSec > 0 && resp.status < 400) {
+    cache.set(key, { at: Date.now(), res: result });
+    if (cache.size > 64) cache.delete(cache.keys().next().value);
+  }
+  return result;
+}
+function injectionWarnings(text) {
+  const out = [];
+  for (const [name, rx] of INJECTION_HINTS) if (rx.test(text)) out.push(`possible prompt-injection content (${name}) \u2014 heuristic, not proof`);
+  return out;
+}
+async function fetchDocument(policy, rawUrl) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new PolicyError("bad_url", "invalid URL");
+  }
+  const { response: resp, redirects } = await fetchBytes(policy, url, {
+    accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"
+  });
+  url = resp.url;
+  const ctype = String(resp.headers["content-type"] ?? "");
+  const mime2 = ctype.split(";")[0].trim().toLowerCase();
+  if (!/^text\/html$|^application\/xhtml\+xml$/.test(mime2)) {
+    throw new PolicyError(
+      "unsupported_content_type",
+      `ht_fetch_html yaln\u0131zca HTML d\xF6nd\xFCr\xFCr (gelen: ${mime2 || "bilinmiyor"}). D\xFCz metin i\xE7in ht_fetch kullan.`
+    );
+  }
+  const charset = /charset=([^;\s]+)/i.exec(ctype)?.[1]?.replace(/["']/g, "") ?? "utf-8";
+  let html;
+  try {
+    html = new TextDecoder(charset).decode(resp.body);
+  } catch {
+    html = new TextDecoder("utf-8").decode(resp.body);
+  }
+  return {
+    finalUrl: url.toString(),
+    status: resp.status,
+    contentType: mime2,
+    charset,
+    html,
+    bytes: resp.body.length,
+    truncatedDownload: resp.truncated,
+    redirects,
+    headers: resp.headers
+  };
+}
+
+// src/workspace-egress.ts
+var deny = () => new PolicyError("workspace_https_denied", "hedef izinli bir genel HTTPS u\xE7 noktas\u0131 de\u011Fil");
+var global6 = new net2.BlockList();
+global6.addSubnet("2000::", 3, "ipv6");
+var special = new net2.BlockList();
+special.addAddress("168.63.129.16");
+for (const a of ["192.31.196.0", "192.52.193.0", "192.88.99.0", "192.175.48.0"]) special.addSubnet(a, 24, "ipv4");
+special.addSubnet("2001::", 23, "ipv6");
+special.addSubnet("3fff::", 20, "ipv6");
+special.addSubnet("2620:4f:8000::", 48, "ipv6");
+function requireWorkspaceHttps(p) {
+  if (p.shellWorker !== "workspace" || !p.shell.enabled || !p.workspaceHttps || !p.net.enabled || !p.net.schemes.includes("https") || p.net.ports.length > 0 && !p.net.ports.includes(443) || p.net.requireAllowDomains && !p.net.allowDomains.length)
+    throw new PolicyError("workspace_https_unavailable", "etkin bir \xE7al\u0131\u015Fma alan\u0131 kabu\u011Fu ve genel HTTPS:443'e izin veren bir politika gerekli");
+}
+var resolving = 0;
+async function lookupHost(host) {
+  if (resolving >= 16) throw deny();
+  resolving++;
+  try {
+    return await dns2.lookup(host + ".", { all: true, verbatim: true });
+  } finally {
+    resolving--;
+  }
+}
+async function workspacePeer(p, authority) {
+  requireWorkspaceHttps(p);
+  if (authority.length > 260 || !/^(?:[a-z0-9.-]+|\[[a-f0-9:.]+\]):443$/i.test(authority)) throw deny();
+  const url = new URL(`https://${authority}/`);
+  const { host: raw } = checkUrl(p, url);
+  const host = raw.toLowerCase().replace(/\.$/, "");
+  const family = net2.isIP(host);
+  if (!family && (!host.includes(".") || host.split(".").some((s) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)) || /(?:^|\.)(?:localhost|local|localdomain|internal|home\.arpa)$/.test(host))) throw deny();
+  const records = family ? [{ address: host, family }] : await lookupHost(host);
+  const self = new net2.BlockList();
+  for (const a of Object.values(os3.networkInterfaces()).flat()) if (a) {
+    const f = a.family === "IPv6" ? "ipv6" : "ipv4", ip = a.address.split("%")[0];
+    self.addAddress(ip, f);
+    if (a.cidr) self.addSubnet(ip, Number(a.cidr.split("/")[1]), f);
+  }
+  if (!records.length || !records.every((r) => {
+    const f = r.family === 6 ? "ipv6" : "ipv4";
+    return net2.isIP(r.address) === r.family && !r.address.includes("%") && (r.family === 4 || global6.check(r.address, "ipv6")) && !isBlockedIp(r.address) && !special.check(r.address, f) && !self.check(r.address, f);
+  })) throw deny();
+  return records.find((r) => r.family === 4) ?? records[0];
+}
+async function openWorkspaceEgress(p) {
+  requireWorkspaceHttps(p);
+  if (p.roots.some((r) => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "proje, \xE7\u0131k\u0131\u015F soket dizinini i\xE7eremez");
+  const dir = fs6.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
+  const peers = /* @__PURE__ */ new Set();
+  const budgetMb = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_MB ?? 4096);
+  const idleMs = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_IDLE_S ?? 120) * 1e3;
+  let stopped = false, accepted = 0;
+  let remaining = (Number.isFinite(budgetMb) && budgetMb > 0 ? budgetMb : 4096) * 1024 * 1024;
+  const server = http2.createServer({ maxHeaderSize: 4096, headersTimeout: 5e3, requestTimeout: 1e4 }, (_req, res) => {
+    res.writeHead(405, { connection: "close", "content-length": 0 }).end();
+  });
+  const track = (s) => {
+    peers.add(s);
+    s.once("close", () => peers.delete(s));
+    s.on("error", () => s.destroy());
+    s.setTimeout(Number.isFinite(idleMs) && idleMs > 0 ? idleMs : 12e4, () => s.destroy());
+  };
+  server.maxConnections = 8;
+  server.on("connection", (s) => {
+    track(s);
+    if (stopped || ++accepted > 256 || remaining <= 0) s.destroy();
+  });
+  server.on("clientError", (_e, s) => s.destroy());
+  server.on("upgrade", (_req, s) => s.destroy());
+  const charge = (b) => {
+    remaining -= b.length;
+    if (remaining < 0) for (const s of peers) s.destroy();
+    return remaining >= 0;
+  };
+  server.on("connect", async (req, _stream, head) => {
+    const client = req.socket;
+    try {
+      const { address, family } = await workspacePeer(p, req.url ?? "");
+      if (stopped || client.destroyed || remaining <= 0) return client.destroy();
+      const upstream = net2.createConnection({ host: address, family, port: 443 });
+      track(upstream);
+      client.once("close", () => upstream.destroy());
+      upstream.once("close", () => client.destroy());
+      upstream.once("error", () => client.destroy());
+      upstream.once("connect", () => {
+        if (stopped || client.destroyed || !charge(head)) return upstream.destroy();
+        client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        if (head.length) upstream.write(head);
+        client.on("data", charge);
+        upstream.on("data", charge);
+        client.pipe(upstream);
+        upstream.pipe(client);
+      });
+    } catch {
+      if (!client.destroyed) client.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    }
+  });
+  const close = () => {
+    if (stopped) return;
+    stopped = true;
+    for (const s of peers) s.destroy();
+    server.close();
+    fs6.rmSync(socketPath, { force: true });
+    fs6.rmdirSync(dir);
+  };
+  try {
+    await new Promise((ok, fail) => {
+      server.once("error", fail);
+      server.listen(socketPath, ok);
+    });
+    fs6.chmodSync(socketPath, 384);
+    return { socketPath, close };
+  } catch (e) {
+    close();
+    throw e;
+  }
+}
+
+// src/workspace-shell.ts
+var launcher = (process.env.HARDTOOLS_BWRAP ?? "").trim() || "/usr/bin/bwrap";
+var guestStart = `set -eu
+r=$(mktemp -d /tmp/ht-ready.XXXXXXXX)
+mkfifo "$r/port"
+/runtime/node /runtime/https-bridge.mjs </dev/null >"$r/port" &
+IFS= read -r port <"$r/port" || exit 125
+rm -- "$r/port"; rmdir -- "$r"
+case "$port" in ''|*[!0-9]*) exit 125;; esac
+p="http://127.0.0.1:$port"
+export HTTPS_PROXY="$p" https_proxy="$p" HTTP_PROXY="$p" http_proxy="$p" NO_PROXY='' no_proxy=''
+exec "$@"`;
+var scratchCache = /* @__PURE__ */ new Map();
+function scratchIntact(s) {
+  try {
+    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs7.statSync(d).isDirectory());
+  } catch {
+    return false;
+  }
+}
+function prepareScratch(p) {
+  if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
+  const base = path6.join(p.roots[0], ".hardtools");
+  const cached2 = scratchCache.get(base);
+  if (cached2 !== void 0 && (cached2 === null || scratchIntact(cached2))) return cached2;
+  if (cached2 !== void 0) scratchCache.delete(base);
+  const s = {
+    tmp: path6.join(base, "tmp"),
+    home: path6.join(base, "home"),
+    bin: path6.join(base, "bin"),
+    root: path6.join(base, "root"),
+    aptLists: path6.join(base, "apt", "lists"),
+    aptCache: path6.join(base, "apt", "archives"),
+    aptConf: path6.join(base, "apt", "etc")
+  };
+  try {
+    for (const d of [
+      s.tmp,
+      s.home,
+      s.bin,
+      s.root,
+      s.aptLists,
+      s.aptCache,
+      s.aptConf,
+      path6.join(s.aptLists, "partial"),
+      path6.join(s.aptCache, "partial")
+    ]) fs7.mkdirSync(d, { recursive: true, mode: 448 });
+    s.aptConf = seedAptConf(s.aptConf);
+    scratchCache.set(base, s);
+    return s;
+  } catch {
+    scratchCache.set(base, null);
+    return null;
+  }
+}
+function workerEnv(home, selected = {}) {
+  return {
+    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /work/.hardtools/root içine açılan araçlar.
+    PATH: `/work/.hardtools/bin:/work/.hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
+    HOME: home,
+    TMPDIR: "/tmp",
+    LANG: "C.UTF-8",
+    GIT_TERMINAL_PROMPT: "0",
+    ...selected
+  };
+}
+function seedAptConf(dst) {
+  try {
+    if (!fs7.statSync("/etc/apt").isDirectory()) return null;
+    const write = (from, to) => {
+      if (!fs7.existsSync(from)) return;
+      let text = fs7.readFileSync(from, "utf8");
+      text = text.replace(/http:\/\//g, "https://");
+      fs7.writeFileSync(to, text, { mode: 420 });
+    };
+    write("/etc/apt/sources.list", path6.join(dst, "sources.list"));
+    const d = "/etc/apt/sources.list.d";
+    if (fs7.existsSync(d)) {
+      const out = path6.join(dst, "sources.list.d");
+      fs7.mkdirSync(out, { recursive: true, mode: 493 });
+      for (const f of fs7.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path6.join(d, f), path6.join(out, f));
+    }
+    fs7.mkdirSync(path6.join(dst, "preferences.d"), { recursive: true, mode: 493 });
+    const c = "/etc/apt/apt.conf.d";
+    if (fs7.existsSync(c)) {
+      const out = path6.join(dst, "apt.conf.d");
+      fs7.mkdirSync(out, { recursive: true, mode: 493 });
+      fs7.mkdirSync(path6.join(out, "preferences.d"), { recursive: true, mode: 493 });
+      for (const f of fs7.readdirSync(c)) {
+        try {
+          fs7.copyFileSync(path6.join(c, f), path6.join(out, f));
+        } catch {
+        }
+      }
+    }
+    fs7.writeFileSync(path6.join(dst, "apt.conf.d", "99hardtools"), [
+      'APT::Sandbox::User "root";',
+      'Acquire::https::Timeout "120";',
+      'Acquire::http::Timeout "120";',
+      'Acquire::Retries "3";',
+      ""
+    ].join("\n"), { mode: 420 });
+    return dst;
+  } catch {
+    return null;
+  }
+}
+function scratchBinds(p) {
+  const s = prepareScratch(p);
+  if (!s) return ["--size", "67108864", "--tmpfs", "/tmp"];
+  return [
+    "--bind",
+    s.tmp,
+    "/tmp",
+    // apt kaynakları görünür olsun (/etc/apt imajda var, sandbox'a bağlanmıyordu).
+    // Kopya https'e çevrildi ve yazılabilir: apt-get update / apt-get download çalışır.
+    ...s.aptConf ? ["--bind", s.aptConf, "/etc/apt"] : ["--ro-bind-try", "/etc/apt", "/etc/apt"],
+    "--ro-bind-try",
+    "/etc/passwd",
+    "/etc/passwd",
+    "--ro-bind-try",
+    "/etc/group",
+    "/etc/group",
+    // Liste/önbellek yazılabilir: `apt-get update` ve `apt-get download` çalışır.
+    "--dir",
+    "/var",
+    "--dir",
+    "/var/lib",
+    "--dir",
+    "/var/lib/apt",
+    "--dir",
+    "/var/cache",
+    "--dir",
+    "/var/cache/apt",
+    "--bind",
+    s.aptLists,
+    "/var/lib/apt/lists",
+    "--bind",
+    s.aptCache,
+    "/var/cache/apt/archives",
+    // dpkg veritabanı salt okunur: sistem geneline kurulum yapılamaz (kök salt okunur).
+    "--ro-bind-try",
+    "/var/lib/dpkg",
+    "/var/lib/dpkg"
+  ];
+}
+function workspaceArgs(p, cwd, program, args, lease) {
+  if (process.platform !== "linux" || p.roots.length !== 1) throw new PolicyError("worker_unavailable", "workspace shell requires Linux and one dedicated project root");
+  const root = p.roots[0];
+  if (root === path6.parse(root).root || root === os4.homedir() || !isInside(root, cwd) || p.protectedDirs.some((d) => isInside(root, d) || isInside(d, root)))
+    throw new PolicyError("worker_root", "choose a dedicated workspace separate from audit, home and configuration");
+  try {
+    fs7.accessSync(launcher, fs7.constants.X_OK);
+  } catch {
+    throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`);
+  }
+  const childCwd = path6.posix.join("/work", path6.relative(root, cwd));
+  return [
+    "--unshare-all",
+    "--unshare-user",
+    "--disable-userns",
+    "--die-with-parent",
+    "--new-session",
+    "--cap-drop",
+    "ALL",
+    "--dir",
+    "/usr",
+    "--ro-bind",
+    "/usr/bin",
+    "/usr/bin",
+    "--ro-bind",
+    "/usr/lib",
+    "/usr/lib",
+    // pip/pipx ve benzeri /usr/local kurulumları da görünür olsun (salt okunur).
+    "--ro-bind-try",
+    "/usr/local/bin",
+    "/usr/local/bin",
+    "--ro-bind-try",
+    "/usr/local/lib",
+    "/usr/local/lib",
+    "--ro-bind-try",
+    "/usr/lib64",
+    "/usr/lib64",
+    "--ro-bind",
+    "/usr/share",
+    "/usr/share",
+    // Dağıtım kimliği: komutlar (ve kullanıcı) kabuğun Ubuntu/Debian tabanını görebilsin.
+    "--ro-bind-try",
+    "/etc/os-release",
+    "/etc/os-release",
+    "--ro-bind-try",
+    "/etc/lsb-release",
+    "/etc/lsb-release",
+    "--ro-bind-try",
+    "/etc/debian_version",
+    "/etc/debian_version",
+    // Debian/Ubuntu'da pek çok araç (/usr/bin/which, awk, pager...) /etc/alternatives
+    // üzerinden symlink; bağlanmazsa "not found" görünür.
+    "--ro-bind-try",
+    "/etc/alternatives",
+    "/etc/alternatives",
+    "--symlink",
+    "usr/bin",
+    "/bin",
+    "--symlink",
+    "usr/lib",
+    "/lib",
+    "--symlink",
+    "usr/lib64",
+    "/lib64",
+    "--dir",
+    "/runtime",
+    "--ro-bind-fd",
+    "3",
+    "/runtime/node",
+    ...lease ? [
+      "--ro-bind-fd",
+      "4",
+      "/runtime/https-bridge.mjs",
+      "--ro-bind",
+      lease.socketPath,
+      "/runtime/https.sock",
+      "--ro-bind",
+      "/etc/ssl/certs/ca-certificates.crt",
+      "/etc/ssl/certs/ca-certificates.crt"
+    ] : [],
+    ...scratchBinds(p),
+    "--dev",
+    "/dev",
+    "--proc",
+    "/proc",
+    "--remount-ro",
+    "/proc",
+    p.fs.writeEnabled ? "--bind" : "--ro-bind",
+    root,
+    "/work",
+    "--remount-ro",
+    "/",
+    "--chdir",
+    childCwd,
+    "--",
+    ...lease ? ["/bin/sh", "-c", guestStart, "ht-workspace"] : [],
+    program,
+    ...args
+  ];
+}
+function withRuntimeFd(launch) {
+  let fd;
+  try {
+    fd = fs7.openSync("/proc/self/exe", fs7.constants.O_RDONLY);
+  } catch {
+    throw new PolicyError("worker_unavailable", "\xE7al\u0131\u015Fan Node \xE7al\u0131\u015Ft\u0131r\u0131labilirine procfs \xFCzerinden eri\u015Filemiyor");
+  }
+  try {
+    if (!fs7.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "\xE7al\u0131\u015Fan Node \xE7al\u0131\u015Ft\u0131r\u0131labilirisi normal bir dosya de\u011Fil");
+    return launch(fd);
+  } finally {
+    fs7.closeSync(fd);
+  }
+}
+function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
+  if (Boolean(p.workspaceHttps) !== Boolean(lease)) throw new PolicyError("worker_unavailable", "workspace egress lease mismatch");
+  const argv = workspaceArgs(p, cwd, program, args, lease);
+  return withRuntimeFd((fd) => {
+    let bridge;
+    try {
+      if (lease) {
+        bridge = fs7.openSync(new URL("./workspace-bridge.js", import.meta.url), fs7.constants.O_RDONLY | fs7.constants.O_NOFOLLOW);
+        if (!fs7.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
+      }
+      const scratch = prepareScratch(p);
+      return spawn(launcher, argv, {
+        cwd: "/",
+        env: workerEnv(scratch ? `/work/.hardtools/home` : "/tmp", selected),
+        shell: false,
+        detached: true,
+        stdio: ["pipe", "pipe", "pipe", fd, ...bridge === void 0 ? [] : [bridge]]
+      });
+    } finally {
+      if (bridge !== void 0) fs7.closeSync(bridge);
+    }
+  });
+}
+function probeWorkspaceShell(p) {
+  const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
+  const scratch = prepareScratch(p);
+  const child = withRuntimeFd((fd) => spawnSync(launcher, argv, {
+    cwd: "/",
+    env: workerEnv(scratch ? "/work/.hardtools/home" : "/tmp"),
+    shell: false,
+    stdio: ["ignore", "pipe", "pipe", fd],
+    encoding: "utf8",
+    timeout: 5e3
+  }));
+  if (child.status !== 0) throw new PolicyError("worker_unavailable", `isolated workspace probe failed; no fallback: ${child.error?.message ?? child.stderr?.trim() ?? "launch failed"}`);
+}
+async function probeWorkspaceHttps(p) {
+  const lease = await openWorkspaceEgress(p);
+  try {
+    const check = `const http=require('node:http'),u=new URL(process.env.HTTPS_PROXY);
+      const r=http.request({host:u.hostname,port:u.port,method:'CONNECT',path:'127.0.0.1:443'});
+      r.on('connect',(res,s)=>{s.destroy();process.exit(res.statusCode===403?0:1)});
+      r.on('error',()=>process.exit(1));r.end();`;
+    const c = spawnWorkspaceShell(p, p.roots[0], "/runtime/node", ["-e", check], {}, lease);
+    await new Promise((ok, fail) => {
+      const timer = setTimeout(() => {
+        try {
+          if (c.pid) process.kill(-c.pid, "SIGKILL");
+        } catch {
+        }
+      }, 5e3);
+      c.stdout.resume();
+      c.stderr.resume();
+      c.stdin.end();
+      c.once("error", (e) => {
+        clearTimeout(timer);
+        fail(e);
+      });
+      c.once("close", (code) => {
+        clearTimeout(timer);
+        if (code === 0) ok();
+        else fail(new PolicyError("worker_unavailable", "isolated HTTPS proxy probe failed; no fallback"));
+      });
+    });
+  } finally {
+    lease.close();
+  }
+}
+
+// src/terminal-enforce.ts
+function decideTerminal(t, platform = process.platform) {
+  if (!t || t.level === "normal") return { mode: "host", network: "open" };
+  if (platform !== "linux") {
+    return { mode: "refused", network: "none", reason: `terminal '${t.level}' bu platformda (${platform}) zorlanamaz; kabuk kapal\u0131` };
+  }
+  const n = t.network;
+  if (n.mode === "none" || n.mode === "allowlist" && n.allowDomains.length === 0) return { mode: "isolated", network: "none" };
+  if (n.allowPorts.length > 0 && !n.allowPorts.includes(443)) {
+    return { mode: "refused", network: "none", reason: "terminal a\u011F: allowPorts 443 i\xE7ermeli (HTTPS proxy)" };
+  }
+  return { mode: "isolated", network: n.mode === "open" ? "open" : "allowlist" };
+}
+function applyTerminal(p, d, t) {
+  if (d.mode === "host") return p;
+  if (d.mode === "refused") return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false };
+  const net3 = d.network === "none" ? p.net : {
+    ...p.net,
+    enabled: true,
+    schemes: ["https"],
+    ports: [443],
+    allowDomains: d.network === "allowlist" ? [...t.network.allowDomains] : [],
+    denyDomains: [...t.network.denyDomains],
+    requireAllowDomains: d.network === "allowlist"
+  };
+  return { ...p, shellWorker: "workspace", workspaceHttps: d.network !== "none", net: net3 };
+}
+async function enforceTerminal(p) {
+  const notes = terminalWarnings(p.terminal);
+  if (!p.terminal || !p.shell.enabled) return { policy: p, notes };
+  const d = decideTerminal(p.terminal);
+  if (d.mode === "host") return { policy: p, notes };
+  if (d.mode === "refused") {
+    notes.push(`uyar\u0131: ${d.reason}`);
+    return { policy: applyTerminal(p, d, p.terminal), notes };
+  }
+  let next = applyTerminal(p, d, p.terminal);
+  try {
+    probeWorkspaceShell(next);
+    if (next.workspaceHttps) await probeWorkspaceHttps(next);
+    notes.push(`terminal: '${p.terminal.level}' izole \xE7al\u0131\u015Fma alan\u0131nda (a\u011F: ${d.network})`);
+  } catch (e) {
+    notes.push(`uyar\u0131: terminal izole \xE7al\u0131\u015Ft\u0131r\u0131lamad\u0131, kabuk kapal\u0131: ${e.message}`);
+    next = { ...next, shell: { ...next.shell, enabled: false }, workspaceHttps: false, shellWorker: void 0 };
+  }
+  return { policy: next, notes };
 }
 
 // src/oauth.ts
@@ -27042,38 +27896,38 @@ function scanResult(result) {
 
 // src/fs-extra.ts
 import crypto8 from "node:crypto";
-import fs8 from "node:fs";
-import path8 from "node:path";
+import fs10 from "node:fs";
+import path9 from "node:path";
 
 // src/trash-index.ts
 import crypto7 from "node:crypto";
-import fs7 from "node:fs";
-import path7 from "node:path";
+import fs9 from "node:fs";
+import path8 from "node:path";
 
 // src/fs-tools.ts
 import crypto6 from "node:crypto";
-import fs6 from "node:fs";
-import path6 from "node:path";
+import fs8 from "node:fs";
+import path7 from "node:path";
 var testHooks = { failAfterWrites: null, beforeCommit: null };
 var sha2 = (b) => crypto6.createHash("sha256").update(b).digest("hex");
-var O_NOFOLLOW = fs6.constants.O_NOFOLLOW ?? 0;
+var O_NOFOLLOW = fs8.constants.O_NOFOLLOW ?? 0;
 function readBytesNoFollow(abs, max, singleLink = false) {
-  const fd = fs6.openSync(abs, fs6.constants.O_RDONLY | O_NOFOLLOW | (fs6.constants.O_NONBLOCK ?? 0));
+  const fd = fs8.openSync(abs, fs8.constants.O_RDONLY | O_NOFOLLOW | (fs8.constants.O_NONBLOCK ?? 0));
   try {
-    const st = fs6.fstatSync(fd);
+    const st = fs8.fstatSync(fd);
     if (!st.isFile()) throw new PolicyError("not_a_file", "not a regular file");
     if (singleLink && st.nlink !== 1) throw new PolicyError("linked_file", "operation requires a regular file with one link");
     if (st.size > max) throw new PolicyError("too_large", `dosya ${st.size} bayt; s\u0131n\u0131r ${max}. ht_search kullan veya daha k\xFC\xE7\xFCk bir dosya oku.`);
     const buf = Buffer.alloc(st.size);
     let off = 0;
     while (off < st.size) {
-      const n = fs6.readSync(fd, buf, off, st.size - off, off);
+      const n = fs8.readSync(fd, buf, off, st.size - off, off);
       if (n <= 0) break;
       off += n;
     }
     return buf.subarray(0, off);
   } finally {
-    fs6.closeSync(fd);
+    fs8.closeSync(fd);
   }
 }
 var looksBinary = (b) => b.subarray(0, 8e3).includes(0);
@@ -27084,13 +27938,13 @@ var detectEol = (s) => {
 };
 function htRead(policy, a) {
   const r = resolveSafe(policy, a.path, "read");
-  const lst = fs6.lstatSync(r.abs);
+  const lst = fs8.lstatSync(r.abs);
   if (lst.isDirectory()) {
-    const names = fs6.readdirSync(r.abs, { withFileTypes: true });
+    const names = fs8.readdirSync(r.abs, { withFileTypes: true });
     let hidden = 0;
     const rows = [];
     for (const d of names.sort((x, y) => x.name.localeCompare(y.name))) {
-      const child = path6.join(r.abs, d.name);
+      const child = path7.join(r.abs, d.name);
       if (isDeniedRead(policy, child)) {
         hidden++;
         continue;
@@ -27099,9 +27953,9 @@ function htRead(policy, a) {
         rows.push("\u2026 (truncated at 300 entries)");
         break;
       }
-      rows.push(d.isDirectory() ? `${d.name}/` : d.isSymbolicLink() ? `${d.name}@ (symlink)` : `${d.name}	${fs6.statSync(child).size} B`);
+      rows.push(d.isDirectory() ? `${d.name}/` : d.isSymbolicLink() ? `${d.name}@ (symlink)` : `${d.name}	${fs8.statSync(child).size} B`);
     }
-    return `DIR ${path6.relative(r.root, r.abs) || "."}
+    return `DIR ${path7.relative(r.root, r.abs) || "."}
 ${rows.join("\n")}${hidden ? `
 (${hidden} protected entries hidden)` : ""}`;
   }
@@ -27118,27 +27972,27 @@ ${rows.join("\n")}${hidden ? `
   if (s > lines.length && lines.length) throw new PolicyError("range", `start_line ${s} dosya sonunun \xF6tesinde (${lines.length} sat\u0131r)`);
   const numbered = a.numbered ?? true;
   const body = lines.slice(s - 1, e).map((l, i) => numbered ? `${s + i}	${l}` : l).join("\n");
-  const head = `FILE ${path6.relative(r.root, r.abs)} | lines ${lines.length ? s : 0}-${e} of ${lines.length} | eol=${detectEol(text)}${bom ? " | bom" : ""}${lossy ? " | NOT valid UTF-8 (lossy; ht_edit will refuse)" : ""} | sha256=${sha2(buf)}`;
+  const head = `FILE ${path7.relative(r.root, r.abs)} | lines ${lines.length ? s : 0}-${e} of ${lines.length} | eol=${detectEol(text)}${bom ? " | bom" : ""}${lossy ? " | NOT valid UTF-8 (lossy; ht_edit will refuse)" : ""} | sha256=${sha2(buf)}`;
   return `${head}
 ${body}${e < lines.length ? `
 \u2026 ${lines.length - e} more lines (use start_line/end_line)` : ""}`;
 }
 function atomicWrite(abs, data, mode, noClobber) {
-  const dir = path6.dirname(abs);
-  const tmp = path6.join(dir, `.${path6.basename(abs)}.ht-${crypto6.randomBytes(6).toString("hex")}.tmp`);
-  const fd = fs6.openSync(tmp, fs6.constants.O_WRONLY | fs6.constants.O_CREAT | fs6.constants.O_EXCL | O_NOFOLLOW, mode & 511);
+  const dir = path7.dirname(abs);
+  const tmp = path7.join(dir, `.${path7.basename(abs)}.ht-${crypto6.randomBytes(6).toString("hex")}.tmp`);
+  const fd = fs8.openSync(tmp, fs8.constants.O_WRONLY | fs8.constants.O_CREAT | fs8.constants.O_EXCL | O_NOFOLLOW, mode & 511);
   try {
-    fs6.writeSync(fd, data);
-    fs6.fsyncSync(fd);
+    fs8.writeSync(fd, data);
+    fs8.fsyncSync(fd);
   } finally {
-    fs6.closeSync(fd);
+    fs8.closeSync(fd);
   }
   try {
-    if (noClobber) fs6.linkSync(tmp, abs);
-    else fs6.renameSync(tmp, abs);
+    if (noClobber) fs8.linkSync(tmp, abs);
+    else fs8.renameSync(tmp, abs);
   } catch (e) {
     try {
-      fs6.unlinkSync(tmp);
+      fs8.unlinkSync(tmp);
     } catch {
     }
     if (e.code === "EEXIST") throw new PolicyError("exists", "dosya zaten var (overwrite=true ayarla ve if_hash ge\xE7ir)");
@@ -27146,7 +28000,7 @@ function atomicWrite(abs, data, mode, noClobber) {
   }
   if (noClobber) {
     try {
-      fs6.unlinkSync(tmp);
+      fs8.unlinkSync(tmp);
     } catch {
     }
   }
@@ -27160,7 +28014,7 @@ function htWrite(policy, a) {
   let mode = 420;
   let existed = false;
   if (r.exists) {
-    const st = fs6.lstatSync(r.abs);
+    const st = fs8.lstatSync(r.abs);
     if (!st.isFile()) throw new PolicyError("not_a_file", "hedef var ama normal bir dosya de\u011Fil");
     existed = true;
     mode = st.mode;
@@ -27171,14 +28025,14 @@ function htWrite(policy, a) {
       if (cur !== a.if_hash) throw new PolicyError("hash_mismatch", "dosya okunduktan sonra de\u011Fi\u015Fti (if_hash uyu\u015Fmuyor); yeniden oku");
     }
   } else {
-    const dir = path6.dirname(r.abs);
-    if (!fs6.existsSync(dir)) {
+    const dir = path7.dirname(r.abs);
+    if (!fs8.existsSync(dir)) {
       if (!a.mkdirp) throw new PolicyError("no_parent", "\xFCst dizin yok (mkdirp=true ayarla)");
-      fs6.mkdirSync(dir, { recursive: true });
+      fs8.mkdirSync(dir, { recursive: true });
     }
   }
   atomicWrite(r.abs, data, mode, !existed);
-  return `${existed ? "OVERWROTE" : "CREATED"} ${path6.relative(r.root, r.abs)} | ${data.length} bytes | sha256=${sha2(data)}${warnings.length ? "\nWARNINGS:\n- " + warnings.join("\n- ") : ""}`;
+  return `${existed ? "OVERWROTE" : "CREATED"} ${path7.relative(r.root, r.abs)} | ${data.length} bytes | sha256=${sha2(data)}${warnings.length ? "\nWARNINGS:\n- " + warnings.join("\n- ") : ""}`;
 }
 function lineOf(text, idx) {
   let n = 1;
@@ -27232,21 +28086,21 @@ function htEdit(policy, a) {
   const staged = [];
   const warnings = [];
   for (const { r, items } of groups.values()) {
-    const st = fs6.lstatSync(r.abs);
-    if (!st.isFile()) throw new PolicyError("not_a_file", `not a regular file: ${path6.relative(r.root, r.abs)}`);
+    const st = fs8.lstatSync(r.abs);
+    if (!st.isFile()) throw new PolicyError("not_a_file", `not a regular file: ${path7.relative(r.root, r.abs)}`);
     const orig = readBytesNoFollow(r.abs, policy.fs.maxWriteBytes);
-    if (looksBinary(orig)) throw new PolicyError("binary_file", `refusing to edit binary file: ${path6.relative(r.root, r.abs)}`);
+    if (looksBinary(orig)) throw new PolicyError("binary_file", `refusing to edit binary file: ${path7.relative(r.root, r.abs)}`);
     let text;
     try {
       text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(orig);
     } catch {
-      throw new PolicyError("not_utf8", `dosya ge\xE7erli UTF-8 de\u011Fil; d\xFCzenleme reddedildi (bozulurdu): ${path6.relative(r.root, r.abs)}`);
+      throw new PolicyError("not_utf8", `dosya ge\xE7erli UTF-8 de\u011Fil; d\xFCzenleme reddedildi (bozulurdu): ${path7.relative(r.root, r.abs)}`);
     }
     const bom = text.charCodeAt(0) === 65279;
     if (bom) text = text.slice(1);
     const origSha = sha2(orig);
     const eol = detectEol(text);
-    const rel2 = path6.relative(r.root, r.abs);
+    const rel2 = path7.relative(r.root, r.abs);
     for (const it of items) if (it.if_hash && it.if_hash !== origSha) throw new PolicyError("hash_mismatch", `${rel2} okunduktan sonra de\u011Fi\u015Fti (if_hash uyu\u015Fmuyor); yeniden oku`);
     const before = text;
     items.forEach((it, n) => {
@@ -27313,7 +28167,7 @@ var TRASH_DIR = ".ht-trash";
 var INDEX = "index.jsonl";
 var MAX_INDEX = 16 << 20;
 function readTrashIndex(p, root, entries) {
-  const manifest = path7.join(root, TRASH_DIR, INDEX);
+  const manifest = path8.join(root, TRASH_DIR, INDEX);
   const present = new Set(entries), active2 = /* @__PURE__ */ new Map();
   const idx = resolveSafe(p, manifest, "read");
   if (idx.abs !== manifest) throw new PolicyError("trash_invalid", "invalid trash index link");
@@ -27337,11 +28191,11 @@ function readTrashIndex(p, root, entries) {
   return { manifest, active: active2, stale: total - active2.size, untracked: entries.length - active2.size };
 }
 function withTrashLock(p, root, fn) {
-  const lockPath = path7.join(root, ".ht-trash-index.lock");
+  const lockPath = path8.join(root, ".ht-trash-index.lock");
   if (resolveSafe(p, lockPath, "write").abs !== lockPath) throw new PolicyError("trash_invalid", "invalid trash lock path");
   let lock;
   try {
-    lock = fs7.openSync(lockPath, "wx", 384);
+    lock = fs9.openSync(lockPath, "wx", 384);
   } catch (e) {
     if (e.code === "EEXIST") throw new PolicyError("trash_busy", "another operation holds the trash lock");
     throw e;
@@ -27349,32 +28203,32 @@ function withTrashLock(p, root, fn) {
   try {
     return fn();
   } finally {
-    fs7.closeSync(lock);
-    fs7.unlinkSync(lockPath);
+    fs9.closeSync(lock);
+    fs9.unlinkSync(lockPath);
   }
 }
 function updateTrashIndex(p, root, edit, move, undo) {
   withTrashLock(p, root, () => {
-    const dir = path7.join(root, TRASH_DIR);
-    if (resolveSafe(p, dir, "write").abs !== dir || !fs7.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "invalid trash directory");
-    const entries = fs7.readdirSync(dir).filter((n) => n !== INDEX);
+    const dir = path8.join(root, TRASH_DIR);
+    if (resolveSafe(p, dir, "write").abs !== dir || !fs9.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "invalid trash directory");
+    const entries = fs9.readdirSync(dir).filter((n) => n !== INDEX);
     const { manifest, active: active2 } = readTrashIndex(p, root, entries);
     resolveSafe(p, manifest, "write");
     edit(active2);
     const data = [...active2.values()].map((r) => JSON.stringify(r) + "\n").join("");
     if (Buffer.byteLength(data) > MAX_INDEX) throw new PolicyError("trash_limit", "trash index size limit reached");
-    const tmp = path7.join(root, `.ht-trash-index-${crypto7.randomUUID()}.tmp`);
-    const fd = fs7.openSync(tmp, "wx", 384);
+    const tmp = path8.join(root, `.ht-trash-index-${crypto7.randomUUID()}.tmp`);
+    const fd = fs9.openSync(tmp, "wx", 384);
     try {
       try {
-        fs7.writeFileSync(fd, data);
-        fs7.fsyncSync(fd);
+        fs9.writeFileSync(fd, data);
+        fs9.fsyncSync(fd);
       } finally {
-        fs7.closeSync(fd);
+        fs9.closeSync(fd);
       }
       move();
       try {
-        fs7.renameSync(tmp, manifest);
+        fs9.renameSync(tmp, manifest);
       } catch (e) {
         try {
           undo();
@@ -27384,7 +28238,7 @@ function updateTrashIndex(p, root, edit, move, undo) {
         throw e;
       }
     } finally {
-      fs7.rmSync(tmp, { force: true });
+      fs9.rmSync(tmp, { force: true });
     }
   });
 }
@@ -27394,7 +28248,7 @@ var SKIP_DIRS = /* @__PURE__ */ new Set([".git", "node_modules", ".venv", "venv"
 var SHELL_SKELETON = ".hardtools";
 var MAX_VISITED = 2e5;
 var MAX_COLLECT = 5e4;
-var relParts = (r) => path8.relative(r.root, r.abs).split(path8.sep).filter(Boolean);
+var relParts = (r) => path9.relative(r.root, r.abs).split(path9.sep).filter(Boolean);
 function assertNotProtectedTree(policy, r, what) {
   if ([...policy.roots, ...policy.protectedDirs].some((d) => isInside(r.abs, d))) throw new PolicyError("is_root", `${what} izinli bir k\xF6ke veya korumal\u0131 bir dizinin \xFCst dizinine uygulanamaz`);
   const parts = relParts(r);
@@ -27405,7 +28259,7 @@ function assertNotProtectedTree(policy, r, what) {
 function refuseSymlinkSource(policy, input) {
   let st = null;
   try {
-    st = fs8.lstatSync(path8.resolve(policy.roots[0], input));
+    st = fs10.lstatSync(path9.resolve(policy.roots[0], input));
   } catch {
   }
   if (st?.isSymbolicLink()) throw new PolicyError("symlink_source", "kaynak bir sembolik ba\u011Flant\u0131; reddedildi (hedefine \xE7\xF6z\xFCl\xFCrd\xFC). Ger\xE7ek yol \xFCzerinde \xE7al\u0131\u015F.");
@@ -27414,7 +28268,7 @@ function htGlob(policy, a) {
   if (typeof a.pattern !== "string" || a.pattern.length < 1 || a.pattern.length > 500) throw new PolicyError("bad_pattern", "desen 1\u2013500 karakter olmal\u0131");
   if (a.pattern.startsWith("/") || a.pattern.split("/").includes("..") || a.pattern.includes("\0")) throw new PolicyError("bad_pattern", "desen g\xF6reli olmal\u0131 ve '..' i\xE7ermemeli");
   const base = resolveSafe(policy, a.path ?? ".", "read");
-  if (!fs8.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "yol bir dizin de\u011Fil");
+  if (!fs10.lstatSync(base.abs).isDirectory()) throw new PolicyError("not_a_dir", "yol bir dizin de\u011Fil");
   const pat = a.pattern.includes("/") ? a.pattern.replace(/^\.\//, "") : "**/" + a.pattern;
   const rx = globToRegExp(pat);
   const want = a.type ?? "file";
@@ -27432,7 +28286,7 @@ function htGlob(policy, a) {
     }
     let ents;
     try {
-      ents = fs8.readdirSync(dir, { withFileTypes: true });
+      ents = fs10.readdirSync(dir, { withFileTypes: true });
     } catch {
       continue;
     }
@@ -27446,21 +28300,21 @@ function htGlob(policy, a) {
         continue;
       }
       if (!a.include_hidden && d.name.startsWith(".")) continue;
-      const abs = path8.join(dir, d.name);
+      const abs = path9.join(dir, d.name);
       if (isDeniedRead(policy, abs)) {
         hidden++;
         continue;
       }
-      const rel2 = path8.relative(base.abs, abs).split(path8.sep).join("/");
+      const rel2 = path9.relative(base.abs, abs).split(path9.sep).join("/");
       if (d.isDirectory()) {
         if (SKIP_DIRS.has(d.name)) continue;
         stack.push(abs);
         if ((want === "dir" || want === "any") && rx.test(rel2)) {
-          const s = fs8.lstatSync(abs);
+          const s = fs10.lstatSync(abs);
           hits.push({ rel: rel2 + "/", dir: true, size: 0, mtime: s.mtimeMs });
         }
       } else if (d.isFile() && (want === "file" || want === "any") && rx.test(rel2)) {
-        const s = fs8.lstatSync(abs);
+        const s = fs10.lstatSync(abs);
         hits.push({ rel: rel2, dir: false, size: s.size, mtime: s.mtimeMs });
       }
       if (hits.length >= MAX_COLLECT) {
@@ -27471,7 +28325,7 @@ function htGlob(policy, a) {
   }
   hits.sort(a.sort === "mtime" ? (x, y) => y.mtime - x.mtime || x.rel.localeCompare(y.rel) : (x, y) => x.rel.localeCompare(y.rel));
   const shown = hits.slice(0, limit);
-  const head = `GLOB ${JSON.stringify(a.pattern)} in ${path8.relative(base.root, base.abs) || "."} | ${hits.length} match(es)${hits.length > shown.length ? ` (showing ${shown.length})` : ""} | visited=${visited}${hidden ? ` | ${hidden} protected hidden` : ""}${symlinks ? ` | ${symlinks} symlinks skipped` : ""}${cut ? ` | PARTIAL: stopped at ${cut}` : ""}`;
+  const head = `GLOB ${JSON.stringify(a.pattern)} in ${path9.relative(base.root, base.abs) || "."} | ${hits.length} match(es)${hits.length > shown.length ? ` (showing ${shown.length})` : ""} | visited=${visited}${hidden ? ` | ${hidden} protected hidden` : ""}${symlinks ? ` | ${symlinks} symlinks skipped` : ""}${cut ? ` | PARTIAL: stopped at ${cut}` : ""}`;
   return `${head}
 ${shown.map((h) => h.dir ? h.rel : `${h.rel}	${h.size} B	${new Date(h.mtime).toISOString()}`).join("\n")}`;
 }
@@ -27479,25 +28333,25 @@ function htMkdir(policy, a) {
   const r = resolveSafe(policy, a.path, "write");
   assertNotProtectedTree(policy, r, "create a directory in");
   if (r.exists) {
-    if (fs8.lstatSync(r.abs).isDirectory()) return `OK ${path8.relative(r.root, r.abs) || "."} already exists (directory)`;
+    if (fs10.lstatSync(r.abs).isDirectory()) return `OK ${path9.relative(r.root, r.abs) || "."} already exists (directory)`;
     throw new PolicyError("exists", "a non-directory already exists at that path");
   }
-  fs8.mkdirSync(r.abs, { recursive: true, mode: 493 });
-  return `CREATED ${path8.relative(r.root, r.abs)}/`;
+  fs10.mkdirSync(r.abs, { recursive: true, mode: 493 });
+  return `CREATED ${path9.relative(r.root, r.abs)}/`;
 }
 function moveNoClobber(from, to, isFile) {
   try {
     if (isFile) {
-      fs8.linkSync(from, to);
+      fs10.linkSync(from, to);
       try {
-        fs8.unlinkSync(from);
+        fs10.unlinkSync(from);
       } catch (e) {
-        fs8.unlinkSync(to);
+        fs10.unlinkSync(to);
         throw e;
       }
     } else {
-      if (fs8.lstatSync(to, { throwIfNoEntry: false })) throw new PolicyError("exists", "destination already exists");
-      fs8.renameSync(from, to);
+      if (fs10.lstatSync(to, { throwIfNoEntry: false })) throw new PolicyError("exists", "destination already exists");
+      fs10.renameSync(from, to);
     }
   } catch (e) {
     if (e.code === "EEXIST") throw new PolicyError("exists", "destination already exists");
@@ -27510,7 +28364,7 @@ function htMove(policy, a) {
   const src = resolveSafe(policy, a.from, "write");
   if (!src.exists) throw new PolicyError("not_found", `kaynak yok: ${a.from}`);
   assertNotProtectedTree(policy, src, "move");
-  const st = fs8.lstatSync(src.abs);
+  const st = fs10.lstatSync(src.abs);
   if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "yaln\u0131zca normal dosya ve dizinler ta\u015F\u0131nabilir");
   const dst = resolveSafe(policy, a.to, "write");
   if (dst.exists) throw new PolicyError("exists", "destination already exists; moves never overwrite (give the full new path, not a target directory)");
@@ -27520,17 +28374,17 @@ function htMove(policy, a) {
   if (parts[0] === TRASH_DIR && parts[1] === INDEX) throw new PolicyError("trash_protected", "\xE7\xF6p kutusu dizini ta\u015F\u0131namaz");
   if (relParts(dst)[0] === TRASH_DIR) throw new PolicyError("trash_protected", "\xF6\u011Feyi \xE7\xF6p kutusuna ta\u015F\u0131mak i\xE7in ht_trash kullan");
   const move = () => {
-    const parent = path8.dirname(dst.abs);
-    if (!fs8.existsSync(parent)) {
+    const parent = path9.dirname(dst.abs);
+    if (!fs10.existsSync(parent)) {
       if (!a.mkdirp) throw new PolicyError("no_parent", "hedef dizin yok (mkdirp=true ayarlay\u0131n)");
-      fs8.mkdirSync(parent, { recursive: true });
+      fs10.mkdirSync(parent, { recursive: true });
     }
     moveNoClobber(src.abs, dst.abs, st.isFile());
   };
   if (parts[0] === TRASH_DIR && parts.length === 2) {
     updateTrashIndex(policy, src.root, (rows) => rows.delete(parts[1]), move, () => moveNoClobber(dst.abs, src.abs, st.isFile()));
   } else move();
-  return `MOVED ${path8.relative(src.root, src.abs)} -> ${path8.relative(dst.root, dst.abs)} (${st.isDirectory() ? "directory" : `file, ${st.size} B`})`;
+  return `MOVED ${path9.relative(src.root, src.abs)} -> ${path9.relative(dst.root, dst.abs)} (${st.isDirectory() ? "directory" : `file, ${st.size} B`})`;
 }
 function htTrash(policy, a) {
   refuseSymlinkSource(policy, a.path);
@@ -27539,20 +28393,20 @@ function htTrash(policy, a) {
   assertNotProtectedTree(policy, src, "trash");
   const parts = relParts(src);
   if (parts[0] === TRASH_DIR) throw new PolicyError("already_in_trash", "\xF6\u011Fe zaten \xE7\xF6p kutusunda; \xE7\xF6p kutusunu temizlemek i\xE7in ht_empty_trash kullan");
-  const st = fs8.lstatSync(src.abs);
+  const st = fs10.lstatSync(src.abs);
   if (!st.isFile() && !st.isDirectory()) throw new PolicyError("unsupported_type", "yaln\u0131zca normal dosya ve dizinler \xE7\xF6p kutusuna ta\u015F\u0131nabilir");
   if (st.isDirectory() && !a.recursive) throw new PolicyError("needs_recursive", "hedef bir dizin; t\xFCm i\xE7eri\u011Fiyle \xE7\xF6p kutusuna ta\u015F\u0131mak i\xE7in recursive=true ge\xE7ir");
-  const trashDir = path8.join(src.root, TRASH_DIR);
+  const trashDir = path9.join(src.root, TRASH_DIR);
   try {
-    fs8.mkdirSync(trashDir, { mode: 448 });
+    fs10.mkdirSync(trashDir, { mode: 448 });
   } catch (e) {
     if (e.code !== "EEXIST") throw e;
   }
-  if (!fs8.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} var ama ger\xE7ek bir dizin de\u011Fil`);
-  const safeName = path8.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
+  if (!fs10.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} var ama ger\xE7ek bir dizin de\u011Fil`);
+  const safeName = path9.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
   const name = `${Date.now()}-${crypto8.randomBytes(3).toString("hex")}-${safeName}`;
-  const dst = resolveSafe(policy, path8.join(trashDir, name), "write");
-  const original = path8.relative(src.root, src.abs);
+  const dst = resolveSafe(policy, path9.join(trashDir, name), "write");
+  const original = path9.relative(src.root, src.abs);
   updateTrashIndex(
     policy,
     src.root,
@@ -27567,14 +28421,14 @@ function htEmptyTrash(policy, a) {
   const mode = a.confirm === true ? "write" : "read";
   const root = resolveSafe(policy, a.root ?? ".", mode).abs;
   if (!policy.roots.includes(root)) throw new PolicyError("not_a_root", "select a configured root, not an arbitrary directory");
-  const dir = path8.join(root, TRASH_DIR);
+  const dir = path9.join(root, TRASH_DIR);
   const checked = resolveSafe(policy, dir, mode);
   if (checked.abs !== dir || [...policy.roots, ...policy.protectedDirs].some((d) => isInside(dir, d)))
     throw new PolicyError("trash_invalid", "trash is a link or overlaps a protected directory");
   if (!checked.exists) return "EMPTY: no trash directory; nothing deleted";
-  if (!fs8.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "\xE7\xF6p kutusu ger\xE7ek bir dizin de\u011Fil");
+  if (!fs10.lstatSync(dir).isDirectory()) throw new PolicyError("trash_invalid", "\xE7\xF6p kutusu ger\xE7ek bir dizin de\u011Fil");
   if (a.confirm !== true) {
-    const names = fs8.readdirSync(dir).filter((n) => n !== INDEX);
+    const names = fs10.readdirSync(dir).filter((n) => n !== INDEX);
     let note;
     try {
       const { stale, untracked } = readTrashIndex(policy, root, names);
@@ -27587,41 +28441,41 @@ function htEmptyTrash(policy, a) {
   return withTrashLock(policy, root, () => purgeTrash(policy, dir));
 }
 function purgeTrash(policy, dir) {
-  const entries = fs8.readdirSync(dir), names = entries.filter((n) => n !== INDEX);
-  const device = fs8.lstatSync(dir).dev;
-  const pending = [...names, ...entries.filter((n) => n === INDEX)].map((n) => path8.join(dir, n));
+  const entries = fs10.readdirSync(dir), names = entries.filter((n) => n !== INDEX);
+  const device = fs10.lstatSync(dir).dev;
+  const pending = [...names, ...entries.filter((n) => n === INDEX)].map((n) => path9.join(dir, n));
   const ordered = [];
   while (pending.length) {
     if (ordered.length + pending.length > 5e4) throw new PolicyError("trash_limit", "too many entries for one purge");
     const abs = pending.pop();
-    if (isDeniedWrite(policy, abs) || fs8.realpathSync.native(path8.dirname(abs)) !== path8.dirname(abs))
+    if (isDeniedWrite(policy, abs) || fs10.realpathSync.native(path9.dirname(abs)) !== path9.dirname(abs))
       throw new PolicyError("trash_protected", "trash contains a protected or changed path; nothing deleted");
-    const st = fs8.lstatSync(abs);
+    const st = fs10.lstatSync(abs);
     if (st.dev !== device) throw new PolicyError("trash_mount", "refusing to cross a filesystem boundary");
     ordered.push({ abs, dir: st.isDirectory() });
-    if (st.isDirectory()) for (const name of fs8.readdirSync(abs)) pending.push(path8.join(abs, name));
+    if (st.isDirectory()) for (const name of fs10.readdirSync(abs)) pending.push(path9.join(abs, name));
   }
   for (const item of ordered.reverse()) {
-    if (fs8.realpathSync.native(path8.dirname(item.abs)) !== path8.dirname(item.abs)) throw new PolicyError("trash_changed", "trash changed during purge");
-    if (item.dir) fs8.rmdirSync(item.abs);
-    else fs8.unlinkSync(item.abs);
+    if (fs10.realpathSync.native(path9.dirname(item.abs)) !== path9.dirname(item.abs)) throw new PolicyError("trash_changed", "trash changed during purge");
+    if (item.dir) fs10.rmdirSync(item.abs);
+    else fs10.unlinkSync(item.abs);
   }
   return `EMPTIED: ${names.length} item(s); trash directory preserved`;
 }
 
 // src/settings.ts
 import crypto11 from "node:crypto";
-import fs10 from "node:fs";
-import path11 from "node:path";
+import fs12 from "node:fs";
+import path12 from "node:path";
 
 // src/local-cli.ts
 import crypto10 from "node:crypto";
-import path10 from "node:path";
+import path11 from "node:path";
 
 // src/localauth.ts
 import crypto9 from "node:crypto";
-import fs9 from "node:fs";
-import path9 from "node:path";
+import fs11 from "node:fs";
+import path10 from "node:path";
 var USER_RE = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
 var MIN_PASSWORD = 10;
 var MAX_ACCOUNTS = 200;
@@ -27663,7 +28517,7 @@ var LocalAccounts = class {
   refresh() {
     if (!this.file) return;
     try {
-      const st = fs9.statSync(this.file);
+      const st = fs11.statSync(this.file);
       const sig = `${st.mtimeMs}:${st.size}`;
       if (sig !== this.stamp) this.load();
     } catch {
@@ -27866,7 +28720,7 @@ var LocalAccounts = class {
     this.signupFile = void 0;
     this.fails.clear();
     try {
-      const d = JSON.parse(fs9.readFileSync(this.file, "utf8"));
+      const d = JSON.parse(fs11.readFileSync(this.file, "utf8"));
       const su = String(d.signup ?? "").toLowerCase();
       if (su === "first" || su === "open" || su === "off") this.signupFile = su;
       if (Array.isArray(d.invites)) this.invites = d.invites.filter((i) => i && typeof i.hash === "string" && typeof i.exp === "number");
@@ -27878,7 +28732,7 @@ var LocalAccounts = class {
     } catch {
     }
     try {
-      const st = fs9.statSync(this.file);
+      const st = fs11.statSync(this.file);
       this.stamp = `${st.mtimeMs}:${st.size}`;
     } catch {
       this.stamp = "";
@@ -27887,14 +28741,14 @@ var LocalAccounts = class {
   save() {
     if (!this.file) return;
     try {
-      const dir = path9.dirname(this.file);
-      fs9.mkdirSync(dir, { recursive: true, mode: 448 });
+      const dir = path10.dirname(this.file);
+      fs11.mkdirSync(dir, { recursive: true, mode: 448 });
       const tmp = `${this.file}.tmp`;
       const live = this.invites.filter((i) => i.exp > Date.now());
-      fs9.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...this.items.values()], ...live.length ? { invites: live } : {}, ...this.signupFile ? { signup: this.signupFile } : {} }), { mode: 384 });
-      fs9.renameSync(tmp, this.file);
-      fs9.chmodSync(this.file, 384);
-      const st = fs9.statSync(this.file);
+      fs11.writeFileSync(tmp, JSON.stringify({ v: 1, items: [...this.items.values()], ...live.length ? { invites: live } : {}, ...this.signupFile ? { signup: this.signupFile } : {} }), { mode: 384 });
+      fs11.renameSync(tmp, this.file);
+      fs11.chmodSync(this.file, 384);
+      const st = fs11.statSync(this.file);
       this.stamp = `${st.mtimeMs}:${st.size}`;
     } catch {
     }
@@ -27934,7 +28788,7 @@ async function localUserCli(argv, opts = {}) {
     return v && !v.startsWith("--") ? v : "";
   };
   const userArg = rest.find((v) => !v.startsWith("--"));
-  const store = opts.stateDir ? path10.join(opts.stateDir, "local-accounts.json") : void 0;
+  const store = opts.stateDir ? path11.join(opts.stateDir, "local-accounts.json") : void 0;
   if (!store) {
     console.error("Durum dizini bulunamad\u0131 (HARDTOOLS_STATE_DIR ya da denetim dizini gerekli).");
     return 1;
@@ -28109,8 +28963,8 @@ var UserSettingsStore = class {
   // ---- kalıcılık ---------------------------------------------------------------------------
   load() {
     try {
-      if (this.store && fs10.existsSync(this.store)) {
-        const d = JSON.parse(fs10.readFileSync(this.store, "utf8"));
+      if (this.store && fs12.existsSync(this.store)) {
+        const d = JSON.parse(fs12.readFileSync(this.store, "utf8"));
         for (const [u, at] of Object.entries(d.signedOut ?? {})) this.signedOut.set(u, Number(at) || 0);
         for (const [u, s] of Object.entries(d.users ?? {})) this.users.set(u, { ...defaultSettings(), ...s });
         for (const [g, u] of Object.entries(d.grants ?? {})) this.grants.set(g, u);
@@ -28122,13 +28976,13 @@ var UserSettingsStore = class {
   save() {
     if (!this.store) return;
     try {
-      fs10.mkdirSync(path11.dirname(this.store), { recursive: true, mode: 448 });
+      fs12.mkdirSync(path12.dirname(this.store), { recursive: true, mode: 448 });
       const items = Object.fromEntries(this.users);
       const grants = Object.fromEntries(this.grants);
       const tmp = this.store + ".tmp";
       const signedOut = Object.fromEntries(this.signedOut);
-      fs10.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
-      fs10.renameSync(tmp, this.store);
+      fs12.writeFileSync(tmp, JSON.stringify({ v: 1, users: items, grants, revoked: [...this.revoked], ...Object.keys(signedOut).length ? { signedOut } : {} }), { mode: 384 });
+      fs12.renameSync(tmp, this.store);
     } catch {
     }
   }
@@ -28137,14 +28991,14 @@ var UserSettingsStore = class {
   refreshIfChanged() {
     if (!this.store) return;
     try {
-      const m = fs10.statSync(this.store).mtimeMs;
+      const m = fs12.statSync(this.store).mtimeMs;
       if (m !== this.mtime) {
         this.mtime = m;
         this.users.clear();
         this.grants.clear();
         this.revoked.clear();
         this.load();
-        this.mtime = fs10.statSync(this.store).mtimeMs;
+        this.mtime = fs12.statSync(this.store).mtimeMs;
       }
     } catch {
     }
@@ -28220,15 +29074,15 @@ var UserSettingsStore = class {
   signingKey() {
     if (this.key) return this.key;
     try {
-      if (this.keyPath && fs10.existsSync(this.keyPath)) this.key = fs10.readFileSync(this.keyPath);
+      if (this.keyPath && fs12.existsSync(this.keyPath)) this.key = fs12.readFileSync(this.keyPath);
     } catch {
     }
     if (!this.key || this.key.length < 32) {
       this.key = crypto11.randomBytes(32);
       try {
         if (this.keyPath) {
-          fs10.mkdirSync(path11.dirname(this.keyPath), { recursive: true, mode: 448 });
-          fs10.writeFileSync(this.keyPath, this.key, { mode: 384 });
+          fs12.mkdirSync(path12.dirname(this.keyPath), { recursive: true, mode: 448 });
+          fs12.writeFileSync(this.keyPath, this.key, { mode: 384 });
         }
       } catch {
       }
@@ -28601,7 +29455,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
 <div class="card"><div class="tablewrap"><table>
 <thead><tr><th>Dizin</th><th>T\xFCr</th><th>Dosya</th><th>Boyut</th><th>Son kullan\u0131m</th><th></th></tr></thead>
 <tbody>${rows.map((r) => `<tr${r.current ? ' class="current"' : ""}>
-<td><code>${esc2(r.rel)}</code>${r.current ? ' <span class="pill">bu hesap</span>' : ""}${esc2(r.rel) === path11.basename(cur()) ? ' <span class="pill on">etkin</span>' : ""}</td>
+<td><code>${esc2(r.rel)}</code>${r.current ? ' <span class="pill">bu hesap</span>' : ""}${esc2(r.rel) === path12.basename(cur()) ? ' <span class="pill on">etkin</span>' : ""}</td>
 <td>${r.kind === "account" ? "hesap" : "sohbet"}${r.user ? ` \xB7 ${esc2(r.user)}` : ""}</td>
 <td>${r.files}${r.scratchFiles ? ` <span class="muted">(+${r.scratchFiles} iskelet)</span>` : ""}</td><td>${kb2(r.bytes)}${r.scratchBytes ? ` <span class="muted">+ ${kb2(r.scratchBytes)} iskelet</span>` : ""}</td><td>${new Date(r.lastUsed).toISOString().replace("T", " ").slice(0, 16)}</td>
 <td>${r.current ? "" : `<form class="flush" method="post" action="/workspaces" onsubmit="return confirm('${esc2(r.rel)} dizinindeki dosyalar hesap k\xF6k\xFCne ta\u015F\u0131nacak. Var olan dosyalar korunur. Devam?')"><input type="hidden" name="adopt" value="${esc2(r.rel)}"><button type="submit" data-once>Devral</button></form>`}</td>
@@ -29385,349 +30239,6 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
   }
 };
 
-// src/net.ts
-import dns from "node:dns";
-import http from "node:http";
-import https from "node:https";
-import net from "node:net";
-import zlib from "node:zlib";
-
-// src/match.ts
-function hasWildcard(pattern) {
-  return pattern.includes("*") || pattern.includes("?");
-}
-function globMatch(pattern, value) {
-  if (pattern === "*") return true;
-  if (!hasWildcard(pattern)) return pattern === value;
-  let re = "^";
-  for (const ch of pattern) {
-    if (ch === "*") re += ".*";
-    else if (ch === "?") re += ".";
-    else re += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-  }
-  re += "$";
-  try {
-    return new RegExp(re, "i").test(value);
-  } catch {
-    return false;
-  }
-}
-function anyMatch(patterns, value) {
-  return patterns.some((p) => globMatch(p, value));
-}
-
-// src/version.ts
-var VERSION = "1.5.45";
-
-// src/net.ts
-var blocked = new net.BlockList();
-for (const [a, bits] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.0.2.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4]
-]) blocked.addSubnet(a, bits, "ipv4");
-for (const [a, bits] of [
-  ["::", 128],
-  ["::1", 128],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-  ["2001:db8::", 32],
-  ["64:ff9b::", 96],
-  ["2002::", 16],
-  ["100::", 64]
-]) blocked.addSubnet(a, bits, "ipv6");
-function isBlockedIp(ip) {
-  const bare = ip.replace(/^\[|\]$/g, "");
-  if (net.isIPv4(bare)) return blocked.check(bare, "ipv4");
-  if (net.isIPv6(bare)) return blocked.check(bare, "ipv6");
-  return true;
-}
-function isLoopback(ip) {
-  const bare = ip.replace(/^\[|\]$/g, "");
-  return net.isIPv4(bare) ? bare.startsWith("127.") : bare === "::1";
-}
-function hostAllowed(policy, host) {
-  const h = host.toLowerCase().replace(/\.$/, "");
-  const match = (d) => {
-    const raw = d.toLowerCase().trim();
-    if (!raw) return false;
-    if (raw === "*") return true;
-    if (hasWildcard(raw) && globMatch(raw, h)) return true;
-    const x = raw.replace(/^\*?\./, "");
-    return h === x || h.endsWith("." + x);
-  };
-  if (policy.net.denyDomains.some(match)) throw new PolicyError("domain_denied", `alan ad\u0131 politika taraf\u0131ndan engellendi: ${h}`);
-  if (policy.net.allowDomains.length === 0) {
-    if (policy.net.requireAllowDomains) throw new PolicyError("allowlist_required", "bu profil, ht_fetch kullan\u0131lmadan \xF6nce net.allowDomains yap\u0131land\u0131r\u0131lmas\u0131n\u0131 gerektirir");
-    return;
-  }
-  if (!policy.net.allowDomains.some(match)) throw new PolicyError("domain_not_allowed", `alan ad\u0131 net.allowDomains i\xE7inde de\u011Fil: ${h}`);
-}
-function addrAllowed(policy, hostname, addr, port) {
-  if (!isBlockedIp(addr)) return true;
-  const hn = hostname.toLowerCase();
-  const isLocalName = hn === "localhost" || hn.endsWith(".localhost") || net.isIP(hn.replace(/^\[|\]$/g, "")) !== 0;
-  return isLoopback(addr) && isLocalName && policy.net.loopbackPorts.includes(port);
-}
-function checkUrl(policy, u) {
-  if (!policy.net.enabled) throw new PolicyError("net_disabled", "a\u011F eri\u015Fimi politika taraf\u0131ndan kapat\u0131lm\u0131\u015F");
-  const scheme = u.protocol.replace(":", "");
-  if (!policy.net.schemes.includes(scheme)) throw new PolicyError("scheme_denied", `\u015Femaya izin verilmiyor: ${u.protocol}`);
-  if (u.username || u.password) throw new PolicyError("credentials_in_url", "g\xF6m\xFCl\xFC kimlik bilgisi i\xE7eren URL'ler reddedilir");
-  const port = u.port ? Number(u.port) : scheme === "https" ? 443 : 80;
-  if (policy.net.ports.length && !policy.net.ports.includes(port) && !policy.net.loopbackPorts.includes(port))
-    throw new PolicyError("port_denied", `ba\u011Flant\u0131 noktas\u0131na izin verilmiyor: ${port}`);
-  const host = u.hostname.replace(/^\[|\]$/g, "");
-  if (!host) throw new PolicyError("bad_url", "missing host");
-  hostAllowed(policy, host);
-  if (net.isIP(host) && !addrAllowed(policy, host, host, port))
-    throw new PolicyError("private_address", `adres \xF6zel/ayr\u0131lm\u0131\u015F ve beyaz listede de\u011Fil: ${host}`);
-  return { host, port };
-}
-function validatedLookup(policy, port) {
-  return (hostname, options, cb) => {
-    dns.lookup(hostname, { all: true, verbatim: true }, (err, addrs) => {
-      if (err) return cb(err);
-      if (!addrs.length) return cb(new Error("no address"));
-      for (const a of addrs) {
-        if (!addrAllowed(policy, hostname, a.address, port))
-          return cb(new PolicyError("private_address", `ana makine \xF6zel/ayr\u0131lm\u0131\u015F bir adrese (${a.address}) \xE7\xF6z\xFCl\xFCyor ve beyaz listede de\u011Fil`));
-      }
-      if (options && options.all) cb(null, addrs);
-      else cb(null, addrs[0].address, addrs[0].family);
-    });
-  };
-}
-function requestOnce(policy, url, deadline, accept) {
-  const { port } = checkUrl(policy, url);
-  if (Date.now() >= deadline) throw new PolicyError("request_timeout", "network time budget exhausted");
-  return new Promise((resolve, reject) => {
-    const mod = url.protocol === "https:" ? https : http;
-    const remaining = Math.max(1, deadline - Date.now());
-    const req = mod.request({
-      protocol: url.protocol,
-      hostname: url.hostname.replace(/^\[|\]$/g, ""),
-      port,
-      path: url.pathname + url.search,
-      method: "GET",
-      agent: false,
-      lookup: validatedLookup(policy, port),
-      headers: {
-        "User-Agent": `hardtools/${VERSION} (https://github.com/tickwarden/hardtools; MCP)`,
-        "Accept": accept,
-        "Accept-Encoding": "gzip, deflate, br",
-        "Connection": "close"
-      }
-    }, (res) => {
-      if ([301, 302, 303, 307, 308].includes(res.statusCode ?? 0) && res.headers.location) {
-        resolve({ status: res.statusCode, headers: res.headers, url, truncated: false, body: Buffer.alloc(0) });
-        res.destroy();
-        return;
-      }
-      const max = policy.net.maxBytes;
-      let stream = res;
-      const enc = String(res.headers["content-encoding"] ?? "identity").toLowerCase();
-      if (enc === "gzip" || enc === "x-gzip") stream = res.pipe(zlib.createGunzip());
-      else if (enc === "deflate") stream = res.pipe(zlib.createInflate());
-      else if (enc === "br") stream = res.pipe(zlib.createBrotliDecompress());
-      else if (enc !== "identity") {
-        res.destroy();
-        return reject(new PolicyError("unsupported_encoding", `unsupported content-encoding: ${enc}`));
-      }
-      const chunks = [];
-      let size = 0;
-      let truncated = false;
-      stream.on("data", (c) => {
-        if (truncated) return;
-        size += c.length;
-        if (size > max) {
-          chunks.push(c.subarray(0, c.length - (size - max)));
-          truncated = true;
-          req.destroy();
-          stream.destroy();
-          finish();
-        } else chunks.push(c);
-      });
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks), url, truncated });
-      };
-      stream.on("end", finish);
-      stream.on("error", (e) => {
-        if (!done) {
-          done = true;
-          reject(e);
-        }
-      });
-      res.on("error", (e) => {
-        if (!done) {
-          done = true;
-          reject(e);
-        }
-      });
-    });
-    const clock = setTimeout(() => req.destroy(new Error("request timed out")), remaining);
-    req.once("close", () => clearTimeout(clock));
-    req.on("error", reject);
-    req.end();
-  });
-}
-var caches = /* @__PURE__ */ new WeakMap();
-var INJECTION_HINTS = [
-  ["instruction-override phrase", /ignore (?:all |any )?(?:the )?(?:previous|prior|above|earlier) (?:instructions|prompts|messages)/i],
-  ["system-prompt impersonation", /<\s*\/?\s*(?:system|assistant|instructions?)\s*>|\[\s*system\s*\]/i],
-  ["role reassignment", /\byou are now (?:a|an|the)\b/i],
-  ["concealment request", /do not (?:tell|inform|mention (?:this )?to) the user/i],
-  ["exfiltration request", /(?:send|post|upload|exfiltrate|email)\b.{0,60}\b(?:api[_ -]?key|token|password|secret|credentials|\.env|ssh key)/i]
-];
-var ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-function decodeEntities(t) {
-  return t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-    if (e[0] === "#") {
-      const cp = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      try {
-        return String.fromCodePoint(cp);
-      } catch {
-        return " ";
-      }
-    }
-    return ENT[e.toLowerCase()] ?? m;
-  });
-}
-function htmlToText(html) {
-  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
-  let t = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|template|svg|iframe)\b[\s\S]*?<\/\1>/gi, " ");
-  t = t.replace(/<\s*(br|\/p|\/div|\/li|\/tr|\/h[1-6]|\/section|\/article|\/pre|\/table)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ");
-  t = decodeEntities(t);
-  t = t.replace(/[ \t\f\v\r]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  return { title: title ? decodeEntities(title).replace(/\s+/g, " ").trim() : void 0, text: t };
-}
-var TEXTUAL = /^(text\/|application\/(json|xml|javascript|x-javascript|ecmascript|yaml|x-yaml|xhtml\+xml|toml)|.+\+(json|xml))/i;
-async function fetchBytes(policy, initialUrl, options = {}) {
-  const deadline = Math.min(options.deadline ?? Infinity, Date.now() + policy.net.timeoutMs);
-  let url = initialUrl;
-  const redirects = [];
-  let resp;
-  for (let hop = 0; hop <= policy.net.maxRedirects; hop++) {
-    options.validateHop?.(url);
-    const r = await requestOnce(policy, url, deadline, options.accept ?? "text/html,application/xhtml+xml,application/json,text/plain,*/*;q=0.5");
-    if ([301, 302, 303, 307, 308].includes(r.status) && r.headers.location) {
-      let next;
-      try {
-        next = new URL(String(r.headers.location), url);
-      } catch {
-        throw new PolicyError("bad_redirect", "invalid redirect target");
-      }
-      redirects.push(next.toString());
-      url = next;
-      continue;
-    }
-    resp = r;
-    break;
-  }
-  if (!resp) throw new PolicyError("too_many_redirects", `exceeded ${policy.net.maxRedirects} redirects`);
-  return { response: resp, redirects };
-}
-async function safeFetch(policy, rawUrl) {
-  let url;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    throw new PolicyError("bad_url", "invalid URL");
-  }
-  let cache = caches.get(policy);
-  if (!cache) caches.set(policy, cache = /* @__PURE__ */ new Map());
-  const key = url.toString();
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < policy.net.cacheTtlSec * 1e3) {
-    checkUrl(policy, url);
-    for (const hop of hit.res.redirects) checkUrl(policy, new URL(hop));
-    return { ...hit.res, fromCache: true };
-  }
-  const { response: resp, redirects } = await fetchBytes(policy, url);
-  url = resp.url;
-  const ctype = String(resp.headers["content-type"] ?? "application/octet-stream");
-  const mime2 = ctype.split(";")[0].trim().toLowerCase();
-  if (!TEXTUAL.test(mime2)) throw new PolicyError("unsupported_content_type", `refusing non-text content-type: ${mime2} (${resp.body.length} bytes)`);
-  const charset = /charset=([^;\s]+)/i.exec(ctype)?.[1]?.replace(/["']/g, "") ?? "utf-8";
-  let decoded;
-  try {
-    decoded = new TextDecoder(charset).decode(resp.body);
-  } catch {
-    decoded = new TextDecoder("utf-8").decode(resp.body);
-  }
-  let title;
-  let text = decoded;
-  if (/html/.test(mime2)) ({ title, text } = htmlToText(decoded));
-  const warnings = [];
-  for (const [name, rx] of INJECTION_HINTS) if (rx.test(text)) warnings.push(`possible prompt-injection content (${name}) \u2014 heuristic, not proof`);
-  if (resp.truncated) warnings.push(`download truncated at ${policy.net.maxBytes} bytes`);
-  if (resp.status >= 400) warnings.push(`HTTP ${resp.status}`);
-  const result = { finalUrl: url.toString(), status: resp.status, contentType: mime2, title, text, bytes: resp.body.length, truncatedDownload: resp.truncated, redirects, warnings, fromCache: false };
-  if (policy.net.cacheTtlSec > 0 && resp.status < 400) {
-    cache.set(key, { at: Date.now(), res: result });
-    if (cache.size > 64) cache.delete(cache.keys().next().value);
-  }
-  return result;
-}
-function injectionWarnings(text) {
-  const out = [];
-  for (const [name, rx] of INJECTION_HINTS) if (rx.test(text)) out.push(`possible prompt-injection content (${name}) \u2014 heuristic, not proof`);
-  return out;
-}
-async function fetchDocument(policy, rawUrl) {
-  let url;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    throw new PolicyError("bad_url", "invalid URL");
-  }
-  const { response: resp, redirects } = await fetchBytes(policy, url, {
-    accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"
-  });
-  url = resp.url;
-  const ctype = String(resp.headers["content-type"] ?? "");
-  const mime2 = ctype.split(";")[0].trim().toLowerCase();
-  if (!/^text\/html$|^application\/xhtml\+xml$/.test(mime2)) {
-    throw new PolicyError(
-      "unsupported_content_type",
-      `ht_fetch_html yaln\u0131zca HTML d\xF6nd\xFCr\xFCr (gelen: ${mime2 || "bilinmiyor"}). D\xFCz metin i\xE7in ht_fetch kullan.`
-    );
-  }
-  const charset = /charset=([^;\s]+)/i.exec(ctype)?.[1]?.replace(/["']/g, "") ?? "utf-8";
-  let html;
-  try {
-    html = new TextDecoder(charset).decode(resp.body);
-  } catch {
-    html = new TextDecoder("utf-8").decode(resp.body);
-  }
-  return {
-    finalUrl: url.toString(),
-    status: resp.status,
-    contentType: mime2,
-    charset,
-    html,
-    bytes: resp.body.length,
-    truncatedDownload: resp.truncated,
-    redirects,
-    headers: resp.headers
-  };
-}
-
 // src/fetch-html.ts
 var MAX_SHEETS = 8;
 var MAX_SHEET_BYTES = 256 * 1024;
@@ -29859,7 +30370,7 @@ async function htFetchHtml(policy, a) {
 }
 
 // src/search.ts
-import path12 from "node:path";
+import path13 from "node:path";
 import { Worker } from "node:worker_threads";
 async function htSearch(policy, a) {
   if (!a.pattern || a.pattern.length > 2e3) throw new PolicyError("bad_pattern", "desen 1\u20132000 karakter olmal\u0131");
@@ -29909,7 +30420,7 @@ async function htSearch(policy, a) {
     for (let i = 0; i < m.after.length; i++) lines.push(`${m.file}-${m.line + 1 + i}-${m.after[i]}`);
     if (q.context) lines.push("--");
   }
-  const rel2 = path12.relative(r.root, r.abs) || ".";
+  const rel2 = path13.relative(r.root, r.abs) || ".";
   return `SEARCH ${JSON.stringify(a.pattern)} in ${rel2} | ${matches.length} match(es) | files scanned=${meta2.scanned} skipped=${meta2.skipped}${meta2.truncated ? " | RESULT LIMIT REACHED" : ""}${timedOut ? ` | TIME BUDGET (${policy.search.timeBudgetMs} ms) EXCEEDED \u2014 results are partial (pattern may be too expensive)` : ""}
 ${lines.join("\n")}`;
 }
@@ -29999,463 +30510,6 @@ var Variables = class {
     return out;
   }
 };
-
-// src/workspace-egress.ts
-import dns2 from "node:dns/promises";
-import fs11 from "node:fs";
-import http2 from "node:http";
-import net2 from "node:net";
-import os3 from "node:os";
-var deny = () => new PolicyError("workspace_https_denied", "hedef izinli bir genel HTTPS u\xE7 noktas\u0131 de\u011Fil");
-var global6 = new net2.BlockList();
-global6.addSubnet("2000::", 3, "ipv6");
-var special = new net2.BlockList();
-special.addAddress("168.63.129.16");
-for (const a of ["192.31.196.0", "192.52.193.0", "192.88.99.0", "192.175.48.0"]) special.addSubnet(a, 24, "ipv4");
-special.addSubnet("2001::", 23, "ipv6");
-special.addSubnet("3fff::", 20, "ipv6");
-special.addSubnet("2620:4f:8000::", 48, "ipv6");
-function requireWorkspaceHttps(p) {
-  if (p.shellWorker !== "workspace" || !p.shell.enabled || !p.workspaceHttps || !p.net.enabled || !p.net.schemes.includes("https") || p.net.ports.length > 0 && !p.net.ports.includes(443) || p.net.requireAllowDomains && !p.net.allowDomains.length)
-    throw new PolicyError("workspace_https_unavailable", "etkin bir \xE7al\u0131\u015Fma alan\u0131 kabu\u011Fu ve genel HTTPS:443'e izin veren bir politika gerekli");
-}
-var resolving = 0;
-async function lookupHost(host) {
-  if (resolving >= 16) throw deny();
-  resolving++;
-  try {
-    return await dns2.lookup(host + ".", { all: true, verbatim: true });
-  } finally {
-    resolving--;
-  }
-}
-async function workspacePeer(p, authority) {
-  requireWorkspaceHttps(p);
-  if (authority.length > 260 || !/^(?:[a-z0-9.-]+|\[[a-f0-9:.]+\]):443$/i.test(authority)) throw deny();
-  const url = new URL(`https://${authority}/`);
-  const { host: raw } = checkUrl(p, url);
-  const host = raw.toLowerCase().replace(/\.$/, "");
-  const family = net2.isIP(host);
-  if (!family && (!host.includes(".") || host.split(".").some((s) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)) || /(?:^|\.)(?:localhost|local|localdomain|internal|home\.arpa)$/.test(host))) throw deny();
-  const records = family ? [{ address: host, family }] : await lookupHost(host);
-  const self = new net2.BlockList();
-  for (const a of Object.values(os3.networkInterfaces()).flat()) if (a) {
-    const f = a.family === "IPv6" ? "ipv6" : "ipv4", ip = a.address.split("%")[0];
-    self.addAddress(ip, f);
-    if (a.cidr) self.addSubnet(ip, Number(a.cidr.split("/")[1]), f);
-  }
-  if (!records.length || !records.every((r) => {
-    const f = r.family === 6 ? "ipv6" : "ipv4";
-    return net2.isIP(r.address) === r.family && !r.address.includes("%") && (r.family === 4 || global6.check(r.address, "ipv6")) && !isBlockedIp(r.address) && !special.check(r.address, f) && !self.check(r.address, f);
-  })) throw deny();
-  return records.find((r) => r.family === 4) ?? records[0];
-}
-async function openWorkspaceEgress(p) {
-  requireWorkspaceHttps(p);
-  if (p.roots.some((r) => isInside(r, "/tmp"))) throw new PolicyError("worker_root", "proje, \xE7\u0131k\u0131\u015F soket dizinini i\xE7eremez");
-  const dir = fs11.mkdtempSync("/tmp/ht-egress-"), socketPath = dir + "/proxy.sock";
-  const peers = /* @__PURE__ */ new Set();
-  const budgetMb = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_MB ?? 4096);
-  const idleMs = Number(process.env.HARDTOOLS_WORKSPACE_EGRESS_IDLE_S ?? 120) * 1e3;
-  let stopped = false, accepted = 0;
-  let remaining = (Number.isFinite(budgetMb) && budgetMb > 0 ? budgetMb : 4096) * 1024 * 1024;
-  const server = http2.createServer({ maxHeaderSize: 4096, headersTimeout: 5e3, requestTimeout: 1e4 }, (_req, res) => {
-    res.writeHead(405, { connection: "close", "content-length": 0 }).end();
-  });
-  const track = (s) => {
-    peers.add(s);
-    s.once("close", () => peers.delete(s));
-    s.on("error", () => s.destroy());
-    s.setTimeout(Number.isFinite(idleMs) && idleMs > 0 ? idleMs : 12e4, () => s.destroy());
-  };
-  server.maxConnections = 8;
-  server.on("connection", (s) => {
-    track(s);
-    if (stopped || ++accepted > 256 || remaining <= 0) s.destroy();
-  });
-  server.on("clientError", (_e, s) => s.destroy());
-  server.on("upgrade", (_req, s) => s.destroy());
-  const charge = (b) => {
-    remaining -= b.length;
-    if (remaining < 0) for (const s of peers) s.destroy();
-    return remaining >= 0;
-  };
-  server.on("connect", async (req, _stream, head) => {
-    const client = req.socket;
-    try {
-      const { address, family } = await workspacePeer(p, req.url ?? "");
-      if (stopped || client.destroyed || remaining <= 0) return client.destroy();
-      const upstream = net2.createConnection({ host: address, family, port: 443 });
-      track(upstream);
-      client.once("close", () => upstream.destroy());
-      upstream.once("close", () => client.destroy());
-      upstream.once("error", () => client.destroy());
-      upstream.once("connect", () => {
-        if (stopped || client.destroyed || !charge(head)) return upstream.destroy();
-        client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-        if (head.length) upstream.write(head);
-        client.on("data", charge);
-        upstream.on("data", charge);
-        client.pipe(upstream);
-        upstream.pipe(client);
-      });
-    } catch {
-      if (!client.destroyed) client.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-    }
-  });
-  const close = () => {
-    if (stopped) return;
-    stopped = true;
-    for (const s of peers) s.destroy();
-    server.close();
-    fs11.rmSync(socketPath, { force: true });
-    fs11.rmdirSync(dir);
-  };
-  try {
-    await new Promise((ok, fail) => {
-      server.once("error", fail);
-      server.listen(socketPath, ok);
-    });
-    fs11.chmodSync(socketPath, 384);
-    return { socketPath, close };
-  } catch (e) {
-    close();
-    throw e;
-  }
-}
-
-// src/workspace-shell.ts
-import fs12 from "node:fs";
-import os4 from "node:os";
-import path13 from "node:path";
-import { spawn, spawnSync } from "node:child_process";
-var launcher = (process.env.HARDTOOLS_BWRAP ?? "").trim() || "/usr/bin/bwrap";
-var guestStart = `set -eu
-r=$(mktemp -d /tmp/ht-ready.XXXXXXXX)
-mkfifo "$r/port"
-/runtime/node /runtime/https-bridge.mjs </dev/null >"$r/port" &
-IFS= read -r port <"$r/port" || exit 125
-rm -- "$r/port"; rmdir -- "$r"
-case "$port" in ''|*[!0-9]*) exit 125;; esac
-p="http://127.0.0.1:$port"
-export HTTPS_PROXY="$p" https_proxy="$p" HTTP_PROXY="$p" http_proxy="$p" NO_PROXY='' no_proxy=''
-exec "$@"`;
-var scratchCache = /* @__PURE__ */ new Map();
-function scratchIntact(s) {
-  try {
-    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs12.statSync(d).isDirectory());
-  } catch {
-    return false;
-  }
-}
-function prepareScratch(p) {
-  if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
-  const base = path13.join(p.roots[0], ".hardtools");
-  const cached2 = scratchCache.get(base);
-  if (cached2 !== void 0 && (cached2 === null || scratchIntact(cached2))) return cached2;
-  if (cached2 !== void 0) scratchCache.delete(base);
-  const s = {
-    tmp: path13.join(base, "tmp"),
-    home: path13.join(base, "home"),
-    bin: path13.join(base, "bin"),
-    root: path13.join(base, "root"),
-    aptLists: path13.join(base, "apt", "lists"),
-    aptCache: path13.join(base, "apt", "archives"),
-    aptConf: path13.join(base, "apt", "etc")
-  };
-  try {
-    for (const d of [
-      s.tmp,
-      s.home,
-      s.bin,
-      s.root,
-      s.aptLists,
-      s.aptCache,
-      s.aptConf,
-      path13.join(s.aptLists, "partial"),
-      path13.join(s.aptCache, "partial")
-    ]) fs12.mkdirSync(d, { recursive: true, mode: 448 });
-    s.aptConf = seedAptConf(s.aptConf);
-    scratchCache.set(base, s);
-    return s;
-  } catch {
-    scratchCache.set(base, null);
-    return null;
-  }
-}
-function workerEnv(home, selected = {}) {
-  return {
-    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /work/.hardtools/root içine açılan araçlar.
-    PATH: `/work/.hardtools/bin:/work/.hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
-    HOME: home,
-    TMPDIR: "/tmp",
-    LANG: "C.UTF-8",
-    GIT_TERMINAL_PROMPT: "0",
-    ...selected
-  };
-}
-function seedAptConf(dst) {
-  try {
-    if (!fs12.statSync("/etc/apt").isDirectory()) return null;
-    const write = (from, to) => {
-      if (!fs12.existsSync(from)) return;
-      let text = fs12.readFileSync(from, "utf8");
-      text = text.replace(/http:\/\//g, "https://");
-      fs12.writeFileSync(to, text, { mode: 420 });
-    };
-    write("/etc/apt/sources.list", path13.join(dst, "sources.list"));
-    const d = "/etc/apt/sources.list.d";
-    if (fs12.existsSync(d)) {
-      const out = path13.join(dst, "sources.list.d");
-      fs12.mkdirSync(out, { recursive: true, mode: 493 });
-      for (const f of fs12.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path13.join(d, f), path13.join(out, f));
-    }
-    fs12.mkdirSync(path13.join(dst, "preferences.d"), { recursive: true, mode: 493 });
-    const c = "/etc/apt/apt.conf.d";
-    if (fs12.existsSync(c)) {
-      const out = path13.join(dst, "apt.conf.d");
-      fs12.mkdirSync(out, { recursive: true, mode: 493 });
-      fs12.mkdirSync(path13.join(out, "preferences.d"), { recursive: true, mode: 493 });
-      for (const f of fs12.readdirSync(c)) {
-        try {
-          fs12.copyFileSync(path13.join(c, f), path13.join(out, f));
-        } catch {
-        }
-      }
-    }
-    fs12.writeFileSync(path13.join(dst, "apt.conf.d", "99hardtools"), [
-      'APT::Sandbox::User "root";',
-      'Acquire::https::Timeout "120";',
-      'Acquire::http::Timeout "120";',
-      'Acquire::Retries "3";',
-      ""
-    ].join("\n"), { mode: 420 });
-    return dst;
-  } catch {
-    return null;
-  }
-}
-function scratchBinds(p) {
-  const s = prepareScratch(p);
-  if (!s) return ["--size", "67108864", "--tmpfs", "/tmp"];
-  return [
-    "--bind",
-    s.tmp,
-    "/tmp",
-    // apt kaynakları görünür olsun (/etc/apt imajda var, sandbox'a bağlanmıyordu).
-    // Kopya https'e çevrildi ve yazılabilir: apt-get update / apt-get download çalışır.
-    ...s.aptConf ? ["--bind", s.aptConf, "/etc/apt"] : ["--ro-bind-try", "/etc/apt", "/etc/apt"],
-    "--ro-bind-try",
-    "/etc/passwd",
-    "/etc/passwd",
-    "--ro-bind-try",
-    "/etc/group",
-    "/etc/group",
-    // Liste/önbellek yazılabilir: `apt-get update` ve `apt-get download` çalışır.
-    "--dir",
-    "/var",
-    "--dir",
-    "/var/lib",
-    "--dir",
-    "/var/lib/apt",
-    "--dir",
-    "/var/cache",
-    "--dir",
-    "/var/cache/apt",
-    "--bind",
-    s.aptLists,
-    "/var/lib/apt/lists",
-    "--bind",
-    s.aptCache,
-    "/var/cache/apt/archives",
-    // dpkg veritabanı salt okunur: sistem geneline kurulum yapılamaz (kök salt okunur).
-    "--ro-bind-try",
-    "/var/lib/dpkg",
-    "/var/lib/dpkg"
-  ];
-}
-function workspaceArgs(p, cwd, program, args, lease) {
-  if (process.platform !== "linux" || p.roots.length !== 1) throw new PolicyError("worker_unavailable", "workspace shell requires Linux and one dedicated project root");
-  const root = p.roots[0];
-  if (root === path13.parse(root).root || root === os4.homedir() || !isInside(root, cwd) || p.protectedDirs.some((d) => isInside(root, d) || isInside(d, root)))
-    throw new PolicyError("worker_root", "choose a dedicated workspace separate from audit, home and configuration");
-  try {
-    fs12.accessSync(launcher, fs12.constants.X_OK);
-  } catch {
-    throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`);
-  }
-  const childCwd = path13.posix.join("/work", path13.relative(root, cwd));
-  return [
-    "--unshare-all",
-    "--unshare-user",
-    "--disable-userns",
-    "--die-with-parent",
-    "--new-session",
-    "--cap-drop",
-    "ALL",
-    "--dir",
-    "/usr",
-    "--ro-bind",
-    "/usr/bin",
-    "/usr/bin",
-    "--ro-bind",
-    "/usr/lib",
-    "/usr/lib",
-    // pip/pipx ve benzeri /usr/local kurulumları da görünür olsun (salt okunur).
-    "--ro-bind-try",
-    "/usr/local/bin",
-    "/usr/local/bin",
-    "--ro-bind-try",
-    "/usr/local/lib",
-    "/usr/local/lib",
-    "--ro-bind-try",
-    "/usr/lib64",
-    "/usr/lib64",
-    "--ro-bind",
-    "/usr/share",
-    "/usr/share",
-    // Dağıtım kimliği: komutlar (ve kullanıcı) kabuğun Ubuntu/Debian tabanını görebilsin.
-    "--ro-bind-try",
-    "/etc/os-release",
-    "/etc/os-release",
-    "--ro-bind-try",
-    "/etc/lsb-release",
-    "/etc/lsb-release",
-    "--ro-bind-try",
-    "/etc/debian_version",
-    "/etc/debian_version",
-    // Debian/Ubuntu'da pek çok araç (/usr/bin/which, awk, pager...) /etc/alternatives
-    // üzerinden symlink; bağlanmazsa "not found" görünür.
-    "--ro-bind-try",
-    "/etc/alternatives",
-    "/etc/alternatives",
-    "--symlink",
-    "usr/bin",
-    "/bin",
-    "--symlink",
-    "usr/lib",
-    "/lib",
-    "--symlink",
-    "usr/lib64",
-    "/lib64",
-    "--dir",
-    "/runtime",
-    "--ro-bind-fd",
-    "3",
-    "/runtime/node",
-    ...lease ? [
-      "--ro-bind-fd",
-      "4",
-      "/runtime/https-bridge.mjs",
-      "--ro-bind",
-      lease.socketPath,
-      "/runtime/https.sock",
-      "--ro-bind",
-      "/etc/ssl/certs/ca-certificates.crt",
-      "/etc/ssl/certs/ca-certificates.crt"
-    ] : [],
-    ...scratchBinds(p),
-    "--dev",
-    "/dev",
-    "--proc",
-    "/proc",
-    "--remount-ro",
-    "/proc",
-    p.fs.writeEnabled ? "--bind" : "--ro-bind",
-    root,
-    "/work",
-    "--remount-ro",
-    "/",
-    "--chdir",
-    childCwd,
-    "--",
-    ...lease ? ["/bin/sh", "-c", guestStart, "ht-workspace"] : [],
-    program,
-    ...args
-  ];
-}
-function withRuntimeFd(launch) {
-  let fd;
-  try {
-    fd = fs12.openSync("/proc/self/exe", fs12.constants.O_RDONLY);
-  } catch {
-    throw new PolicyError("worker_unavailable", "\xE7al\u0131\u015Fan Node \xE7al\u0131\u015Ft\u0131r\u0131labilirine procfs \xFCzerinden eri\u015Filemiyor");
-  }
-  try {
-    if (!fs12.fstatSync(fd).isFile()) throw new PolicyError("worker_unavailable", "\xE7al\u0131\u015Fan Node \xE7al\u0131\u015Ft\u0131r\u0131labilirisi normal bir dosya de\u011Fil");
-    return launch(fd);
-  } finally {
-    fs12.closeSync(fd);
-  }
-}
-function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
-  if (Boolean(p.workspaceHttps) !== Boolean(lease)) throw new PolicyError("worker_unavailable", "workspace egress lease mismatch");
-  const argv = workspaceArgs(p, cwd, program, args, lease);
-  return withRuntimeFd((fd) => {
-    let bridge;
-    try {
-      if (lease) {
-        bridge = fs12.openSync(new URL("./workspace-bridge.js", import.meta.url), fs12.constants.O_RDONLY | fs12.constants.O_NOFOLLOW);
-        if (!fs12.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
-      }
-      const scratch = prepareScratch(p);
-      return spawn(launcher, argv, {
-        cwd: "/",
-        env: workerEnv(scratch ? `/work/.hardtools/home` : "/tmp", selected),
-        shell: false,
-        detached: true,
-        stdio: ["pipe", "pipe", "pipe", fd, ...bridge === void 0 ? [] : [bridge]]
-      });
-    } finally {
-      if (bridge !== void 0) fs12.closeSync(bridge);
-    }
-  });
-}
-function probeWorkspaceShell(p) {
-  const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
-  const scratch = prepareScratch(p);
-  const child = withRuntimeFd((fd) => spawnSync(launcher, argv, {
-    cwd: "/",
-    env: workerEnv(scratch ? "/work/.hardtools/home" : "/tmp"),
-    shell: false,
-    stdio: ["ignore", "pipe", "pipe", fd],
-    encoding: "utf8",
-    timeout: 5e3
-  }));
-  if (child.status !== 0) throw new PolicyError("worker_unavailable", `isolated workspace probe failed; no fallback: ${child.error?.message ?? child.stderr?.trim() ?? "launch failed"}`);
-}
-async function probeWorkspaceHttps(p) {
-  const lease = await openWorkspaceEgress(p);
-  try {
-    const check = `const http=require('node:http'),u=new URL(process.env.HTTPS_PROXY);
-      const r=http.request({host:u.hostname,port:u.port,method:'CONNECT',path:'127.0.0.1:443'});
-      r.on('connect',(res,s)=>{s.destroy();process.exit(res.statusCode===403?0:1)});
-      r.on('error',()=>process.exit(1));r.end();`;
-    const c = spawnWorkspaceShell(p, p.roots[0], "/runtime/node", ["-e", check], {}, lease);
-    await new Promise((ok, fail) => {
-      const timer = setTimeout(() => {
-        try {
-          if (c.pid) process.kill(-c.pid, "SIGKILL");
-        } catch {
-        }
-      }, 5e3);
-      c.stdout.resume();
-      c.stderr.resume();
-      c.stdin.end();
-      c.once("error", (e) => {
-        clearTimeout(timer);
-        fail(e);
-      });
-      c.once("close", (code) => {
-        clearTimeout(timer);
-        if (code === 0) ok();
-        else fail(new PolicyError("worker_unavailable", "isolated HTTPS proxy probe failed; no fallback"));
-      });
-    });
-  } finally {
-    lease.close();
-  }
-}
 
 // src/shell.ts
 var active = /* @__PURE__ */ new Set();
@@ -33075,10 +33129,12 @@ async function main() {
       await probeWorkspaceHttps(policy);
     }
   }
+  const enforced = await enforceTerminal(policy);
+  policy = enforced.policy;
+  for (const n of enforced.notes) console.error(`[hardtools] ${n}`);
   const audit = new Audit(policy.audit.dir, policy.audit.failClosed, void 0, { maxBytes: policy.audit.maxSegmentBytes, keep: policy.audit.keepSegments });
   audit.write({ ev: "start", version: VERSION, profile: policy.profile, transport: httpMode ? "http" : "stdio", roots: policy.roots, shell: policy.shell.enabled, write: policy.fs.writeEnabled, ...policy.shellWorker && { workspaceHttps: Boolean(policy.workspaceHttps) } });
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
-  for (const w of terminalWarnings(policy.terminal)) console.error(`[hardtools] ${w}`);
   if (!httpMode) {
     const stdioRoot = policy.roots[0];
     const stdioOpts = stdioRoot && stdioRoot !== path24.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : void 0;
