@@ -1,16 +1,33 @@
-# ChatGPT plugin taslağı (hardtools)
+# ChatGPT plugin paketi (hardtools)
 
-Bu klasör, ChatGPT Plugin Dizini'ne gönderim için bir **taslaktır**. Gönderime hazır değildir.
+Bu klasördeki dosyalar **şablondur**; elle düzenlenmez ve doğrudan yüklenmez. Paket, `scripts/render-chatgpt-plugin.mjs` ile üretilir:
 
-## Gönderimden önce yapılacaklar
-1. **Kalıcı HTTPS adresi:** Quick tunnel adresleri her çalıştırmada değişir. Sabit bir alan adı (ör. `mcp.alanadi.com`) ile yayın yapın (`deploy/fly` bunun için hazır).
+- Sunucu adresleri (`mcp`, `authorizationUrl`, `tokenUrl`) canlı sunucunun `/.well-known/oauth-authorization-server` keşif belgesinden **otomatik** alınır.
+- Sürüm `package.json`'dan alınır.
+- Listeleme bilgileri (geliştirici, kategori, destek, gizlilik, koşullar, demo) ortam değişkenlerinden okunur.
+- Eksik bir değer varsa paket üretilmez; yer tutucu bırakılmaz.
+
+## Üretim
+```bash
+HARDTOOLS_PUBLIC_URL=https://mcp.alanadi.com \
+HARDTOOLS_CHATGPT_DEVELOPER="Doğrulanmış ad" \
+HARDTOOLS_CHATGPT_CATEGORY="Developer Tools" \
+HARDTOOLS_CHATGPT_SUPPORT_URL=https://alanadi.com/destek \
+HARDTOOLS_CHATGPT_PRIVACY_URL=https://alanadi.com/gizlilik \
+HARDTOOLS_CHATGPT_TERMS_URL=https://alanadi.com/kosullar \
+HARDTOOLS_CHATGPT_DEMO_URL=https://alanadi.com/demo \
+node scripts/render-chatgpt-plugin.mjs
+```
+Çıktı `build/chatgpt-plugin/` klasörüne yazılır (`plugin.json`, `mcp.json`). `HARDTOOLS_CHATGPT_CLIENT_MODE` varsayılanı `dcr`tır; OpenAI'ın kabul ettiği mod adını gönderimden önce doğrulayın.
+
+## Gönderimden önce
+1. **Kalıcı HTTPS adresi:** Geçici tünel adresleri reddedilir. Sabit bir alan adı kullanın (`deploy/fly` bunun için hazır).
 2. **Alan doğrulama:** Sunucu, OpenAI'nin verdiği token'ı düz metin olarak `/.well-known/openai-apps-challenge` adresinde döndürmeli. Bu rota henüz yok.
-3. **Kimlik doğrulama:** Portal yalnızca "yok" veya OAuth kabul eder. İnceleme hesabı MFA, e-posta/SMS kodu veya cihaz kodu adımı istememeli. Sunucunun imza anahtarı yeniden başlatmada değişmemeli.
+3. **Kimlik doğrulama:** Portal yalnızca yok veya OAuth kabul eder. İnceleme hesabı MFA, e-posta/SMS kodu veya cihaz kodu adımı istememeli.
 4. **Araç ipuçları:** Her araçta `readOnlyHint`, `destructiveHint` ve `openWorldHint` açıkça `true/false` olmalı; her biri için gerekçe yazılmalı.
-5. **Yer tutucular:** `YER_TUTUCU` ile işaretli tüm alanlar doldurulmalı (destek, gizlilik, koşullar, demo videosu, geliştirici adı).
-6. **Sırlar:** Client secret, şifre veya test hesabı bilgisi bu ZIP'e **konmaz**; portalda ayrıca girilir.
+5. **Sırlar:** Client secret, şifre veya test hesabı bilgisi pakete **konmaz**; portalda ayrıca girilir.
 
 ## Yükleme
-platform.openai.com/plugins → `plugin.json` ve MCP yapılandırmasını içeren ZIP'i yükle → **MCPs**'te sunucuyu bağla ve **Scan Tools** çalıştır → **Review information** → **Submit for review** → onaydan sonra **Publish plugin**.
+platform.openai.com/plugins → ZIP'i yükle → **MCPs** bölümünde sunucuyu bağla ve **Scan Tools** çalıştır → **Review information** → **Submit for review** → onaydan sonra **Publish plugin**.
 
 Kaynaklar: OpenAI Plugins dokümanları (developers.openai.com/plugins/deploy/submission, /app-review, /submission-errors).
