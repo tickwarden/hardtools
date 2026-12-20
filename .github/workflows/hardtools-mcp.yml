@@ -350,16 +350,31 @@ jobs:
 
           # Dış doğrulama: istemcinin göreceği tam yol (Cloudflare → tünel → TLS → Host kontrolü).
           # Yerel başarı tek başına yetmez; dışarıdan yanıt yoksa adres yayımlanmaz.
+          # Yeni geçici alan adı DNS'te birkaç dakika gecikebilir. Çözümlenene kadar sessizce bekle
+          # (önce DNS, sonra HTTP; böylece "Could not resolve host" gürültüsü log'a basılmaz).
+          dns_ok=0
+          for _ in $(seq 1 90); do
+            if getent hosts "$host" >/dev/null 2>&1; then dns_ok=1; break; fi
+            kill -0 "$NODE_PID" 2>/dev/null || { echo "::error::MCP sunucusu DNS beklerken çöktü"; exit 1; }
+            sleep 2
+          done
+          [ "$dns_ok" = 1 ] || { echo "::error::Tünel adresi 3 dk içinde DNS'te çözümlenmedi: $host"; exit 1; }
+
           ext_ok=0
+          probe_err="$RUNNER_TEMP/ext-probe.err"
           for _ in $(seq 1 60); do
-            if curl -fsS --connect-timeout 5 --max-time 10 "$url/.well-known/oauth-protected-resource" \
+            if curl -fsS --connect-timeout 5 --max-time 10 "$url/.well-known/oauth-protected-resource" 2>"$probe_err" \
                 | jq -e --arg ep "$url/mcp" '.resource == $ep' >/dev/null 2>&1; then
               ext_ok=1; break
             fi
             kill -0 "$NODE_PID" 2>/dev/null || { echo "::error::MCP sunucusu dış doğrulama sırasında çöktü"; exit 1; }
             sleep 2
           done
-          [ "$ext_ok" = 1 ] || { echo "::error::Tünel 120 sn içinde dışarıdan yanıt vermedi; adres yayımlanmadı."; exit 1; }
+          if [ "$ext_ok" != 1 ]; then
+            tail -n 3 "$probe_err" || true
+            echo "::error::Tünel yaklaşık 12 dk içinde dışarıdan doğru yanıtı vermedi; adres yayımlanmadı."
+            exit 1
+          fi
           echo "Dış doğrulama tamam: $url/mcp"
 
           # Yalnızca bu herkese açık adres step output olur.
