@@ -69,9 +69,13 @@ on:
         options: [device, web]
         default: device
       oauth_allowed_logins:
-        description: 'OAuth ile girebilecek GitHub kullanıcı adları (virgülle). Client ID verilirse zorunlu.'
+        description: 'OAuth ile girebilecek GitHub kullanıcı adları (virgülle, isteğe bağlı). Kullanıcı adı ve e-posta ikisi de boşsa GitHub hesabı olan herkes girebilir.'
         type: string
-        default: tickwarden
+        default: ''
+      oauth_allowed_emails:
+        description: 'OAuth ile girebilecek doğrulanmış GitHub e-postaları (virgülle, isteğe bağlı). Kullanıcı adı ve e-posta ikisi de boşsa herkes girebilir.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -164,6 +168,7 @@ jobs:
       REQ_PROFILE: ${{ inputs.profile || 'balanced' }}
       REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
       REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
+      REQ_OAUTH_EMAILS: ${{ inputs.oauth_allowed_emails }}
       REQ_OAUTH_FLOW: ${{ inputs.oauth_flow || 'device' }}
       REQ_OAUTH_SECRET_SET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET != '' }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
@@ -193,7 +198,15 @@ jobs:
           esac
           if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
             [[ "$REQ_OAUTH_CLIENT_ID" =~ ^[A-Za-z0-9._-]{8,64}$ ]] || { echo "::error::oauth_client_id geçerli bir GitHub Client ID değil."; exit 1; }
-            [[ "$REQ_OAUTH_LOGINS" =~ ^[A-Za-z0-9-]{1,39}(,[A-Za-z0-9-]{1,39})*$ ]] || { echo "::error::oauth_allowed_logins virgülle ayrılmış GitHub kullanıcı adları olmalı."; exit 1; }
+            if [ -n "$REQ_OAUTH_LOGINS" ]; then
+              [[ "$REQ_OAUTH_LOGINS" =~ ^[A-Za-z0-9-]{1,39}(,[A-Za-z0-9-]{1,39})*$ ]] || { echo "::error::oauth_allowed_logins virgülle ayrılmış GitHub kullanıcı adları olmalı."; exit 1; }
+            fi
+            if [ -n "$REQ_OAUTH_EMAILS" ]; then
+              [[ "$REQ_OAUTH_EMAILS" =~ ^[A-Za-z0-9._%+@,-]+$ ]] || { echo "::error::oauth_allowed_emails virgülle ayrılmış e-posta adresleri olmalı."; exit 1; }
+            fi
+            if [ -z "$REQ_OAUTH_LOGINS$REQ_OAUTH_EMAILS" ]; then
+              echo "::warning::GitHub girişi AÇIK: allowlist boş, GitHub hesabı olan HERKES bu yayına giriş yapabilir (profil: $REQ_PROFILE)."
+            fi
           fi
           if [ "$REQ_PROFILE" = open ]; then
             echo "::warning::open profili en geniş araç setini açar; yalnızca bilerek seçildiyse kullan."
@@ -271,7 +284,15 @@ jobs:
               printf 'export HARDTOOLS_PROFILE=%q\n' "$REQ_PROFILE"
               if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
                 printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_ID=%q\n' "$REQ_OAUTH_CLIENT_ID"
-                printf 'export HARDTOOLS_OAUTH_ALLOWED_LOGINS=%q\n' "$REQ_OAUTH_LOGINS"
+                if [ -n "$REQ_OAUTH_LOGINS" ]; then
+                  printf 'export HARDTOOLS_OAUTH_ALLOWED_LOGINS=%q\n' "$REQ_OAUTH_LOGINS"
+                fi
+                if [ -n "$REQ_OAUTH_EMAILS" ]; then
+                  printf 'export HARDTOOLS_OAUTH_ALLOWED_EMAILS=%q\n' "$REQ_OAUTH_EMAILS"
+                fi
+                if [ -z "$REQ_OAUTH_LOGINS$REQ_OAUTH_EMAILS" ]; then
+                  printf 'export HARDTOOLS_OAUTH_ALLOW_ANY=1\n'
+                fi
                 if [ -n "$REQ_OAUTH_CLIENT_SECRET" ]; then
                   printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET=%q\n' "$REQ_OAUTH_CLIENT_SECRET"
                 fi
