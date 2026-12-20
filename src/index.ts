@@ -379,6 +379,15 @@ async function main() {
         return connectPage(req, res, path, loginFree && publicMode === "key" && publicKey ? publicKey : "");
       }
 
+      // ChatGPT Plugin Dizini alan doğrulaması: yalnızca ayarlı token'ı düz metin olarak döndürür.
+      if (req.method === "GET" && path === "/.well-known/openai-apps-challenge") {
+        const challenge = (process.env.HARDTOOLS_OPENAI_CHALLENGE ?? "").trim();
+        if (!/^[\x21-\x7e]{8,256}$/.test(challenge)) return send(404, "not found");
+        res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+        res.end(challenge);
+        return;
+      }
+
       // No-login mode: never advertise OAuth metadata, otherwise claude.ai shows a sign-in button.
       if (loginFree) {
         if (/^\/(?:\.well-known\/|register$|authorize$|token$|oauth\/|invite\/)/.test(path)) return send(404, "not found");
