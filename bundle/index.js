@@ -18202,6 +18202,7 @@ var OAuth = class {
     this.key = crypto5.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
     this.extra = new Set(o.extraRedirectUris ?? []);
     this.github = o.github;
+    this.review = o.review;
   }
   o;
   key;
@@ -18214,6 +18215,7 @@ var OAuth = class {
   failures = [];
   extra;
   github;
+  review;
   ghPending = /* @__PURE__ */ new Map();
   // device-flow ticket -> bekleyen giriş
   // RFC 8628: bu sunucuya bağlanan MCP istemcileri için kendi cihaz akışımız.
@@ -18731,6 +18733,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "local_account", login: localUser.slice(0, 64) });
         return back({ code: code2 });
       }
+      if (this.review) return this.page(res, 200, "", q);
       if (this.github) {
         if (this.github.clientSecret) return this.redirectToGithub(res, origin, q);
         return this.startGithubDevice(res, q);
@@ -18740,6 +18743,20 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     const now = Date.now();
     this.failures = this.failures.filter((t) => now - t < 6e4);
     if (this.failures.length >= 10) return this.page(res, 429, "\xC7ok fazla ba\u015Far\u0131s\u0131z deneme. Bir dakika bekleyin.", q);
+    if (this.review && typeof q.review_user === "string") {
+      const okUser = equalSecret(q.review_user.trim(), this.review.user);
+      const okPass = equalSecret(typeof q.review_password === "string" ? q.review_password : "", this.review.password);
+      if (!(okUser && okPass)) {
+        this.failures.push(now);
+        this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "review_account" });
+        return this.page(res, 401, "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F.", q);
+      }
+      const jti2 = crypto5.randomBytes(12).toString("base64url");
+      this.o.onGrant?.(jti2, this.review.user);
+      const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
+      this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "review_account" });
+      return back({ code: code2 });
+    }
     if (typeof q.access_token !== "string" || !equalSecret(q.access_token.trim(), this.o.token)) {
       this.failures.push(now);
       this.o.audit?.({ ev: "oauth_authorize", ok: false });
@@ -18778,7 +18795,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     const esc4 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const keep = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"];
     const hidden = q ? keep.filter((k) => typeof q[k] === "string").map((k) => `<input type="hidden" name="${k}" value="${esc4(q[k])}">`).join("") : "";
-    const form = q ? `<p>Yaln\u0131zca eri\u015Fim token'\u0131n\u0131 girin, <code>Bearer</code> \xF6neki olmadan. Ba\u011Flant\u0131 parolas\u0131, \u015Fifreli metin, davet URL'si veya \xF6zel anahtar yap\u0131\u015Ft\u0131rmay\u0131n.</p>
+    const form = q && this.review ? this.reviewForm(hidden) : q ? `<p>Yaln\u0131zca eri\u015Fim token'\u0131n\u0131 girin, <code>Bearer</code> \xF6neki olmadan. Ba\u011Flant\u0131 parolas\u0131, \u015Fifreli metin, davet URL'si veya \xF6zel anahtar yap\u0131\u015Ft\u0131rmay\u0131n.</p>
 <p>Token nereden gelir: <code>fly secrets</code> ile yap\u0131lan bir da\u011F\u0131t\u0131mda sunucunun <code>HARDTOOLS_HTTP_TOKEN</code> s\u0131rr\u0131nda saklan\u0131r (\xF6rne\u011Fin da\u011F\u0131t\u0131m\u0131 yapan makinedeki <code>deploy/fly/.env.local</code>). GitHub Actions yay\u0131n\u0131 ise bu \xE7al\u0131\u015Ft\u0131rman\u0131n hardtools-connect ZIP'indeki <strong>BAGLAN.html</strong> dosyas\u0131nda g\xF6sterir.</p>
 <form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token"><button type="submit">Authorize</button></form>` : "";
     res.writeHead(code, {
@@ -18789,6 +18806,11 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
       "content-security-policy": PAGE_CSP
     });
     res.end(page({ title: "hardtools \xB7 giri\u015F", subtitle: "OAuth", referrer: "same-origin", body: `${heading("Ba\u011Flant\u0131 izni")}${error2 ? `<p class="e">${esc4(error2)}</p>` : ""}${form}` }));
+  }
+  /** İnceleme hesabı giriş formu: kullanıcı adı ve parola, GitHub gerekmez. */
+  reviewForm(hidden) {
+    return `<p>\u0130nceleme hesab\u0131n\u0131n kullan\u0131c\u0131 ad\u0131 ve parolas\u0131yla giri\u015F yap. GitHub hesab\u0131 gerekmez.</p>
+<form method="post" action="/authorize" autocomplete="off">${hidden}<input name="review_user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus placeholder="kullan\u0131c\u0131 ad\u0131"><input type="password" name="review_password" autocomplete="current-password" required placeholder="parola"><button type="submit">Giri\u015F yap</button></form>`;
   }
   // ---- RFC 8628 cihaz yetkilendirme -----------------------------------------------------------
   /** POST /device/authorize — istemci (MCP) kendi cihaz kodunu alır, kullanıcı koduyla onaylatır. */
@@ -33079,9 +33101,19 @@ async function main() {
     store: stateFile("settings.json"),
     keyPath: stateFile("settings.key")
   });
+  const reviewUser = (process.env.HARDTOOLS_REVIEW_USER ?? "").trim();
+  const reviewPass = process.env.HARDTOOLS_REVIEW_PASSWORD ?? "";
+  if (reviewUser || reviewPass) {
+    if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(reviewUser) || reviewPass.length < 16) {
+      console.error("[hardtools] ba\u015Flat\u0131lm\u0131yor: HARDTOOLS_REVIEW_USER (3-32 k\xFC\xE7\xFCk harf/rakam) ve HARDTOOLS_REVIEW_PASSWORD (en az 16 karakter) birlikte verilmeli.");
+      process.exit(1);
+    }
+    console.error(`[hardtools] inceleme hesab\u0131 etkin (${reviewUser}); /authorize yaln\u0131zca bu hesab\u0131n kullan\u0131c\u0131 ad\u0131 ve parolas\u0131n\u0131 ister.`);
+  }
   const oauth = new OAuth({
     token,
     audit: (e) => audit.write(e),
+    ...reviewUser && reviewPass ? { review: { user: reviewUser, password: reviewPass } } : {},
     extraRedirectUris: (process.env.HARDTOOLS_OAUTH_REDIRECT_URIS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     github,
     onGrant: (grant, login) => settingsStore.bindGrant(grant, login),

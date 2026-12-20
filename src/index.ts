@@ -167,8 +167,19 @@ async function main() {
     store: stateFile("settings.json"),
     keyPath: stateFile("settings.key"),
   });
+  // İnceleme hesabı (isteğe bağlı): ikisi birlikte verilmeli; parola en az 16 karakter.
+  const reviewUser = (process.env.HARDTOOLS_REVIEW_USER ?? "").trim();
+  const reviewPass = process.env.HARDTOOLS_REVIEW_PASSWORD ?? "";
+  if (reviewUser || reviewPass) {
+    if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(reviewUser) || reviewPass.length < 16) {
+      console.error("[hardtools] başlatılmıyor: HARDTOOLS_REVIEW_USER (3-32 küçük harf/rakam) ve HARDTOOLS_REVIEW_PASSWORD (en az 16 karakter) birlikte verilmeli.");
+      process.exit(1);
+    }
+    console.error(`[hardtools] inceleme hesabı etkin (${reviewUser}); /authorize yalnızca bu hesabın kullanıcı adı ve parolasını ister.`);
+  }
   const oauth = new OAuth({
     token, audit: (e) => audit.write(e),
+    ...(reviewUser && reviewPass ? { review: { user: reviewUser, password: reviewPass } } : {}),
     extraRedirectUris: (process.env.HARDTOOLS_OAUTH_REDIRECT_URIS ?? "").split(",").map(s => s.trim()).filter(Boolean),
     github,
     onGrant: (grant, login) => settingsStore.bindGrant(grant, login),

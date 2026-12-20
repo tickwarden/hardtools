@@ -72,6 +72,10 @@ on:
         description: 'OAuth ile girebilecek GitHub kullanıcı adları (virgülle, isteğe bağlı). Kullanıcı adı ve e-posta ikisi de boşsa GitHub hesabı olan herkes girebilir.'
         type: string
         default: ''
+      review_account:
+        description: 'İnceleme (review) hesabının kullanıcı adı. Parola repo secret''ı HARDTOOLS_REVIEW_PASSWORD olarak verilir; secret yoksa hesap kapalı kalır. İnceleme bitince secret silinip yeniden başlatılır.'
+        type: string
+        default: 'reviewer'
       oauth_allowed_emails:
         description: 'OAuth ile girebilecek doğrulanmış GitHub e-postaları (virgülle, isteğe bağlı). Kullanıcı adı ve e-posta ikisi de boşsa herkes girebilir.'
         type: string
@@ -169,6 +173,7 @@ jobs:
       REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
       REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
       REQ_OAUTH_EMAILS: ${{ inputs.oauth_allowed_emails }}
+      REQ_REVIEW_USER: ${{ inputs.review_account }}
       REQ_OAUTH_FLOW: ${{ inputs.oauth_flow || 'device' }}
       REQ_OAUTH_SECRET_SET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET != '' }}
       # cloudflared 2026.8.1 – linux-amd64 ham binary
@@ -208,6 +213,12 @@ jobs:
               echo "::warning::GitHub girişi AÇIK: allowlist boş, GitHub hesabı olan HERKES bu yayına giriş yapabilir (profil: $REQ_PROFILE)."
             fi
           fi
+          if [ -n "$REQ_REVIEW_USER" ] && ! [[ "$REQ_REVIEW_USER" =~ ^[a-z0-9][a-z0-9_.-]{2,31}$ ]]; then
+            echo "::error::review_account 3-32 küçük harf, rakam, nokta, alt çizgi veya tire olmalı."; exit 1
+          fi
+          if [ -n "$REQ_REVIEW_USER" ] && [ -z "$REQ_OAUTH_CLIENT_ID" ]; then
+            echo "::notice::review_account yalnızca GitHub girişi (oauth_client_id) açıkken anlamlıdır."
+          fi
           if [ "$REQ_PROFILE" = open ]; then
             echo "::warning::open profili en geniş araç setini açar; yalnızca bilerek seçildiyse kullan."
           fi
@@ -231,6 +242,7 @@ jobs:
       - name: Start tunnel + MCP server (arka planda)
         id: start_mcp
         env:
+          REQ_REVIEW_PASSWORD: ${{ secrets.HARDTOOLS_REVIEW_PASSWORD }}
           # Yalnız oauth_flow=web iken; device flow'da secret hiç sunucuya geçmez.
           REQ_OAUTH_CLIENT_SECRET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET || '' }}
         run: |
@@ -271,6 +283,7 @@ jobs:
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
           [ -z "${REQ_OAUTH_CLIENT_SECRET:-}" ] || echo "::add-mask::$REQ_OAUTH_CLIENT_SECRET"
+          [ -z "${REQ_REVIEW_PASSWORD:-}" ] || echo "::add-mask::$REQ_REVIEW_PASSWORD"
 
           # --- MCP sunucusu: repo yerine boş sandbox, host kısıtlı ---
 
@@ -296,6 +309,10 @@ jobs:
                 if [ -n "$REQ_OAUTH_CLIENT_SECRET" ]; then
                   printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET=%q\n' "$REQ_OAUTH_CLIENT_SECRET"
                 fi
+              fi
+              if [ -n "$REQ_REVIEW_PASSWORD" ]; then
+                printf 'export HARDTOOLS_REVIEW_USER=%q\n' "$REQ_REVIEW_USER"
+                printf 'export HARDTOOLS_REVIEW_PASSWORD=%q\n' "$REQ_REVIEW_PASSWORD"
               fi
               printf 'export HARDTOOLS_ROOTS=%q\n' "$sandbox"
               printf 'export HARDTOOLS_INVITE_ORIGIN=%q\n' "$url"

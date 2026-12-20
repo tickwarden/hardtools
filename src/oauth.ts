@@ -114,6 +114,8 @@ export interface OAuthOptions {
   localUser?: (req: http.IncomingMessage) => string | null;
   /** Çıkış yapılmış grant'lar reddedilir: bağlantı anında düşer. */
   grantRevoked?: (grant: string) => boolean;
+  /** İnceleme hesabı: verilirse /authorize GitHub yerine kullanıcı adı + parola ister (parola en az 16 karakter). */
+  review?: { user: string; password: string };
 }
 
 export class OAuth {
@@ -124,6 +126,7 @@ export class OAuth {
   private failures: number[] = [];
   private extra: Set<string>;
   private github?: GithubIdp;
+  private review?: { user: string; password: string };
   private ghPending = new Map<string, GhPending>(); // device-flow ticket -> bekleyen giriş
   // RFC 8628: bu sunucuya bağlanan MCP istemcileri için kendi cihaz akışımız.
   private devices = new Map<string, { uc: string; cid: string; exp: number; interval: number; approved: boolean; grant?: string; polls: number; lastPoll: number }>();
@@ -133,6 +136,7 @@ export class OAuth {
     this.key = crypto.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
     this.extra = new Set(o.extraRedirectUris ?? []);
     this.github = o.github;
+    this.review = o.review;
   }
 
   // ---- signed blobs ---------------------------------------------------------------------
@@ -608,6 +612,8 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "local_account", login: localUser.slice(0, 64) });
         return back({ code });
       }
+      // İnceleme hesabı tanımlıysa /authorize GitHub'a gitmez; kullanıcı adı + parola formu gösterilir.
+      if (this.review) return this.page(res, 200, "", q);
       if (this.github) {
         if (this.github.clientSecret) return this.redirectToGithub(res, origin, q);
         return this.startGithubDevice(res, q);
@@ -618,6 +624,19 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     // POST: web istemcisinin geçerli davet oturumu yoksa doğrudan token girişi.
     const now = Date.now(); this.failures = this.failures.filter(t => now - t < 60_000);
     if (this.failures.length >= 10) return this.page(res, 429, "Çok fazla başarısız deneme. Bir dakika bekleyin.", q);
+    if (this.review && typeof q.review_user === "string") {
+      const okUser = equalSecret(q.review_user.trim(), this.review.user);
+      const okPass = equalSecret(typeof q.review_password === "string" ? q.review_password : "", this.review.password);
+      if (!(okUser && okPass)) {
+        this.failures.push(now); this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "review_account" });
+        return this.page(res, 401, "Kullanıcı adı veya parola yanlış.", q);
+      }
+      const jti = crypto.randomBytes(12).toString("base64url");
+      this.o.onGrant?.(jti, this.review.user);
+      const code = this.sign({ t: "code", jti, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
+      this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "review_account" });
+      return back({ code });
+    }
     if (typeof q.access_token !== "string" || !equalSecret(q.access_token.trim(), this.o.token)) {
       this.failures.push(now); this.o.audit?.({ ev: "oauth_authorize", ok: false });
       const ciphertext = typeof q.access_token === "string" && /^(?:YWdlLWVuY3J5|-----BEGIN AGE ENCRYPTED FILE-----)/.test(q.access_token.trim());
@@ -647,7 +666,7 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const keep = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"];
     const hidden = q ? keep.filter(k => typeof q[k] === "string").map(k => `<input type="hidden" name="${k}" value="${esc(q[k])}">`).join("") : "";
-    const form = q ? `<p>Yalnızca erişim token'ını girin, <code>Bearer</code> öneki olmadan. Bağlantı parolası, şifreli metin, davet URL'si veya özel anahtar yapıştırmayın.</p>
+    const form = q && this.review ? this.reviewForm(hidden) : q ? `<p>Yalnızca erişim token'ını girin, <code>Bearer</code> öneki olmadan. Bağlantı parolası, şifreli metin, davet URL'si veya özel anahtar yapıştırmayın.</p>
 <p>Token nereden gelir: <code>fly secrets</code> ile yapılan bir dağıtımda sunucunun <code>HARDTOOLS_HTTP_TOKEN</code> sırrında saklanır (örneğin dağıtımı yapan makinedeki <code>deploy/fly/.env.local</code>). GitHub Actions yayını ise bu çalıştırmanın hardtools-connect ZIP'indeki <strong>BAGLAN.html</strong> dosyasında gösterir.</p>
 <form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token"><button type="submit">Authorize</button></form>` : "";
     res.writeHead(code, {
@@ -656,6 +675,12 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
       "content-security-policy": PAGE_CSP,
     });
     res.end(uiPage({ title: "hardtools · giriş", subtitle: "OAuth", referrer: "same-origin", body: `${heading("Bağlantı izni")}${error ? `<p class="e">${esc(error)}</p>` : ""}${form}` }));
+  }
+
+  /** İnceleme hesabı giriş formu: kullanıcı adı ve parola, GitHub gerekmez. */
+  private reviewForm(hidden: string): string {
+    return `<p>İnceleme hesabının kullanıcı adı ve parolasıyla giriş yap. GitHub hesabı gerekmez.</p>
+<form method="post" action="/authorize" autocomplete="off">${hidden}<input name="review_user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus placeholder="kullanıcı adı"><input type="password" name="review_password" autocomplete="current-password" required placeholder="parola"><button type="submit">Giriş yap</button></form>`;
   }
 
   // ---- RFC 8628 cihaz yetkilendirme -----------------------------------------------------------
