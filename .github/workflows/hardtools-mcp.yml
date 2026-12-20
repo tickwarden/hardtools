@@ -267,6 +267,8 @@ jobs:
         env:
           # Yalnız oauth_flow=web iken; device flow'da secret hiç sunucuya geçmez.
           REQ_OAUTH_CLIENT_SECRET: ${{ inputs.oauth_flow == 'web' && secrets.HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET || '' }}
+          # Yönetici paneli anahtarı: yalnız bir Actions SECRET'ı (variable değil). Yalnız serve'de geçer.
+          REQ_OPERATOR_TOKEN: ${{ inputs.action == 'serve' && secrets.HARDTOOLS_OPERATOR_TOKEN || '' }}
         run: |
           set -euo pipefail
           umask 077
@@ -305,6 +307,12 @@ jobs:
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
           [ -z "${REQ_OAUTH_CLIENT_SECRET:-}" ] || echo "::add-mask::$REQ_OAUTH_CLIENT_SECRET"
+          if [ -n "${REQ_OPERATOR_TOKEN:-}" ]; then
+            echo "::add-mask::$REQ_OPERATOR_TOKEN"
+            [ "${#REQ_OPERATOR_TOKEN}" -ge 16 ] || echo "::warning::HARDTOOLS_OPERATOR_TOKEN 16 karakterden kısa; sunucu yönetici panelini kapalı tutar."
+          else
+            echo "::notice::HARDTOOLS_OPERATOR_TOKEN secret'ı tanımlı değil; /operator yönetici paneli bu çalıştırmada kapalı. (Repo → Settings → Secrets and variables → Actions → Secrets; variable olarak eklenmez.)"
+          fi
 
           # --- MCP sunucusu: repo yerine boş sandbox, host kısıtlı ---
 
@@ -330,6 +338,9 @@ jobs:
                 if [ -n "$REQ_OAUTH_CLIENT_SECRET" ]; then
                   printf 'export HARDTOOLS_OAUTH_GITHUB_CLIENT_SECRET=%q\n' "$REQ_OAUTH_CLIENT_SECRET"
                 fi
+              fi
+              if [ -n "${REQ_OPERATOR_TOKEN:-}" ]; then
+                printf 'export HARDTOOLS_OPERATOR_TOKEN=%q\n' "$REQ_OPERATOR_TOKEN"
               fi
               printf 'export HARDTOOLS_ROOTS=%q\n' "$sandbox"
               printf 'export HARDTOOLS_INVITE_ORIGIN=%q\n' "$url"

@@ -794,6 +794,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
 <li>Kaydet → makine yeniden başlar (<b>Machines</b> → <b>Restart</b> de yeter).</li>
 <li>Bu sayfayı yenile ve anahtarı gir.</li>
 </ol>
+<p class="muted">GitHub Actions ile yayınlıyorsan: repo → <b>Settings → Secrets and variables → Actions → Secrets</b> → <b>New repository secret</b>; ad <code>HARDTOOLS_OPERATOR_TOKEN</code> (variable olarak eklenmez), ardından <b>serve</b> işini yeniden çalıştır. Yeni bağlantı adresini de bu çalıştırmadan al.</p>
 <p class="muted flush-bottom">Terminalin varsa: <code>flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex 24)" -a &lt;uygulama&gt;</code></p>
 </div>
 <p class="muted"><a href="/local">yerel hesap</a> · <a href="/">panel</a></p>`;
@@ -1199,6 +1200,17 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın 
 <p class="muted mt">Allowlist açıkken yalnızca listelenen alan adlarına ve yalnızca listelenen komutlara izin verilir.</p>
 </div>
 
+<div class="card">
+<h2 class="flush-top">Araç bütçeleri</h2>
+<p class="muted">Bu değerler yalnızca profilin izin verdiği sınırı <strong>aşağı çeker</strong>; politika hiçbir zaman gevşetilmez.</p>
+<label for="shareTtlMinutes">Paylaşım bağlantısı süresi (dakika; 0 = araç varsayılanı)</label>
+<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
+<label for="shellMaxOutputBytes">Kabuk çıktı bütçesi (bayt; 0 = profil varsayılanı)</label>
+<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
+<label for="scheduleMaxS">Zamanlanmış çağrı için en uzun gecikme (saniye, 0–3600)</label>
+<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
+</div>
+
 <p class="row"><button class="primary" type="submit">Kaydet</button><span class="muted">Son güncelleme: ${s.updatedAt ? esc(new Date(s.updatedAt).toISOString().replace("T", " ").slice(0, 19)) : "—"}</span></p>
 </form>
 
@@ -1212,17 +1224,6 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın 
   <input id="newCommand" name="addCommand" type="text" placeholder="ör. git, node, git*, *">
   <p class="row mt"><button class="primary" type="submit" data-once>Komut ekle</button></p>
 </form>
-</div>
-
-<div class="card">
-<h2 class="flush-top">Araç bütçeleri</h2>
-<p class="muted">Bu değerler yalnızca profilin izin verdiği sınırı <strong>aşağı çeker</strong>; politika hiçbir zaman gevşetilmez.</p>
-<label for="shareTtlMinutes">Paylaşım bağlantısı süresi (dakika; 0 = araç varsayılanı)</label>
-<input id="shareTtlMinutes" name="shareTtlMinutes" type="number" min="0" max="60" step="1" value="${s.shareTtlMinutes || 0}">
-<label for="shellMaxOutputBytes">Kabuk çıktı bütçesi (bayt; 0 = profil varsayılanı)</label>
-<input id="shellMaxOutputBytes" name="shellMaxOutputBytes" type="number" min="0" max="1048576" step="1024" value="${s.shellMaxOutputBytes || 0}">
-<label for="scheduleMaxS">Zamanlanmış çağrı için en uzun gecikme (saniye, 0–3600)</label>
-<input id="scheduleMaxS" name="scheduleMaxS" type="number" min="0" max="3600" step="60" value="${s.scheduleMaxS ?? 3600}">
 </div>
 
 <div class="card">
@@ -1277,9 +1278,10 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de bağlanırken kullandığın 
     const allowedCommands = addCommand ? uniq([...cur.allowedCommands, addCommand]) : cur.allowedCommands;
     const allowedUrls = addUrl ? uniq([...cur.allowedUrls, addUrl]) : cur.allowedUrls;
     const networkEnabled = p.get("networkEnabled") === "1", allowlistEnabled = p.get("allowlistEnabled") === "1";
-    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? 0, 0, 60);
-    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? 0, 0, 1 << 20);
-    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? 3600, 0, 3600);
+    // Bütçe alanları gönderilmediyse (eski sayfa, form dışı) mevcut değer korunur.
+    const shareTtlMinutes = clampInt(p.get("shareTtlMinutes") ?? cur.shareTtlMinutes, 0, 60);
+    const shellMaxOutputBytes = clampInt(p.get("shellMaxOutputBytes") ?? cur.shellMaxOutputBytes, 0, 1 << 20);
+    const scheduleMaxS = clampInt(p.get("scheduleMaxS") ?? cur.scheduleMaxS, 0, 3600);
     this.o.store.patch(user, { disabledTools, networkEnabled, allowlistEnabled, allowedCommands, allowedUrls, shareTtlMinutes, shellMaxOutputBytes, scheduleMaxS }, user);
     this.o.audit?.({ ev: "settings_save", user, tools: ALL_TOOLS.length - disabledTools.length, network: networkEnabled, allowlist: allowlistEnabled });
     return this.redirect(res, origin);
