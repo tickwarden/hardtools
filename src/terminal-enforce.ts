@@ -7,7 +7,7 @@ import type { Policy, ResolvedTerminal } from "./config.js";
 import { terminalWarnings } from "./config.js";
 import { probeWorkspaceHttps, probeWorkspaceShell } from "./workspace-shell.js";
 
-export type NetworkMode = "none" | "allowlist" | "open";
+export type NetworkMode = "none" | "allowlist" | "open" | "inherit";
 export interface TerminalDecision { mode: "host" | "isolated" | "refused"; network: NetworkMode; reason?: string }
 
 export function decideTerminal(t: ResolvedTerminal | undefined, platform: string = process.platform): TerminalDecision {
@@ -16,6 +16,7 @@ export function decideTerminal(t: ResolvedTerminal | undefined, platform: string
     return { mode: "refused", network: "none", reason: `terminal '${t.level}' bu platformda (${platform}) zorlanamaz; kabuk kapalı` };
   }
   const n = t.network;
+  if (n.mode === "inherit") return { mode: "isolated", network: "inherit" };
   if (n.mode === "none" || (n.mode === "allowlist" && n.allowDomains.length === 0)) return { mode: "isolated", network: "none" };
   if (n.allowPorts.length > 0 && !n.allowPorts.includes(443)) {
     return { mode: "refused", network: "none", reason: "terminal ağ: allowPorts 443 içermeli (HTTPS proxy)" };
@@ -27,6 +28,8 @@ export function decideTerminal(t: ResolvedTerminal | undefined, platform: string
 export function applyTerminal(p: Policy, d: TerminalDecision, t: ResolvedTerminal): Policy {
   if (d.mode === "host") return p;
   if (d.mode === "refused") return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false };
+  // inherit: ağ politikası olduğu gibi kalır (operatörün HARDTOOLS_WORKSPACE_HTTPS ayarı dahil).
+  if (d.network === "inherit") return { ...p, shellWorker: "workspace" };
   const net: Policy["net"] = d.network === "none" ? p.net : {
     ...p.net,
     enabled: true,

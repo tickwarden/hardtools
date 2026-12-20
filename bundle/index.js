@@ -16994,7 +16994,8 @@ var AuditSchema = object({
   keepSegments: number2().int().nonnegative()
 }).strict();
 var TerminalNetSchema = object({
-  mode: _enum(["open", "allowlist", "none"]),
+  /** inherit: kabuk ağı mevcut politikayı aynen kullanır (açık bir terminal ağ kuralı yoksa varsayılan). */
+  mode: _enum(["open", "allowlist", "none", "inherit"]),
   allowDomains: array(string2()),
   denyDomains: array(string2()),
   allowPorts: array(number2().int().positive())
@@ -17211,7 +17212,7 @@ function resolveTerminal(baseProfile, raw) {
   if (level === "root" && baseProfile !== "open") {
     throw new Error(`hardtools: terminal.level "root" yaln\u0131z "open" profilinde kullan\u0131labilir (etkin taban: ${baseProfile})`);
   }
-  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : baseProfile === "open" ? "open" : "allowlist";
+  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : "inherit";
   const n = raw?.network ?? {};
   return {
     level,
@@ -19015,6 +19016,7 @@ function decideTerminal(t, platform = process.platform) {
     return { mode: "refused", network: "none", reason: `terminal '${t.level}' bu platformda (${platform}) zorlanamaz; kabuk kapal\u0131` };
   }
   const n = t.network;
+  if (n.mode === "inherit") return { mode: "isolated", network: "inherit" };
   if (n.mode === "none" || n.mode === "allowlist" && n.allowDomains.length === 0) return { mode: "isolated", network: "none" };
   if (n.allowPorts.length > 0 && !n.allowPorts.includes(443)) {
     return { mode: "refused", network: "none", reason: "terminal a\u011F: allowPorts 443 i\xE7ermeli (HTTPS proxy)" };
@@ -19024,6 +19026,7 @@ function decideTerminal(t, platform = process.platform) {
 function applyTerminal(p, d, t) {
   if (d.mode === "host") return p;
   if (d.mode === "refused") return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false };
+  if (d.network === "inherit") return { ...p, shellWorker: "workspace" };
   const net3 = d.network === "none" ? p.net : {
     ...p.net,
     enabled: true,

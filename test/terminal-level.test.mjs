@@ -66,3 +66,8 @@ test("terminal: HARDTOOLS_TERMINAL_ALLOW_DOMAINS feeds the network allowlist", (
     if (prev === undefined) delete process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS; else process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS = prev;
   }
 });
+
+test("terminal: custom without explicit network inherits the policy network (keeps operator HTTPS)", () => {
+  assert.equal(load({}, "balanced").terminal.network.mode, "inherit");
+  assert.equal(load({ terminal: { level: "custom" } }, "open").terminal.network.mode, "inherit");
+});

@@ -24,7 +24,7 @@ async function session(t, config = {}) {
   const f = fixture(t), cfg = path.join(f.base, 'settings', 'config.json');
   fs.mkdirSync(path.dirname(cfg)); fs.writeFileSync(cfg, JSON.stringify({ ...config, audit: { dir: f.audit } }));
   const client = new Client({ name: 'workspace-tests', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.resolve(process.env.HT_ENTRY ?? 'dist/index.js'), '--profile', 'balanced'], env: { PATH: process.env.PATH, HARDTOOLS_ROOTS: f.root, HARDTOOLS_CONFIG: cfg }, stderr: 'ignore' }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.resolve(process.env.HT_ENTRY ?? 'dist/index.js'), '--profile', 'balanced'], env: { PATH: process.env.PATH, HARDTOOLS_TERMINAL_LEVEL: process.env.HT_TERMINAL_LEVEL ?? 'normal', HARDTOOLS_ROOTS: f.root, HARDTOOLS_CONFIG: cfg }, stderr: 'ignore' }));
   t.after(() => client.close());
   return { ...f, client, call: (name, args = {}) => client.callTool({ name, arguments: args }) };
 }

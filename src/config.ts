@@ -72,7 +72,8 @@ const AuditSchema = z.object({
 
 /** Terminal yetkisi (PR-1: yalnız şema ve seviye kuralları; kabuk ve ağ davranışını henüz değiştirmez). */
 const TerminalNetSchema = z.object({
-  mode: z.enum(["open", "allowlist", "none"]),
+  /** inherit: kabuk ağı mevcut politikayı aynen kullanır (açık bir terminal ağ kuralı yoksa varsayılan). */
+  mode: z.enum(["open", "allowlist", "none", "inherit"]),
   allowDomains: z.array(z.string()),
   denyDomains: z.array(z.string()),
   allowPorts: z.array(z.number().int().positive()),
@@ -86,7 +87,7 @@ const TerminalSchema = z.object({
 export type TerminalLevel = "normal" | "root" | "custom";
 export interface ResolvedTerminal {
   level: TerminalLevel;
-  network: { mode: "open" | "allowlist" | "none"; allowDomains: string[]; denyDomains: string[]; allowPorts: number[] };
+  network: { mode: "open" | "allowlist" | "none" | "inherit"; allowDomains: string[]; denyDomains: string[]; allowPorts: number[] };
   /** PR-1'de false: ayar kaydedilir ama henüz işletim sistemi düzeyinde zorlanmaz. */
   enforced: boolean;
 }
@@ -257,7 +258,8 @@ export function resolveTerminal(baseProfile: BuiltinProfile, raw: Partial<z.infe
   if (level === "root" && baseProfile !== "open") {
     throw new Error(`hardtools: terminal.level "root" yalnız "open" profilinde kullanılabilir (etkin taban: ${baseProfile})`);
   }
-  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : (baseProfile === "open" ? "open" : "allowlist");
+  // custom varsayılanı inherit: açık bir ağ kuralı yoksa politikanın mevcut ağ davranışı korunur.
+  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : "inherit";
   const n = raw?.network ?? {};
   return {
     level,

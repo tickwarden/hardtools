@@ -57,3 +57,13 @@ test("panel: preview rejects terminal.level root (root only via CLI/CI)", async 
   assert.equal(r.ok, false);
   assert.match(r.errors.join(" "), /panelden verilemez/);
 });
+
+test("apply: inherit keeps the policy network untouched (operator HTTPS preserved)", () => {
+  const base = { shell: { enabled: true }, workspaceHttps: true, net: { enabled: true, schemes: ["https"], ports: [443], allowDomains: [], denyDomains: [], requireAllowDomains: false } };
+  const d = decideTerminal(T("custom", { mode: "inherit" }), "linux");
+  assert.deepEqual(d, { mode: "isolated", network: "inherit" });
+  const out = applyTerminal(base, d, T("custom", { mode: "inherit" }));
+  assert.equal(out.shellWorker, "workspace");
+  assert.equal(out.workspaceHttps, true);
+  assert.equal(out.net, base.net);
+});
