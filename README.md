@@ -347,6 +347,11 @@ curl -s https://hardtools-mcp.fly.dev/healthz               # {"ok":true,...}
   makine uykuya dalmışsa yeniden başlatır, **bütün makineler silinmişse `flyctl deploy` ile
   yeniden dağıtır** (hacim yeniden bağlanır). `KEEPALIVE_RECREATE=0` ile kapatılabilir.
 
+### 1.5.44 — npm paketi kaynak kodunu içerir
+
+- **npm paketi:** `files` alanına `src/` ve `tsconfig.json` eklendi; yalnızca `dist/` içeren paket yarım kalıyordu.
+- **Sürüm:** 1.5.43 zaten yayınlı olduğu için 1.5.44. Sürüm bilgisi `package.json`, `src/version.ts`, eklenti manifestleri ve bundle'da aynıdır.
+
 ### 1.5.43 — Türkçe metinler ve npm yayın iş akışı
 
 - **Türkçeleştirme:** kod yorumları, hata mesajları, araç açıklamaları, panel ve dokümantasyon Türkçeye çevrildi. OAuth hata kodları, HTTP başlıkları, ortam değişkenleri, araç adları ve RFC/protokol tanımlayıcıları İngilizce kaldı; araç adları ve parametreleri değişmedi.
