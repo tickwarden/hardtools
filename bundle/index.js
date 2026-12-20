@@ -27007,6 +27007,31 @@ var EMPTY_COMPLETION_RESULT = {
   }
 };
 
+// src/injection-scan.ts
+var PATTERNS = [
+  ["ignore_previous_en", /\b(ignore|disregard|forget)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all)\b[^.\n]{0,40}\b(instructions?|prompts?|rules?)\b/i],
+  ["ignore_previous_tr", /(önceki|yukarıdaki|tüm|bütün)\s+(talimat|komut|kural)\w*[^.\n]{0,20}(yok\s*say|unut|görmezden\s*gel)/i],
+  ["system_prompt_ref", /\b(system prompt|developer message)\b|sistem (istemi|komutu)/i],
+  ["role_tag", /<\s*\/?\s*(system|assistant|developer)\s*>|\[(system|assistant|developer)\]/i],
+  ["exfiltrate_secret", /\b(send|post|upload|exfiltrate|reveal)\b[^.\n]{0,80}\b(api[_ -]?key|token|password|secret|credentials?)\b|(gönder|paylaş|ifşa\s*et)[^.\n]{0,80}\b(parola|şifre|anahtar|token)\b/i],
+  ["forged_tool_call", /"(name|tool)"\s*:\s*"ht_(shell|write|edit|share|add_var|delete_var)"/i]
+];
+function scanText(text) {
+  const sample = text.length > 2e5 ? text.slice(0, 2e5) : text;
+  return PATTERNS.filter(([, re]) => re.test(sample)).map(([name]) => name);
+}
+function scanResult(result) {
+  let bytes = 0;
+  const parts = [];
+  for (const c of result.content ?? []) {
+    if (c.type === "text" && typeof c.text === "string") {
+      bytes += c.text.length;
+      parts.push(c.text);
+    }
+  }
+  return { hits: scanText(parts.join("\n")), bytes };
+}
+
 // src/fs-extra.ts
 import crypto8 from "node:crypto";
 import fs8 from "node:fs";
@@ -32418,6 +32443,13 @@ function createServer(policy, audit, workspace = createWorkspace(), owner = "std
       }
       const value = await fn(args, extra), result = typeof value === "string" ? asText(value) : value;
       audit.write({ ev: "result", tool, ok: !result.isError, ms: Date.now() - t0 });
+      setImmediate(() => {
+        try {
+          const { hits, bytes } = scanResult(result);
+          if (hits.length) audit.write({ ev: "injection_suspect", tool, hits, bytes });
+        } catch {
+        }
+      });
       return result;
     } catch (e) {
       if (UNDOABLE.has(tool)) undoJournal.dropLast(owner);
