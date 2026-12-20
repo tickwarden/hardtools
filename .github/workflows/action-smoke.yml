@@ -1,0 +1,78 @@
+# Kök action.yml ve scripts/action-run.sh için duman testi: her kipi gerçek bir runner'da dener.
+name: hardtools action – smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['action.yml', 'scripts/action-run.sh', 'scripts/install-worker.sh', 'bundle/**', '.github/workflows/action-smoke.yml']
+  push:
+    branches: [main]
+    paths: ['action.yml', 'scripts/action-run.sh', 'scripts/install-worker.sh', 'bundle/**', '.github/workflows/action-smoke.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: check kipi (bundle sürümü)
+        id: check
+        uses: ./
+        with:
+          mode: check
+
+      - name: http kipi (yerel MCP sunucusu, rastgele token)
+        id: http
+        uses: ./
+        with:
+          mode: http
+          port: '8799'
+
+      - name: Açılan sunucuyu doğrula
+        env:
+          ENDPOINT: ${{ steps.http.outputs.endpoint }}
+          TOKEN_FILE: ${{ steps.http.outputs.token_file }}
+          MCP_FILE: ${{ steps.http.outputs.mcp_config }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$VERSION"
+          test "$ENDPOINT" = "http://127.0.0.1:8799/mcp"
+          code="$(curl -s -o /dev/null -w '%{http_code}' "$ENDPOINT")"
+          [ "$code" = 401 ] || { echo "tokensız istek 401 dönmeli, gelen: $code"; exit 1; }
+          printf 'header = "authorization: Bearer %s"\n' "$(cat "$TOKEN_FILE")" > "$RUNNER_TEMP/auth.curl"
+          resp="$(curl -fsS -K "$RUNNER_TEMP/auth.curl" -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' "$ENDPOINT")"
+          grep -q serverInfo <<<"$resp"
+          jq -e '.mcpServers.hardtools.url == env.ENDPOINT' "$MCP_FILE" >/dev/null
+          echo "MCP başlatma tamam."
+
+      - name: http durdur (stop)
+        uses: ./
+        with:
+          mode: stop
+
+      - name: stdio kipi (yapılandırma dosyası)
+        id: stdio
+        uses: ./
+        with:
+          mode: stdio
+
+      - name: stdio yapılandırmasını doğrula
+        env:
+          MCP_FILE: ${{ steps.stdio.outputs.mcp_config }}
+        run: |
+          set -euo pipefail
+          jq -e '.mcpServers.hardtools.command == "node" and (.mcpServers.hardtools.args | length == 1)' "$MCP_FILE" >/dev/null
+          if jq -e '.. | strings | select(test("^Bearer "))' "$MCP_FILE" >/dev/null 2>&1; then
+            echo "stdio yapılandırmasında token olmamalı"; exit 1
+          fi
+          echo "stdio yapılandırması tamam."

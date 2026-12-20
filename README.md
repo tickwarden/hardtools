@@ -524,6 +524,56 @@ node bundle/index.js --local-user del <ad>
 - **Durum bilgisi eksikti**: süresi dolan/iptal edilen istek "pending" gibi görünüyordu; `status` artık `pending | ready | cancelled | expired`, ayrıca `filled` bayrağı sır dolu mu sorusunu değer sızdırmadan yanıtlar.
 - **`/healthz` public modu bildirmiyordu**: izleme tarafı "oturum açma isteyen" ve "istemeyen" sunucuyu ayırt edemiyordu.
 
+## GitHub Action (kök `action.yml`)
+
+Depo kökündeki `action.yml`, hardtools MCP sunucusunu bir GitHub Actions job’unda açar. Claude Code, başka bir MCP istemcisi, bir skill ya da kendi workflow’unuz bu adresi kullanabilir. Varsayılanlar güvenlidir: `balanced` profil, yerel araç kapalı, rastgele token, tünel kapalı.
+
+```yaml
+jobs:
+  mcp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: hardtools'u başlat
+        id: ht
+        uses: tickwarden/hardtools@main          # üretimde bir commit ya da sürüm etiketi sabitleyin
+        with:
+          mode: http
+          http_token: ${{ secrets.HARDTOOLS_HTTP_TOKEN }}   # boşsa her çalıştırmada rastgele üretilir
+      - name: MCP istemcisini bağla
+        run: |
+          # Token'ı maskele, sonra yapılandırma dosyasını istemciye ver (ör. Claude Code):
+          TOKEN="$(cat "${{ steps.ht.outputs.token_file }}")"; echo "::add-mask::$TOKEN"
+          claude --mcp-config "${{ steps.ht.outputs.mcp_config }}" -p "Dosyaları listele"
+      - name: Kapat
+        if: always()
+        uses: tickwarden/hardtools@main
+        with:
+          mode: stop
+```
+
+| `mode` | Ne yapar |
+|---|---|
+| `http` (varsayılan) | Yerel `http://127.0.0.1:<port>/mcp` sunucusunu başlatır; token ile başlatmayı doğrular. |
+| `stdio` | Sunucu başlatmaz; istemcinin kendi süreci olarak başlatacağı `mcp_config` dosyasını yazar. |
+| `check` | Yalnızca paketlenmiş sürümü döndürür (`version`). |
+| `stop` | Önceki `http` çalıştırmasının sunucusunu (ve tünelini) durdurur. |
+
+**Önemli girdiler:** `port` (8787), `profile` (`balanced`), `workspace` (mutlak mevcut dizin; boşsa geçici boş dizin), `allow_local_tools` (`false`; `true` ise çalışma alanına yazma ve izole kabuk açılır), `allow_workspace_https` (yalnız `allow_local_tools` ile), `terminal_level` (`normal`; `root` yalnız `profile: open`), `terminal_allow_domains`, `operator_token` (yalnız secret olarak), `tunnel` (`none` veya `cloudflare`).
+
+**Çıktılar:** `endpoint` (MCP adresi), `public_url` (tünel kökü), `token_file` (0600 dosya; token çıktıda yazılmaz), `mcp_config` (MCP yapılandırma dosyası; http kipinde token içerir, 0600), `version`.
+
+**Sınırlar ve dikkat edilecekler:**
+
+- Bu action yalnızca bearer token ile korunan `/mcp` uç noktası sunar. claude.ai ve ChatGPT web bağlayıcıları özel `Authorization` başlığı gönderemediği için bu adrese doğrudan bağlanamaz; onlar için `serve` workflow’undaki yerel hesap / OAuth akışı kullanılır.
+- `tunnel: cloudflare` sunucuyu internete açar (geçici adres). Token sızarsa erişim sağlanır; token’ı yalnız secret olarak verin.
+- `stdio` kipinde araçlar runner kullanıcısının yetkileriyle çalışır.
+- `allow_local_tools: true` ile bu sunucuya bağlanan istemci proje klasöründe yazabilir ve izole kabukta komut çalıştırabilir.
+- Fork’lardan gelen `pull_request` çalıştırmalarında secret’lar yoktur; token üretilir, operatör paneli kapalı kalır.
+- Action, `serve` workflow’unun yerine geçmez: `serve` ile yayınlanan ortak/hesaplı bağlantılar (`/lc/…`, OAuth) bu action ile üretilmez.
+
+Duman testi: `.github/workflows/action-smoke.yml` her kipi gerçek bir runner’da dener.
+
 ## Yayınlama
 
 - **Fly.io (asıl dağıtım)**: `flyctl deploy -a hardtools-mcp --remote-only --ha=false`. Gözcü, `/healthz`, volume ve sırlar aynı kalır; dağıtımdan sonra `curl -s https://hardtools-mcp.fly.dev/healthz` ile sürümü doğrula.

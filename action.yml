@@ -1,0 +1,105 @@
+# hardtools — GitHub Actions bileşik action'ı (repo kökü).
+# Claude Code, Claude/ChatGPT tabanlı işler, skill'ler ve kendi workflow'larınız bu action ile
+# bir hardtools MCP sunucusu açıp adresini ya da yapılandırma dosyasını alabilir.
+# Ayrıntılar ve örnekler: README.md → "GitHub Action (action.yml)".
+name: 'hardtools'
+description: 'Dosya, kabuk, web ve paylaşım araçlarını sunan hardtools MCP sunucusunu GitHub Actions job’unda başlatır; Claude, ChatGPT veya başka bir MCP istemcisi bağlanabilir.'
+author: 'tickwarden'
+branding:
+  icon: 'terminal'
+  color: 'gray-dark'
+
+inputs:
+  mode:
+    description: 'http: yerel MCP sunucusu başlat (varsayılan). stdio: istemcinin başlatacağı yapılandırmayı yaz. check: yalnızca bundle sürümünü doğrula. stop: çalışan sunucuyu durdur.'
+    required: false
+    default: 'http'
+  port:
+    description: 'http kipinin dinleyeceği yerel port (1024–65535).'
+    required: false
+    default: '8787'
+  profile:
+    description: 'Politika profili: balanced (varsayılan), strict (yerel araçlarla çalışmaz), open (en geniş).'
+    required: false
+    default: 'balanced'
+  http_token:
+    description: 'MCP bearer token (en az 32 karakter). Boş bırakılırsa her çalıştırmada rastgele üretilir. Bir secret olarak verin: ${{ secrets.HARDTOOLS_HTTP_TOKEN }}.'
+    required: false
+    default: ''
+  workspace:
+    description: 'Çalışma alanı: mutlak ve mevcut bir dizin. Boşsa runner''da yeni, boş bir dizin kullanılır.'
+    required: false
+    default: ''
+  allow_local_tools:
+    description: 'true: çalışma alanına yazma ve izole kabuk açılır (Linux runner’da bubblewrap kurulur). Uyarı: bu sunucuya bağlanan istemci kabuk komutu çalıştırabilir.'
+    required: false
+    default: 'false'
+  allow_workspace_https:
+    description: 'true: yalnız allow_local_tools ile birlikte; izole kabuktan genel HTTPS çıkışına izin verir.'
+    required: false
+    default: 'false'
+  terminal_level:
+    description: 'Terminal yetki seviyesi: normal (varsayılan), custom, root (yalnız profile=open).'
+    required: false
+    default: 'normal'
+  terminal_allow_domains:
+    description: 'Terminal ağ izin listesi (virgülle alan adları). Boşsa ağ kapalı kalır.'
+    required: false
+    default: ''
+  operator_token:
+    description: 'Yönetici paneli anahtarı (en az 16 karakter). Yalnız bir secret olarak verin: ${{ secrets.HARDTOOLS_OPERATOR_TOKEN }}.'
+    required: false
+    default: ''
+  tunnel:
+    description: 'none (varsayılan; yalnız runner içinden erişilir) veya cloudflare (geçici, herkese açık HTTPS adresi; bearer token zorunlu kalır).'
+    required: false
+    default: 'none'
+
+outputs:
+  endpoint:
+    description: 'MCP uç noktası (http kipi): yerel http://127.0.0.1:<port>/mcp ya da tünel açıksa https://…/mcp.'
+    value: ${{ steps.run.outputs.endpoint }}
+  public_url:
+    description: 'Tünel kök adresi (yalnız tunnel=cloudflare ile dolu).'
+    value: ${{ steps.run.outputs.public_url }}
+  token_file:
+    description: 'Bearer token dosyası (0600). Token çıktıda yazılmaz; okurken ::add-mask:: kullanın.'
+    value: ${{ steps.run.outputs.token_file }}
+  mcp_config:
+    description: 'MCP istemci yapılandırması (JSON dosyasının yolu). http kipinde token içerir; stdio kipinde stdio komutunu içerir. Dosya 0600.'
+    value: ${{ steps.run.outputs.mcp_config }}
+  version:
+    description: 'Paketlenmiş hardtools sürümü.'
+    value: ${{ steps.run.outputs.version }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Node.js hazırla
+      if: inputs.mode != 'stop'
+      uses: actions/setup-node@v5
+      with:
+        node-version: '20'
+
+    - name: İzole çalışma alanını kur (yalnız allow_local_tools)
+      if: inputs.mode == 'http' && inputs.allow_local_tools == 'true'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scripts/install-worker.sh"
+
+    - name: hardtools’u çalıştır
+      id: run
+      shell: bash
+      env:
+        HT_ACTION_PATH: ${{ github.action_path }}
+        HT_MODE: ${{ inputs.mode }}
+        HT_PORT: ${{ inputs.port }}
+        HT_PROFILE: ${{ inputs.profile }}
+        HT_HTTP_TOKEN: ${{ inputs.http_token }}
+        HT_WORKSPACE: ${{ inputs.workspace }}
+        HT_ALLOW_LOCAL_TOOLS: ${{ inputs.allow_local_tools }}
+        HT_ALLOW_WORKSPACE_HTTPS: ${{ inputs.allow_workspace_https }}
+        HT_TERMINAL_LEVEL: ${{ inputs.terminal_level }}
+        HT_TERMINAL_DOMAINS: ${{ inputs.terminal_allow_domains }}
+        HT_OPERATOR_TOKEN: ${{ inputs.operator_token }}
+        HT_TUNNEL: ${{ inputs.tunnel }}
+      run: bash "$HT_ACTION_PATH/scripts/action-run.sh"
