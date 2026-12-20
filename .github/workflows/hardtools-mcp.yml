@@ -136,6 +136,9 @@ jobs:
             bundle/
             scripts/connection-card.mjs
             scripts/install-worker.sh
+            scripts/render-chatgpt-plugin.mjs
+            chatgpt-plugin/plugin.json.tpl
+            chatgpt-plugin/mcp.json.tpl
             reader/session.mjs
             package.json
             README.md
@@ -342,6 +345,45 @@ jobs:
 
           # Yalnızca bu herkese açık adres step output olur.
           printf 'endpoint=%s/mcp\n' "$url" >> "$GITHUB_OUTPUT"
+
+      - name: ChatGPT paketini üret (.codex-plugin/plugin.json)
+        id: codex_plugin
+        if: inputs.action == 'serve'
+        continue-on-error: true   # Paket eksikse ya da alan adı yoksa serve durmaz
+        env:
+          # Kalıcı HTTPS kökü (repo variable). Geçici tünel adresi derleyici tarafından reddedilir.
+          HARDTOOLS_PUBLIC_URL: ${{ vars.HARDTOOLS_PUBLIC_URL }}
+          HARDTOOLS_CHATGPT_DEVELOPER: ${{ vars.HARDTOOLS_CHATGPT_DEVELOPER }}
+          HARDTOOLS_CHATGPT_CATEGORY: ${{ vars.HARDTOOLS_CHATGPT_CATEGORY }}
+          HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ vars.HARDTOOLS_CHATGPT_SUPPORT_URL }}
+          HARDTOOLS_CHATGPT_PRIVACY_URL: ${{ vars.HARDTOOLS_CHATGPT_PRIVACY_URL }}
+          HARDTOOLS_CHATGPT_TERMS_URL: ${{ vars.HARDTOOLS_CHATGPT_TERMS_URL }}
+          HARDTOOLS_CHATGPT_DEMO_URL: ${{ vars.HARDTOOLS_CHATGPT_DEMO_URL }}
+        run: |
+          set -uo pipefail
+          if [ -z "$HARDTOOLS_PUBLIC_URL" ]; then
+            echo "::notice::HARDTOOLS_PUBLIC_URL tanımlı değil; ChatGPT paketi üretilmedi."
+            exit 0
+          fi
+          out="$RUNNER_TEMP/chatgpt"
+          rm -rf "$out" && mkdir -p "$out/.codex-plugin"
+          if node "$GITHUB_WORKSPACE/artifact/scripts/render-chatgpt-plugin.mjs" "$RUNNER_TEMP/chatgpt-render"; then
+            cp "$RUNNER_TEMP/chatgpt-render/plugin.json" "$out/.codex-plugin/plugin.json"
+            cp "$RUNNER_TEMP/chatgpt-render/mcp.json" "$out/mcp.json"
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ChatGPT paketi üretilemedi (listeleme değerleri ya da keşif hatası)."
+            exit 1
+          fi
+
+      - name: ChatGPT paketini artifact olarak yükle
+        if: steps.codex_plugin.outputs.generated == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hardtools-chatgpt-plugin
+          path: ${{ runner.temp }}/chatgpt/
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Tek dosyalık özel bağlantı kartını oluştur
         env:
