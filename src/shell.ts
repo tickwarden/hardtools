@@ -88,7 +88,7 @@ let bgSeq = 0;
 
 export async function runShell(policy: Policy, a: ShellArgs, vars = new Variables(), owner = "stdio"): Promise<ShellResult> {
   const sh = policy.shell;
-  if (!sh.enabled) throw new PolicyError("shell_disabled", "kabuk çalıştırma politika tarafından kapatılmış");
+  if (!sh.enabled) throw new PolicyError("shell_disabled", "kabuk çalıştırma politika tarafından kapatılmış" + (policy.terminalNote ? ` (terminal: ${policy.terminalNote})` : ""));
   if ((a.argv === undefined) === (a.command === undefined)) throw new PolicyError("bad_input", "provide exactly one of argv or command");
   if (active.size + opening >= sh.maxConcurrent) throw new PolicyError("busy", `too many concurrent commands (limit ${sh.maxConcurrent})`);
 

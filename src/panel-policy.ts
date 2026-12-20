@@ -95,6 +95,9 @@ export class PolicyAdmin {
     if (!parsed.ok) return bad(parsed.errors);
     const errors = validateData(parsed.data, this.o.knownTools);
     if (errors.length) return bad(errors);
+    // PR-4: terminal.level "root" yalnız terminalden (CLI) veya CI'dan verilebilir; panelden asla.
+    const term = (parsed.data as { terminal?: { level?: string } }).terminal;
+    if (term?.level === "root") return bad(["terminal.level \"root\" panelden verilemez; yalnız terminal (CLI) veya CI üzerinden ayarlanabilir"]);
     let after: Policy;
     try { after = previewEffective(parsed.data, this.o.running.roots); } catch (e) { return bad([(e as Error).message.replace(/^hardtools: /, "")]); }
     const { file } = this.current();

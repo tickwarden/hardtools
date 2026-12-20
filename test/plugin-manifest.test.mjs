@@ -154,7 +154,7 @@ test("plugin manifest: allow_local_tools=false really makes the plugin read-only
 });
 
 test("plugin manifest: defaults and true keep the previous writable behaviour", async () => {
-  await withServer({ HARDTOOLS_ALLOW_LOCAL_TOOLS: "true" }, async (client) => {
+  await withServer({ HARDTOOLS_ALLOW_LOCAL_TOOLS: "true", HARDTOOLS_TERMINAL_LEVEL: "normal" }, async (client) => {
     const status = JSON.parse(text(await client.callTool({ name: "ht_status", arguments: {} })));
     assert.equal(status.shell.execution, "host");
     const write = await client.callTool({ name: "ht_write", arguments: { path: "ok.txt", content: "selam\n" } });

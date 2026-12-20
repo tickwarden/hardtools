@@ -15,5 +15,8 @@ const files = readdirSync(new URL("../test/", import.meta.url))
   .filter(f => f.endsWith(".test.mjs") && (!words.length || words.some(w => f.includes(w))))
   .sort().map(f => `test/${f}`);
 if (!files.length) { console.error(`eşleşen test dosyası yok: ${words.join(" ")}`); process.exit(1); }
-const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...flags, ...files], { stdio: "inherit", cwd: root });
+// Terminal yetkisi varsayılanı (custom, bwrap gerektirir) bu paketi bozmasın diye testler normal seviyede çalışır;
+// terminal testleri kendi seviyesini açıkça kurar (bkz. test/terminal-*.test.mjs).
+const env = { ...process.env, HARDTOOLS_TERMINAL_LEVEL: process.env.HARDTOOLS_TERMINAL_LEVEL ?? "normal" };
+const r = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...flags, ...files], { stdio: "inherit", cwd: root, env });
 process.exit(r.status ?? 1);

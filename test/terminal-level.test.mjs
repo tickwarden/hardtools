@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadPolicy, resolveTerminal, terminalWarnings } from "../dist/config.js";
+delete process.env.HARDTOOLS_TERMINAL_LEVEL; // test paketinin normal varsayılanını kaldır; burada seviyeler açıkça kurulur
 
 const load = (override, profile) => loadPolicy({ override, configPath: null, profile, roots: [process.cwd()] });
 
@@ -65,4 +66,9 @@ test("terminal: HARDTOOLS_TERMINAL_ALLOW_DOMAINS feeds the network allowlist", (
   } finally {
     if (prev === undefined) delete process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS; else process.env.HARDTOOLS_TERMINAL_ALLOW_DOMAINS = prev;
   }
+});
+
+test("terminal: custom without explicit network inherits the policy network (keeps operator HTTPS)", () => {
+  assert.equal(load({}, "balanced").terminal.network.mode, "inherit");
+  assert.equal(load({ terminal: { level: "custom" } }, "open").terminal.network.mode, "inherit");
 });
