@@ -16993,6 +16993,16 @@ var AuditSchema = object({
   /** Bir günlük zincirinin yalnızca en yeni N segmentini tut (eski dosyaları siler). 0 = hepsini tut. */
   keepSegments: number2().int().nonnegative()
 }).strict();
+var TerminalNetSchema = object({
+  mode: _enum(["open", "allowlist", "none"]),
+  allowDomains: array(string2()),
+  denyDomains: array(string2()),
+  allowPorts: array(number2().int().positive())
+}).strict();
+var TerminalSchema = object({
+  level: _enum(["normal", "root", "custom"]),
+  network: TerminalNetSchema.partial()
+}).strict();
 var OverrideSchema = object({
   profile: _enum(["strict", "balanced", "open", "custom"]),
   roots: array(string2()),
@@ -17001,6 +17011,7 @@ var OverrideSchema = object({
   net: NetSchema.partial(),
   search: SearchSchema.partial(),
   audit: AuditSchema.partial(),
+  terminal: TerminalSchema.partial(),
   custom: CustomSchema
 }).strict().partial();
 var SENSITIVE = [
@@ -17195,6 +17206,31 @@ function checkOverride(data) {
   const r = OverrideSchema.safeParse(data);
   return r.success ? [] : r.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`);
 }
+function resolveTerminal(baseProfile, raw) {
+  const level = raw?.level ?? (baseProfile === "open" ? "normal" : "custom");
+  if (level === "root" && baseProfile !== "open") {
+    throw new Error(`hardtools: terminal.level "root" yaln\u0131z "open" profilinde kullan\u0131labilir (etkin taban: ${baseProfile})`);
+  }
+  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : baseProfile === "open" ? "open" : "allowlist";
+  const n = raw?.network ?? {};
+  return {
+    level,
+    network: {
+      mode: n.mode ?? defaultMode,
+      allowDomains: n.allowDomains ?? [],
+      denyDomains: n.denyDomains ?? [],
+      allowPorts: n.allowPorts ?? []
+    },
+    enforced: false
+  };
+}
+function terminalWarnings(t) {
+  if (!t) return [];
+  const out = [];
+  if (t.level === "normal") out.push("uyar\u0131: terminal 'normal' \u2014 komutlar i\u015Fletim sistemi kullan\u0131c\u0131s\u0131n\u0131n TAM eri\u015Fimiyle \xE7al\u0131\u015F\u0131r.");
+  if (t.level === "root") out.push("uyar\u0131: terminal 'root' \u2014 tam yetki; a\u011F yaln\u0131zca izinli alan adlar\u0131na a\xE7\u0131kt\u0131r.");
+  return out;
+}
 function loadPolicy(opts = {}) {
   let file = {};
   const cfgPath = opts.configPath === void 0 ? defaultConfigPath() : opts.configPath;
@@ -17223,6 +17259,7 @@ function loadPolicy(opts = {}) {
   }
   const custom2 = profile === "custom" ? resolveCustom(o.custom) : void 0;
   const baseProfile = custom2 ? custom2.extends ?? "balanced" : profile;
+  const terminal = resolveTerminal(baseProfile, o.terminal);
   const base = custom2 ? custom2.extends ? PROFILES[custom2.extends] : CUSTOM_BASE : PROFILES[profile];
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path3.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
   const roots = validateRoots(rootsIn, profile === "custom" ? "strict" : profile);
@@ -17234,6 +17271,7 @@ function loadPolicy(opts = {}) {
     profile,
     baseProfile,
     ...custom2 ? { custom: custom2 } : {},
+    terminal,
     source: { file: usedConfig, version: usedVersion },
     roots,
     protectedDirs: [...new Set(protectedDirs.map((d) => safeReal(d)))],
@@ -32943,6 +32981,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
       roots: policy.roots,
       fs: { writeEnabled: policy.fs.writeEnabled, secretScan: policy.fs.secretScan, requireHashForOverwrite: policy.fs.requireHashForOverwrite, denyWrite: policy.fs.denyWrite },
       ...opts.sessionId ? { session: opts.sessionId } : {},
+      terminal: policy.terminal ? { level: policy.terminal.level, networkMode: policy.terminal.network.mode, enforced: policy.terminal.enforced } : void 0,
       shell: { enabled: policy.shell.enabled, shellSyntax: policy.shell.enabled && policy.shell.allowShellSyntax, execution: policy.shell.enabled ? policy.shellWorker ?? "host" : "disabled", ...policy.shellWorker && { workspaceRoot: "/work", network: policy.workspaceHttps ? "public-https-proxy" : "isolated" }, denyCommands: policy.shell.denyCommands.length },
       net: { enabled: policy.net.enabled, schemes: policy.net.schemes, allowDomains: policy.net.allowDomains, needsAllowlist: policy.net.requireAllowDomains && policy.net.allowDomains.length === 0 },
       share: { cwd: SHARE_CWD, createEnabled: policy.fs.writeEnabled },
@@ -32999,6 +33038,7 @@ async function main() {
   const audit = new Audit(policy.audit.dir, policy.audit.failClosed, void 0, { maxBytes: policy.audit.maxSegmentBytes, keep: policy.audit.keepSegments });
   audit.write({ ev: "start", version: VERSION, profile: policy.profile, transport: httpMode ? "http" : "stdio", roots: policy.roots, shell: policy.shell.enabled, write: policy.fs.writeEnabled, ...policy.shellWorker && { workspaceHttps: Boolean(policy.workspaceHttps) } });
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
+  for (const w of terminalWarnings(policy.terminal)) console.error(`[hardtools] ${w}`);
   if (!httpMode) {
     const stdioRoot = policy.roots[0];
     const stdioOpts = stdioRoot && stdioRoot !== path24.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : void 0;
