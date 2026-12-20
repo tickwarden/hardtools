@@ -1,6 +1,6 @@
 {
   "name": "hardtools",
-  "version": "1.5.44",
+  "version": "1.5.45",
   "description": "MCP workspace tools for files, shell, variables, sharing and sourced images, with configurable policies and verifiable audit exports.",
   "type": "module",
   "license": "MIT",
@@ -50,10 +50,27 @@
   "files": [
     "src/",
     "dist/",
+    "scripts/",
+    "reader/",
+    "bundle/",
+    "deploy/",
+    "chatgpt-plugin/",
+    "test/",
+    ".claude-plugin/",
+    "build-bundle.mjs",
     "tsconfig.json",
     "README.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "PAYLASIM.md",
+    "CREDITS.md",
+    ".dockerignore",
+    ".mcp.json",
+    "fly.toml",
+    "hardtools.config.example.json",
+    "hardtools.config.custom.example.json",
+    "claude_desktop_config.example.json",
+    "claude-code-settings.example.json"
   ],
   "publishConfig": {
     "access": "public",

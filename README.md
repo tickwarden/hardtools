@@ -347,6 +347,11 @@ curl -s https://hardtools-mcp.fly.dev/healthz               # {"ok":true,...}
   makine uykuya dalmışsa yeniden başlatır, **bütün makineler silinmişse `flyctl deploy` ile
   yeniden dağıtır** (hacim yeniden bağlanır). `KEEPALIVE_RECREATE=0` ile kapatılabilir.
 
+### 1.5.45 — npm paketi tam kaynağı içerir
+
+- **npm paketi:** `src/` ve derlenmiş `dist/` yanında `reader/`, `bundle/` (bağlantı kartı sayfası dahil), `scripts/`, `deploy/`, `chatgpt-plugin/`, `test/`, örnek yapılandırmalar ve belgeler de paketlendi. Böylece paket, Fly imajındaki gibi kaynaktan yeniden derlenebilir.
+- **Sürüm:** 1.5.44 zaten yayınlı, bu yüzden 1.5.45.
+
 ### 1.5.44 — npm paketi kaynak kodunu içerir
 
 - **npm paketi:** `files` alanına `src/` ve `tsconfig.json` eklendi; yalnızca `dist/` içeren paket yarım kalıyordu.
