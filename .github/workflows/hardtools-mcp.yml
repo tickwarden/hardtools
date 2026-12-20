@@ -117,6 +117,8 @@ jobs:
       - name: İzole kabuk test bağımlılığı
         run: bash scripts/install-worker.sh
       - run: npm test
+      - name: ChatGPT paket şablonlarını derle ve doğrula (.tpl → JSON)
+        run: node scripts/check-chatgpt-templates.mjs
         env:
           HT_REQUIRE_WORKER_TEST: '1'
       - name: Dağıtılan bundle ile MCP, çalışma alanı ve OAuth testleri
