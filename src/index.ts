@@ -14,7 +14,7 @@ import { Audit, verifyAuditChain } from "./audit.js";
 import { assertKnownTools, narrowAllowCommands, narrowAllowDomains } from "./custom-profile.js";
 import { runPolicyCli } from "./policy-cli.js";
 import { PolicyAdmin } from "./panel-policy.js";
-import { defaultConfigPath, envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
+import { defaultConfigPath, envFlag, loadPolicy, terminalWarnings, type Policy, type ProfileName } from "./config.js";
 import { OAuth, type GithubIdp } from "./oauth.js";
 import { createServer, createWorkspace } from "./server.js";
 import { UserInputs } from "./user-input.js";
@@ -68,6 +68,7 @@ async function main() {
   const audit = new Audit(policy.audit.dir!, policy.audit.failClosed, undefined, { maxBytes: policy.audit.maxSegmentBytes, keep: policy.audit.keepSegments });
   audit.write({ ev: "start", version: VERSION, profile: policy.profile, transport: httpMode ? "http" : "stdio", roots: policy.roots, shell: policy.shell.enabled, write: policy.fs.writeEnabled, ...(policy.shellWorker && { workspaceHttps: Boolean(policy.workspaceHttps) }) });
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
+  for (const w of terminalWarnings(policy.terminal)) console.error(`[hardtools] ${w}`);
 
   if (!httpMode) {
     const stdioRoot = policy.roots[0];

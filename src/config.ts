@@ -70,6 +70,27 @@ const AuditSchema = z.object({
   keepSegments: z.number().int().nonnegative(),
 }).strict();
 
+/** Terminal yetkisi (PR-1: yalnız şema ve seviye kuralları; kabuk ve ağ davranışını henüz değiştirmez). */
+const TerminalNetSchema = z.object({
+  mode: z.enum(["open", "allowlist", "none"]),
+  allowDomains: z.array(z.string()),
+  denyDomains: z.array(z.string()),
+  allowPorts: z.array(z.number().int().positive()),
+}).strict();
+
+const TerminalSchema = z.object({
+  level: z.enum(["normal", "root", "custom"]),
+  network: TerminalNetSchema.partial(),
+}).strict();
+
+export type TerminalLevel = "normal" | "root" | "custom";
+export interface ResolvedTerminal {
+  level: TerminalLevel;
+  network: { mode: "open" | "allowlist" | "none"; allowDomains: string[]; denyDomains: string[]; allowPorts: number[] };
+  /** PR-1'de false: ayar kaydedilir ama henüz işletim sistemi düzeyinde zorlanmaz. */
+  enforced: boolean;
+}
+
 const OverrideSchema = z.object({
   profile: z.enum(["strict", "balanced", "open", "custom"]),
   roots: z.array(z.string()),
@@ -78,6 +99,7 @@ const OverrideSchema = z.object({
   net: NetSchema.partial(),
   search: SearchSchema.partial(),
   audit: AuditSchema.partial(),
+  terminal: TerminalSchema.partial(),
   custom: CustomSchema,
 }).strict().partial();
 
@@ -100,6 +122,8 @@ export interface Policy {
   net: z.infer<typeof NetSchema>;
   search: z.infer<typeof SearchSchema>;
   audit: z.infer<typeof AuditSchema>;
+  /** Çözümlenmiş terminal yetkisi. Yalnız yükleme sırasında doldurulur. */
+  terminal?: ResolvedTerminal;
 }
 
 const SENSITIVE = [
@@ -223,6 +247,40 @@ export interface LoadOptions {
 }
 
 /**
+ * Terminal seviyesi ve ağ varsayılanları. Kurallar:
+ *  - root yalnız open tabanlı profilde olabilir (panel/CI dahil; başka profilde yükleme hatası).
+ *  - Varsayılan seviye: open → normal (serbest), diğerleri → custom (sınırlı).
+ *  - root'ta ağ varsayılanı kapalıdır (allowlist boşsa hiçbir alan adına çıkılmaz).
+ */
+export function resolveTerminal(baseProfile: BuiltinProfile, raw: Partial<z.infer<typeof TerminalSchema>> | undefined): ResolvedTerminal {
+  const level: TerminalLevel = raw?.level ?? (baseProfile === "open" ? "normal" : "custom");
+  if (level === "root" && baseProfile !== "open") {
+    throw new Error(`hardtools: terminal.level "root" yalnız "open" profilinde kullanılabilir (etkin taban: ${baseProfile})`);
+  }
+  const defaultMode = level === "normal" ? "open" : level === "root" ? "none" : (baseProfile === "open" ? "open" : "allowlist");
+  const n = raw?.network ?? {};
+  return {
+    level,
+    network: {
+      mode: n.mode ?? defaultMode,
+      allowDomains: n.allowDomains ?? [],
+      denyDomains: n.denyDomains ?? [],
+      allowPorts: n.allowPorts ?? [],
+    },
+    enforced: false,
+  };
+}
+
+/** Uyarılar: normal tam erişimdir; root tam yetkidir. Başlangıçta ve ht_status'ta gösterilir. */
+export function terminalWarnings(t: ResolvedTerminal | undefined): string[] {
+  if (!t) return [];
+  const out: string[] = [];
+  if (t.level === "normal") out.push("uyarı: terminal 'normal' — komutlar işletim sistemi kullanıcısının TAM erişimiyle çalışır.");
+  if (t.level === "root") out.push("uyarı: terminal 'root' — tam yetki; ağ yalnızca izinli alan adlarına açıktır.");
+  return out;
+}
+
+/**
  * Politika YALNIZCA açık bir ortam değişkeninden / kullanıcının ana dizininden yüklenir — çalışma alanından asla,
  * otherwise a malicious repository could ship its own permissive policy.
  */
@@ -248,6 +306,7 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   }
   const custom = profile === "custom" ? resolveCustom(o.custom) : undefined;
   const baseProfile: BuiltinProfile = custom ? (custom.extends ?? "balanced") : (profile as BuiltinProfile);
+  const terminal = resolveTerminal(baseProfile, o.terminal);
   const base = custom ? (custom.extends ? PROFILES[custom.extends] : CUSTOM_BASE) : PROFILES[profile as BuiltinProfile];
 
   const rootsIn = opts.roots ?? o.roots ?? (process.env.HARDTOOLS_ROOTS ? process.env.HARDTOOLS_ROOTS.split(path.delimiter).filter(Boolean) : [opts.cwd ?? process.cwd()]);
@@ -261,7 +320,7 @@ export function loadPolicy(opts: LoadOptions = {}): Policy {
   if (cfgPath) protectedDirs.push(path.dirname(path.resolve(cfgPath)));
 
   const policy: Policy = {
-    profile, baseProfile, ...(custom ? { custom } : {}), source: { file: usedConfig, version: usedVersion }, roots,
+    profile, baseProfile, ...(custom ? { custom } : {}), terminal, source: { file: usedConfig, version: usedVersion }, roots,
     protectedDirs: [...new Set(protectedDirs.map(d => safeReal(d)))],
     fs: { ...base.fs, ...(o.fs ?? {}) },
     // Existing balanced configs with argv-specific rules keep their previous semantics
