@@ -1,0 +1,19 @@
+{
+  "_durum": "TASLAK. Bu adres kalıcı ve herkese açık bir HTTPS adresi olmalı; quick tunnel adresi kullanılamaz.",
+  "mcpServers": {
+    "hardtools": {
+      "type": "http",
+      "url": "https://YER_TUTUCU-mcp-alanadi/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://YER_TUTUCU-mcp-alanadi/authorize",
+            "tokenUrl": "https://YER_TUTUCU-mcp-alanadi/token",
+            "client": { "mode": "YER_TUTUCU (sunucunun desteklediği mod)" }
+          }
+        }
+      }
+    }
+  }
+}
