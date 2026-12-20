@@ -148,7 +148,11 @@ function workspaceArgs(p: Policy, cwd: string, program: string, args: string[], 
       "--ro-bind", "/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/certs/ca-certificates.crt"] : []),
     ...scratchBinds(p),
     "--dev", "/dev", "--proc", "/proc", "--remount-ro", "/proc",
-    p.fs.writeEnabled ? "--bind" : "--ro-bind", root, "/work", "--remount-ro", "/", "--chdir", childCwd,
+    (p.fs.writeEnabled || p.shellWritable === true) ? "--bind" : "--ro-bind", root, "/work",
+    // custom: yazılabilir alt dizinler (rw) ve silinemez mevcut dosyalar (ro bağlama; yazma ve silme engellenir).
+    ...(p.shellWritePaths ?? []).filter(x => fs.existsSync(x)).flatMap(x => ["--bind", x, path.posix.join("/work", path.relative(root, x))]),
+    ...(p.shellNoDelete ?? []).filter(x => fs.existsSync(x)).flatMap(x => ["--ro-bind", x, path.posix.join("/work", path.relative(root, x))]),
+    "--remount-ro", "/", "--chdir", childCwd,
     "--", ...(lease ? ["/bin/sh", "-c", guestStart, "ht-workspace"] : []), program, ...args,
   ];
 }

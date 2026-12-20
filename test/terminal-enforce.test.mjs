@@ -67,3 +67,31 @@ test("apply: inherit keeps the policy network untouched (operator HTTPS preserve
   assert.equal(out.workspaceHttps, true);
   assert.equal(out.net, base.net);
 });
+
+const ROOTED = { roots: ["/tmp/ht-proj"], shell: { enabled: true }, workspaceHttps: false, protectedDirs: [], fs: { writeEnabled: false },
+  net: { enabled: false, schemes: ["https"], ports: [], allowDomains: [], denyDomains: [], requireAllowDomains: false } };
+
+test("root differs from custom: root shell is writable, custom is not (unless files.write)", () => {
+  const rootT = T("root", { mode: "none" }); rootT.files = { write: [], noDelete: [] };
+  const rootP = applyTerminal(ROOTED, decideTerminal(rootT, "linux"), rootT);
+  assert.equal(rootP.shellWritable, true);
+  const customT = T("custom", { mode: "none" }); customT.files = { write: ["src"], noDelete: [".git"] };
+  const customP = applyTerminal(ROOTED, decideTerminal(customT, "linux"), customT);
+  assert.equal(customP.shellWritable, false);
+  assert.deepEqual(customP.shellWritePaths, ["/tmp/ht-proj/src"]);
+  assert.deepEqual(customP.shellNoDelete, ["/tmp/ht-proj/.git"]);
+});
+
+test("custom file rules outside the workspace refuse the shell with a reason", () => {
+  const t = T("custom", { mode: "none" }); t.files = { write: ["../escape"], noDelete: [] };
+  const p = applyTerminal(ROOTED, decideTerminal(t, "linux"), t);
+  assert.equal(p.shell.enabled, false);
+  assert.match(p.terminalNote, /çalışma alanı dışında/);
+});
+
+test("refused platforms carry the reason into terminalNote", () => {
+  const t = T("custom");
+  const p = applyTerminal(ROOTED, decideTerminal(t, "win32"), t);
+  assert.equal(p.shell.enabled, false);
+  assert.match(p.terminalNote, /zorlanamaz/);
+});

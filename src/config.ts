@@ -79,15 +79,23 @@ const TerminalNetSchema = z.object({
   allowPorts: z.array(z.number().int().positive()),
 }).strict();
 
+/** Yalnız custom: çalışma alanı içindeki yollar (göreli). write = kabukta yazılabilir dizinler; noDelete = silinemez/değiştirilemez dosyalar. */
+const TerminalFilesSchema = z.object({
+  write: z.array(z.string()),
+  noDelete: z.array(z.string()),
+}).strict();
+
 const TerminalSchema = z.object({
   level: z.enum(["normal", "root", "custom"]),
   network: TerminalNetSchema.partial(),
+  files: TerminalFilesSchema.partial(),
 }).strict();
 
 export type TerminalLevel = "normal" | "root" | "custom";
 export interface ResolvedTerminal {
   level: TerminalLevel;
   network: { mode: "open" | "allowlist" | "none" | "inherit"; allowDomains: string[]; denyDomains: string[]; allowPorts: number[] };
+  files: { write: string[]; noDelete: string[] };
   /** PR-1'de false: ayar kaydedilir ama henüz işletim sistemi düzeyinde zorlanmaz. */
   enforced: boolean;
 }
@@ -125,6 +133,12 @@ export interface Policy {
   audit: z.infer<typeof AuditSchema>;
   /** Çözümlenmiş terminal yetkisi. Yalnız yükleme sırasında doldurulur. */
   terminal?: ResolvedTerminal;
+  /** Yalnız çalışma zamanı: izole kabuk için türetilmiş yazma ve koruma kuralları (applyTerminal). */
+  shellWritable?: boolean;
+  shellWritePaths?: string[];
+  shellNoDelete?: string[];
+  /** Yalnız çalışma zamanı: kabuk terminal nedeniyle kapandıysa kısa açıklama (ht_status ve hata mesajı). */
+  terminalNote?: string;
 }
 
 const SENSITIVE = [
@@ -269,6 +283,7 @@ export function resolveTerminal(baseProfile: BuiltinProfile, raw: Partial<z.infe
       denyDomains: n.denyDomains ?? [],
       allowPorts: n.allowPorts ?? [],
     },
+    files: { write: raw?.files?.write ?? [], noDelete: raw?.files?.noDelete ?? [] },
     enforced: false,
   };
 }

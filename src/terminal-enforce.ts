@@ -3,6 +3,7 @@
 //   custom / root   → Linux'ta bwrap izole çalışma alanı; ağ terminal.network'e göre.
 //                     Linux dışında kabuk KAPALI (sessizce host'a düşmez).
 // Karar saf bir fonksiyondur (platform parametresi), böylece her platform matrisi test edilebilir.
+import path from "node:path";
 import type { Policy, ResolvedTerminal } from "./config.js";
 import { terminalWarnings } from "./config.js";
 import { probeWorkspaceHttps, probeWorkspaceShell } from "./workspace-shell.js";
@@ -27,9 +28,9 @@ export function decideTerminal(t: ResolvedTerminal | undefined, platform: string
 /** Kararı politikaya uygular. Yalnız HTTP çalışma alanı kabuğunun mevcut alanlarını kullanır; yeni yol açmaz. */
 export function applyTerminal(p: Policy, d: TerminalDecision, t: ResolvedTerminal): Policy {
   if (d.mode === "host") return p;
-  if (d.mode === "refused") return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false };
+  if (d.mode === "refused") return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false, terminalNote: d.reason };
   // inherit: ağ politikası olduğu gibi kalır (operatörün HARDTOOLS_WORKSPACE_HTTPS ayarı dahil).
-  if (d.network === "inherit") return { ...p, shellWorker: "workspace" };
+  if (d.network === "inherit") return applyFiles({ ...p, shellWorker: "workspace" }, t);
   const net: Policy["net"] = d.network === "none" ? p.net : {
     ...p.net,
     enabled: true,
@@ -39,7 +40,29 @@ export function applyTerminal(p: Policy, d: TerminalDecision, t: ResolvedTermina
     denyDomains: [...t.network.denyDomains],
     requireAllowDomains: d.network === "allowlist",
   };
-  return { ...p, shellWorker: "workspace", workspaceHttps: d.network !== "none", net };
+  // root: çalışma alanı kabukta yazılabilir (fs.writeEnabled'dan bağımsız; yalnız kabuk).
+  // custom: yazma yolları ve silinemez dosyalar kendi tanımından; yollar çalışma alanı içinde olmalı.
+  const root = p.roots[0];
+  const inside = (rel: string) => { const abs = path.resolve(root, rel); return abs === root || abs.startsWith(root + path.sep) ? abs : null; };
+  let writePaths: string[] = [], noDelete: string[] = [];
+  if (t.level === "custom") {
+    const wp = t.files.write.map(inside), nd = t.files.noDelete.map(inside);
+    if (wp.includes(null) || nd.includes(null)) return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false, terminalNote: "terminal.files yolu çalışma alanı dışında" };
+    writePaths = wp as string[]; noDelete = nd as string[];
+  }
+  const shellWritable = t.level === "root";
+  return { ...p, shellWorker: "workspace", workspaceHttps: d.network !== "none", net, shellWritable, shellWritePaths: writePaths, shellNoDelete: noDelete };
+}
+
+/** inherit yolu için dosya kuralları (ağ politikasına dokunmaz). */
+function applyFiles(p: Policy, t: ResolvedTerminal): Policy {
+  if (t.level === "root") return { ...p, shellWritable: true, shellWritePaths: [], shellNoDelete: [] };
+  if (t.level !== "custom") return p;
+  const root = p.roots[0];
+  const inside = (rel: string) => { const abs = path.resolve(root, rel); return abs === root || abs.startsWith(root + path.sep) ? abs : null; };
+  const wp = t.files.write.map(inside), nd = t.files.noDelete.map(inside);
+  if (wp.includes(null) || nd.includes(null)) return { ...p, shell: { ...p.shell, enabled: false }, workspaceHttps: false, terminalNote: "terminal.files yolu çalışma alanı dışında" };
+  return { ...p, shellWritable: false, shellWritePaths: wp as string[], shellNoDelete: nd as string[] };
 }
 
 /** Başlangıçta çağrılır. Dönen politika kullanılmalı; notlar konsola yazılır. Hata olursa kabuk kapanır, sunucu değil. */
@@ -59,7 +82,7 @@ export async function enforceTerminal(p: Policy): Promise<{ policy: Policy; note
     notes.push(`terminal: '${p.terminal.level}' izole çalışma alanında (ağ: ${d.network})`);
   } catch (e) {
     notes.push(`uyarı: terminal izole çalıştırılamadı, kabuk kapalı: ${(e as Error).message}`);
-    next = { ...next, shell: { ...next.shell, enabled: false }, workspaceHttps: false, shellWorker: undefined };
+    next = { ...next, shell: { ...next.shell, enabled: false }, workspaceHttps: false, shellWorker: undefined, terminalNote: (e as Error).message };
   }
   return { policy: next, notes };
 }
