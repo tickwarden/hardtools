@@ -3,6 +3,7 @@ import "./schema-runtime.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as z from "zod/v4";
 import { Audit, summarize } from "./audit.js";
+import { scanResult } from "./injection-scan.js";
 import type { Policy } from "./config.js";
 import { htEmptyTrash, htGlob, htMkdir, htMove, htTrash } from "./fs-extra.js";
 import { htEdit, htRead, htWrite } from "./fs-tools.js";
@@ -127,6 +128,13 @@ export function createServer(policy: Policy, audit: Audit, workspace = createWor
       }
       const value = await fn(args, extra), result = typeof value === "string" ? asText(value) : value;
       audit.write({ ev: "result", tool, ok: !result.isError, ms: Date.now() - t0 });
+      // Arka plan tespiti: yanıtı bekletmez, yanıtı değiştirmez; yalnızca denetim kaydına uyarı yazar.
+      setImmediate(() => {
+        try {
+          const { hits, bytes } = scanResult(result);
+          if (hits.length) audit.write({ ev: "injection_suspect", tool, hits, bytes });
+        } catch { /* tespit hatası araç yanıtını etkilemez */ }
+      });
       return result;
     } catch (e) {
       if (UNDOABLE.has(tool)) undoJournal.dropLast(owner);          // başarısız çağrı geri alma kaydı bırakmaz
