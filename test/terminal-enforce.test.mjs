@@ -6,6 +6,7 @@ delete process.env.HARDTOOLS_TERMINAL_LEVEL; // test paketinin normal varsayıla
 const T = (level, network = {}) => ({
   level,
   network: { mode: "none", allowDomains: [], denyDomains: [], allowPorts: [], ...network },
+  files: { write: [], noDelete: [] },
   enforced: false,
 });
 
