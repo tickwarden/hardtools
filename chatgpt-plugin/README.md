@@ -5,6 +5,7 @@ Bu klasördeki dosyalar **şablondur**; elle düzenlenmez ve doğrudan yüklenme
 - Sunucu adresleri (`mcp`, `authorizationUrl`, `tokenUrl`) canlı sunucunun `/.well-known/oauth-authorization-server` keşif belgesinden **otomatik** alınır.
 - Sürüm `package.json`'dan alınır.
 - Listeleme bilgileri (geliştirici, kategori, destek, gizlilik, koşullar, demo) ortam değişkenlerinden okunur.
+- CI'da (`serve` job'u) geçici tünel adresi yalnızca `HARDTOOLS_ALLOW_TUNNEL=1` ile kabul edilir; listeleme URL'leri repo secret'larından okunur.
 - Koşullar, gizlilik politikası ve destek adresleri **proje tarafından sağlanmaz**; her barındırıcı kendi adreslerini kendi ortam değişkenleriyle verir. Bu metinler kodda ya da depoda sabit yazılmaz.
 - Eksik bir değer varsa paket üretilmez; yer tutucu bırakılmaz.
 
