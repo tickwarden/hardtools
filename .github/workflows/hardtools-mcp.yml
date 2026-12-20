@@ -59,6 +59,15 @@ on:
         type: choice
         options: [balanced, strict, open]
         default: balanced
+      terminal_level:
+        description: 'Terminal yetki seviyesi: normal (varsayılan, tam erişim uyarılı), custom (sınırlı), root (yalnız open profilinde).'
+        type: choice
+        options: [normal, custom, root]
+        default: normal
+      terminal_allow_domains:
+        description: 'Terminal ağ izin listesi (virgülle alan adları). Boşsa ağ kapalı kalır (zorlama PR-3).'
+        type: string
+        default: ''
       oauth_client_id:
         description: 'GitHub OAuth App Client ID (sır gerekmez, device flow). Boş bırakılırsa /authorize GitHub girişi yerine yalnızca erişim token''ı ister.'
         type: string
@@ -181,6 +190,8 @@ jobs:
       REQ_WORKSPACE_HTTPS: ${{ inputs.allow_workspace_https }}
       REQ_AUTO_RENEW: ${{ inputs.auto_renew }}
       REQ_PROFILE: ${{ inputs.profile || 'balanced' }}
+      REQ_TERMINAL_LEVEL: ${{ inputs.terminal_level || 'normal' }}
+      REQ_TERMINAL_DOMAINS: ${{ inputs.terminal_allow_domains }}
       REQ_OAUTH_CLIENT_ID: ${{ inputs.oauth_client_id }}
       REQ_OAUTH_LOGINS: ${{ inputs.oauth_allowed_logins }}
       REQ_OAUTH_EMAILS: ${{ inputs.oauth_allowed_emails }}
@@ -211,6 +222,10 @@ jobs:
             balanced|strict|open) ;;
             *) echo "::error::Geçersiz profil: $REQ_PROFILE"; exit 1 ;;
           esac
+          if [ "$REQ_TERMINAL_LEVEL" = root ] && [ "$REQ_PROFILE" != open ]; then
+            echo "::error::terminal_level=root yalnız profile=open ile kullanılabilir."
+            exit 1
+          fi
           if [ "$REQ_ACTION" = serve ] && [ "$REQ_LOCAL_TOOLS" = true ] && [ "$REQ_PROFILE" = strict ]; then
             echo "::error::strict profilinde yerel araçlar (çalışma alanı kabuğu) ve genel HTTPS çalışmaz; profili balanced seçin ya da allow_local_tools'u kapatın."
             exit 1
@@ -387,6 +402,8 @@ jobs:
         env:
           # Yalnızca bu job: tünel adresi (geçici) kabul edilir; adres aşağıda log'dan alınır.
           HARDTOOLS_ALLOW_TUNNEL: '1'
+          HARDTOOLS_TERMINAL_LEVEL: ${{ env.REQ_TERMINAL_LEVEL }}
+          HARDTOOLS_TERMINAL_ALLOW_DOMAINS: ${{ env.REQ_TERMINAL_DOMAINS }}
           HARDTOOLS_CHATGPT_DEVELOPER: ${{ vars.HARDTOOLS_CHATGPT_DEVELOPER }}
           HARDTOOLS_CHATGPT_CATEGORY: ${{ vars.HARDTOOLS_CHATGPT_CATEGORY }}
           HARDTOOLS_CHATGPT_SUPPORT_URL: ${{ secrets.HARDTOOLS_CHATGPT_SUPPORT_URL }}
@@ -495,6 +512,7 @@ jobs:
             echo "| MCP uç noktası | \`$ENDPOINT\` |"
             echo "| Bağlantı kartı | [hardtools-connect]($ARTIFACT_URL) — \`BAGLAN.html\`; açmak için yayın parolası gerekir |"
             echo "| Profil | $REQ_PROFILE |"
+            echo "| Terminal | $REQ_TERMINAL_LEVEL (zorlama henüz yok: PR-3) |"
             if [ -n "$REQ_OAUTH_CLIENT_ID" ]; then
               if [ "$REQ_OAUTH_SECRET_SET" = true ]; then
                 echo "| Giriş | GitHub OAuth, yönlendirmeli (izinli kullanıcılar: \`$REQ_OAUTH_LOGINS\`) |"
