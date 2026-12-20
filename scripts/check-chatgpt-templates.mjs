@@ -8,7 +8,7 @@ import { render, listingValues, LISTING_ENV } from "./render-chatgpt-plugin.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const env = {
-  HARDTOOLS_CHATGPT_DEVELOPER: "Örnek Geliştirici",
+  HARDTOOLS_CHATGPT_DEVELOPER: "tickwarden",
   HARDTOOLS_CHATGPT_CATEGORY: "Productivity",
   HARDTOOLS_CHATGPT_SUPPORT_URL: "https://ornek.com/destek",
   HARDTOOLS_CHATGPT_PRIVACY_URL: "https://ornek.com/gizlilik",
