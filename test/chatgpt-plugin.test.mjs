@@ -49,11 +49,11 @@ test("chatgpt plugin: rendered package is complete valid JSON with no placeholde
   const origin = "https://mcp.ornek.com";
   const endpoints = await discover(origin, async () => ({ ok: true, json: async () => ({
     authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token` }) }));
-  const values = { ...listingValues(env), ...endpoints, VERSION: "1.5.44",
+  const values = { ...listingValues(env), ...endpoints, VERSION: "1.5.45",
     WEBSITE_URL: "https://github.com/tickwarden/hardtools", CLIENT_MODE: "dcr" };
   const plugin = JSON.parse(render(read("plugin.json.tpl"), values));
   const mcp = JSON.parse(render(read("mcp.json.tpl"), values));
-  assert.equal(plugin.version, "1.5.44");
+  assert.equal(plugin.version, "1.5.45");
   assert.equal(plugin.developer_name, "Örnek Ltd.");
   assert.equal(plugin.test_cases.positive.length, 5);
   assert.equal(plugin.test_cases.negative.length, 3);
