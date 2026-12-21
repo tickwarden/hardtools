@@ -31315,16 +31315,20 @@ function matchDeny(argv, deny2) {
   return deny2.find((rx) => new RegExp(rx, "i").test(line));
 }
 function ensureBackgroundOutputDir(policy, root, dir) {
-  if (!isInside(root, dir) || fs10.realpathSync.native(root) !== path15.resolve(root))
+  if (!isInside(root, dir) || fs13.realpathSync.native(root) !== path15.resolve(root))
     throw new PolicyError("unsafe_output_path", "background output must remain inside the real workspace root");
   let current = root;
-  const rel = path15.relative(root, dir);
-  for (const part of rel.split(path15.sep).filter(Boolean)) {
+  const rel2 = path15.relative(root, dir);
+  for (const part of rel2.split(path15.sep).filter(Boolean)) {
     current = path15.join(current, part);
     if (isDeniedWrite(policy, current)) throw new PolicyError("denied_path", `background output path is protected: ${path15.relative(root, current)}`);
-    try { fs10.mkdirSync(current, { mode: 448 }); } catch (e) { if (e.code !== "EEXIST") throw e; }
-    const st = fs10.lstatSync(current);
-    if (!st.isDirectory() || st.isSymbolicLink() || fs10.realpathSync.native(current) !== path15.resolve(current))
+    try {
+      fs13.mkdirSync(current, { mode: 448 });
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+    }
+    const st = fs13.lstatSync(current);
+    if (!st.isDirectory() || st.isSymbolicLink() || fs13.realpathSync.native(current) !== path15.resolve(current))
       throw new PolicyError("unsafe_output_path", `background output path contains a symlink or non-directory: ${current}`);
   }
   return current;
@@ -31404,8 +31408,8 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
     const cmd = a.command;
     if (!sh.allowShellSyntax) throw new PolicyError("shell_syntax_disabled", "kabuk s\xF6zdizimi (command=) yaln\u0131zca buna izin veren profillerde kullan\u0131labilir; bunun yerine argv kullan");
     const commandAllow = sh.allowCommands ?? [];
-    if (sh.denyCommands.length > 0 || sh.denyArgs.length > 0 || (commandAllow.length > 0 && !commandAllow.includes("*")))
-      throw new PolicyError("shell_policy_requires_argv", "shell.denyCommands, shell.denyArgs veya belirli shell.allowCommands kurallar\u0131 etkin; g\u00FCvenli denetim i\u00E7in argv kullan\u0131n");
+    if (sh.denyCommands.length > 0 || sh.denyArgs.length > 0 || commandAllow.length > 0 && !commandAllow.includes("*"))
+      throw new PolicyError("shell_policy_requires_argv", "shell.denyCommands, shell.denyArgs veya belirli shell.allowCommands kurallar\u0131 etkin; g\xFCvenli denetim i\xE7in argv kullan\u0131n");
     if (!cmd.trim() || cmd.includes("\0") || cmd.length > 16384) throw new PolicyError("bad_command", "invalid command");
     for (const s of sh.shellDenyPatterns) if (new RegExp(s).test(cmd)) throw new PolicyError("pattern_denied", "command matches a deny pattern");
     [file, args] = process.platform === "win32" ? ["cmd.exe", ["/d", "/s", "/c", cmd]] : ["/bin/sh", ["-c", cmd]];
@@ -31436,32 +31440,48 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
     try {
       const dir = ensureBackgroundOutputDir(policy, cwdR.root, path15.join(cwdR.root, "home", "tmp"));
       const label = String(a.session_id ?? owner).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "session";
-      const flags = fs10.constants.O_WRONLY | fs10.constants.O_CREAT | fs10.constants.O_EXCL | (fs10.constants.O_NOFOLLOW ?? 0);
+      const flags = fs13.constants.O_WRONLY | fs13.constants.O_CREAT | fs13.constants.O_EXCL | (fs13.constants.O_NOFOLLOW ?? 0);
       for (let attempt = 0; attempt < 100; attempt++) {
         bgSeq += 1;
         name = `hardtools-bg-out-${label}-${bgSeq}.txt`;
         abs = path15.join(dir, name);
         if (isDeniedWrite(policy, abs)) throw new PolicyError("denied_path", "background output file is protected by policy");
-        try { fd = fs10.openSync(abs, flags, 384); break; }
-        catch (e) { if (e.code !== "EEXIST") throw e; }
+        try {
+          fd = fs13.openSync(abs, flags, 384);
+          break;
+        } catch (e) {
+          if (e.code !== "EEXIST") throw e;
+        }
       }
       if (fd === void 0) throw new PolicyError("output_collision", "could not allocate a unique background output file");
       child = policy.shellWorker ? spawnWorkspaceShell(policy, cwdR.abs, file, args, selected, lease) : spawn2(file, args, { cwd: cwdR.abs, env: Object.assign(buildEnv(policy, policy.roots), selected), shell: false, detached: true, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     } catch (e) {
-      if (fd !== void 0) { try { fs10.closeSync(fd); } catch { } }
+      if (fd !== void 0) {
+        try {
+          fs13.closeSync(fd);
+        } catch {
+        }
+      }
       lease?.close();
-      return Promise.reject(e instanceof PolicyError ? e : new Error(`\xC7al\u0131\u015Ft\u0131rma ba\u015Far\u0131s\u0131z: ${e.message}`));
+      return Promise.reject(e instanceof PolicyError ? e : new Error(`\xE7al\u0131\u015Ft\u0131rma ba\u015Far\u0131s\u0131z: ${e.message}`));
     }
-    const write = fs10.createWriteStream(abs, { fd, autoClose: true });
+    const write = fs13.createWriteStream(abs, { fd, autoClose: true });
     active.add(child);
-    write.on("error", () => { killTree(child, "SIGTERM"); });
-    write.write(`# ${(/* @__PURE__ */ new Date()).toISOString()} ${shown}\n`);
+    write.on("error", () => {
+      killTree(child, "SIGTERM");
+    });
+    write.write(`# ${(/* @__PURE__ */ new Date()).toISOString()} ${shown}
+`);
     child.stdout?.pipe(write, { end: false });
     child.stderr?.pipe(write, { end: false });
     let spawnError;
-    child.once("error", (e) => { spawnError = e.message; });
+    child.once("error", (e) => {
+      spawnError = e.message;
+    });
     child.on("close", (code, signal) => {
-      write.write(`\n# bitti: exit=${code ?? "null"}${signal ? ` signal=${signal}` : ""}${spawnError ? ` spawn_error=${spawnError.replace(/[\r\n]/g, " ")}` : ""} ${(/* @__PURE__ */ new Date()).toISOString()}\n`);
+      write.write(`
+# bitti: exit=${code ?? "null"}${signal ? ` signal=${signal}` : ""}${spawnError ? ` spawn_error=${spawnError.replace(/[\r\n]/g, " ")}` : ""} ${(/* @__PURE__ */ new Date()).toISOString()}
+`);
       write.end();
       active.delete(child);
       lease?.close();
@@ -31469,14 +31489,15 @@ async function runShell(policy, a, vars = new Variables(), owner = "stdio") {
     child.unref();
     return Promise.resolve({
       text: JSON.stringify({
-        status: "started", background: true, pid: child.pid,
+        status: "started",
+        background: true,
+        pid: child.pid,
         output_file: `/work/home/tmp/${name}`,
         note: "Komut arka planda \xE7al\u0131\u015F\u0131yor. \xC7\u0131kt\u0131y\u0131 ht_read ile oku; bitip bitmedi\u011Fini dosyan\u0131n sonundaki '# bitti:' sat\u0131r\u0131ndan anlars\u0131n."
       }),
       isError: false
     });
   }
-
   return new Promise((resolve, reject) => {
     let child;
     try {
