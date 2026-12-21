@@ -1,6 +1,6 @@
 // Prompt-injection tespiti: ENGELLEMEZ. Araç çıktısı olduğu gibi döner; bu modül yalnızca
 // şüpheli kalıp adlarını bulur. Denetim kaydına metin değil, kalıp adı ve boyut yazılır.
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 
 const PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ["ignore_previous_en", /\b(ignore|disregard|forget)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all)\b[^.\n]{0,40}\b(instructions?|prompts?|rules?)\b/i],

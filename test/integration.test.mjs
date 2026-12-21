@@ -6,9 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { spawn, spawnSync } from "node:child_process";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const tmp = (p) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), p)));
 const entry = path.resolve(process.env.HT_ENTRY ?? "dist/index.js");
@@ -105,6 +104,39 @@ test('e2e/http: fixed /mcp Web transport preserves SSE, header negotiation, limi
     assert.equal(notify.status,202); assert.equal(await notify.text(),'');
     assert.equal((await rpc(port,{...list,params:{padding:'x'.repeat(1_000_000)}},headers)).status,413);
   } finally { child.kill('SIGKILL'); fs.rmSync(root,{recursive:true,force:true}); fs.rmSync(audit,{recursive:true,force:true}); }
+});
+
+test('e2e/http: one endpoint serves both 2026 discovery requests and legacy 2025 clients', async () => {
+  const root = tmp('ht-dual-'), audit = tmp('ht-dual-audit-'), token = 'd'.repeat(48);
+  fs.writeFileSync(path.join(root, 'hello.txt'), 'both protocol generations\n');
+  const { port, child } = await startHttp(root, audit, { HARDTOOLS_HTTP_TOKEN:token });
+  const headers = { authorization:`Bearer ${token}` };
+  let client;
+  try {
+    const init = await rpc(port, { jsonrpc:'2.0', id:1, method:'initialize', params:{
+      protocolVersion:'2025-11-25', capabilities:{}, clientInfo:{name:'legacy-regression',version:'1'}
+    } }, headers);
+    assert.equal(init.status, 200); assert.match(await init.text(), /2025-11-25/);
+    const initialized = await rpc(port, { jsonrpc:'2.0', method:'notifications/initialized' }, { ...headers, 'mcp-protocol-version':'2025-11-25' });
+    assert.equal(initialized.status, 202); assert.equal(await initialized.text(), '');
+    const oldList = await rpc(port, { jsonrpc:'2.0', id:2, method:'tools/list', params:{} }, { ...headers, 'mcp-protocol-version':'2025-11-25' });
+    assert.equal(oldList.status, 200); assert.match(await oldList.text(), /ht_status/);
+    const oldCall = await rpc(port, { jsonrpc:'2.0', id:3, method:'tools/call', params:{name:'ht_read',arguments:{path:'hello.txt'}} }, { ...headers, 'mcp-protocol-version':'2025-11-25' });
+    assert.equal(oldCall.status, 200); assert.match(await oldCall.text(), /both protocol generations/);
+
+    client = new Client({name:'modern-regression',version:'1'}, {versionNegotiation:{mode:{pin:'2026-07-28'}}});
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {requestInit:{headers}}));
+    assert.equal(client.getProtocolEra(), 'modern');
+    assert.equal(client.getNegotiatedProtocolVersion(), '2026-07-28');
+    const tools = await client.listTools(); assert.ok(tools.tools.some(t => t.name === 'ht_status'));
+    assert.deepEqual((await client.listResources()).resources, []);
+    assert.equal((await client.listResourceTemplates()).resourceTemplates.length, 1);
+    const modernCall = await client.callTool({name:'ht_read',arguments:{path:'hello.txt'}});
+    assert.ok(!modernCall.isError, text(modernCall)); assert.match(text(modernCall), /both protocol generations/);
+  } finally {
+    await client?.close(); child.kill('SIGKILL');
+    fs.rmSync(root,{recursive:true,force:true}); fs.rmSync(audit,{recursive:true,force:true});
+  }
 });
 
 test('e2e/http opt-in: command and argv both run in /work without the host environment or a sibling mount', {

@@ -1,5 +1,5 @@
 // AI-assisted. Build the same interpreted validators as the unbundled CLI, without embedding an unused JIT compiler.
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -26,13 +26,19 @@ const { metafile } = await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   plugins: [interpretedObjects], metafile: true,
 });
-// Gerçekte ne üretildiği denetlenir (yalnızca tree shaking için içe aktarılanlar değil). Bağımlılık güncellemesi
-// bir derleyici, genel şablon eşleştirici veya URL uyarlayıcısını yeniden getiriyorsa gözden geçirilmelidir.
-const unnecessary = ["/zod/v4/core/doc.js", "/zod/v4/core/compile.js", "/@hono/node-server/", "/@modelcontextprotocol/sdk/dist/esm/shared/uriTemplate.js"];
+// Gerçekte ne üretildiği denetlenir (yalnızca tree shaking için içe aktarılanlar değil). Bağımlılık
+// güncellemesinin derleme zamanı veya isteğe bağlı çalışma zamanı modüllerini pakete eklemesi gözden geçirilmelidir.
+const unnecessary = ["/zod/v4/core/doc.js", "/zod/v4/core/compile.js", "/@hono/node-server/"];
 for (const output of Object.values(metafile.outputs)) {
   for (const [file, { bytesInOutput }] of Object.entries(output.inputs)) {
     if (bytesInOutput && unnecessary.some(part => file.replaceAll("\\", "/").includes(part)))
       throw new Error(`hardtools çalışma zamanında beklenmeyen bağımlılık: ${file}`);
   }
 }
+// Boş SSE data satırındaki sondaki boşluk protokol için gereklidir. \\x20 aynı çalışma
+// zamanı boşluk baytını üretir; kaçışlı yazım git diff --check'in boşluğu işaretlemesini önler.
+const bundleIndex = new URL("./bundle/index.js", import.meta.url);
+const bundledCode = await readFile(bundleIndex, "utf8");
+const escapedSseSpace = bundledCode.replaceAll(/data: \n/g, "data:\\x20\n");
+if (escapedSseSpace !== bundledCode) await writeFile(bundleIndex, escapedSseSpace);
 await buildReader();

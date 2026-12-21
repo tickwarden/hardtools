@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type http from "node:http";
 import path from "node:path";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { Policy } from "./config.js";
 import { readBytesNoFollow } from "./fs-tools.js";
 import { enforceSecrets, PolicyError, resolveSafe } from "./guard.js";
