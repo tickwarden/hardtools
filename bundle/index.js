@@ -5452,7 +5452,7 @@ function equalSecret(candidate, expected) {
 }
 
 // src/index.ts
-import crypto18 from "node:crypto";
+import crypto19 from "node:crypto";
 import fs21 from "node:fs";
 import path25 from "node:path";
 import { basename as pathBase, dirname as pathDir } from "node:path";
@@ -26850,7 +26850,7 @@ import path7 from "node:path";
 
 // src/workspace-shell.ts
 import fs7 from "node:fs";
-import crypto19 from "node:crypto";
+import crypto5 from "node:crypto";
 import os4 from "node:os";
 import path6 from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -26899,17 +26899,40 @@ var VERSION2 = "1.5.45";
 // src/net.ts
 var blocked = new net.BlockList();
 for (const [a, bits] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
-  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
-  ["192.31.196.0", 24], ["192.52.193.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16],
-  ["192.175.48.0", 24], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24],
-  ["224.0.0.0", 4], ["240.0.0.0", 4]
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.31.196.0", 24],
+  ["192.52.193.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["192.175.48.0", 24],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4]
 ]) blocked.addSubnet(a, bits, "ipv4");
 blocked.addAddress("168.63.129.16", "ipv4");
 for (const [a, bits] of [
-  ["::", 128], ["::1", 128], ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["100::", 64],
-  ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["2620:4f:8000::", 48],
-  ["3fff::", 20], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]
+  ["::", 128],
+  ["::1", 128],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["100::", 64],
+  ["2001::", 23],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["2620:4f:8000::", 48],
+  ["3fff::", 20],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8]
 ]) blocked.addSubnet(a, bits, "ipv6");
 var global6 = new net.BlockList();
 global6.addSubnet("2000::", 3, "ipv6");
@@ -27337,40 +27360,73 @@ function scratchIntact(s) {
       const st = fs7.lstatSync(d);
       return st.isDirectory() && !st.isSymbolicLink() && fs7.realpathSync.native(d) === path6.resolve(d);
     });
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 function ensureScratchDir(root, target) {
-  const rel = path6.relative(root, target);
-  if (!rel || rel === ".." || rel.startsWith(`..${path6.sep}`) || path6.isAbsolute(rel)) throw new Error("scratch path escaped scratch root");
+  const rel2 = path6.relative(root, target);
+  if (!rel2 || rel2 === ".." || rel2.startsWith(`..${path6.sep}`) || path6.isAbsolute(rel2)) throw new Error("scratch path escaped scratch root");
   let current = root;
-  for (const part of rel.split(path6.sep)) {
+  for (const part of rel2.split(path6.sep)) {
     current = path6.join(current, part);
-    try { fs7.mkdirSync(current, { mode: 448 }); } catch (e) { if (e.code !== "EEXIST") throw e; }
+    try {
+      fs7.mkdirSync(current, { mode: 448 });
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+    }
     const st = fs7.lstatSync(current);
-    if (!st.isDirectory() || st.isSymbolicLink() || fs7.realpathSync.native(current) !== path6.resolve(current)) throw new Error(`unsafe scratch path component: ${current}`);
+    if (!st.isDirectory() || st.isSymbolicLink() || fs7.realpathSync.native(current) !== path6.resolve(current))
+      throw new Error(`unsafe scratch path component: ${current}`);
   }
 }
 function prepareScratch(p) {
   if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
-  const key = p.roots[0], cached2 = scratchCache.get(key);
+  const key = p.roots[0];
+  const cached2 = scratchCache.get(key);
   if (cached2 && scratchIntact(cached2)) return cached2;
   if (cached2) scratchCache.delete(key);
   let base;
   try {
     const home = fs7.realpathSync.native(os4.homedir());
-    const id = crypto19.createHash("sha256").update(key).digest("hex").slice(0, 24);
+    const id = crypto5.createHash("sha256").update(key).digest("hex").slice(0, 24);
     base = path6.join(home, ".hardtools", "scratch", id);
     ensureScratchDir(home, base);
     fs7.chmodSync(path6.join(home, ".hardtools"), 448);
     fs7.chmodSync(path6.join(home, ".hardtools", "scratch"), 448);
     fs7.chmodSync(base, 448);
-  } catch { return null; }
-  const s = { base, tmp: path6.join(base, "tmp"), home: path6.join(base, "home"), bin: path6.join(base, "bin"), root: path6.join(base, "root"),
-    aptLists: path6.join(base, "apt", "lists"), aptCache: path6.join(base, "apt", "archives"), aptConf: path6.join(base, "apt", "etc") };
+  } catch {
+    return null;
+  }
+  const s = {
+    base,
+    tmp: path6.join(base, "tmp"),
+    home: path6.join(base, "home"),
+    bin: path6.join(base, "bin"),
+    root: path6.join(base, "root"),
+    aptLists: path6.join(base, "apt", "lists"),
+    aptCache: path6.join(base, "apt", "archives"),
+    aptConf: path6.join(base, "apt", "etc")
+  };
   try {
-    for (const d of [s.tmp, s.home, s.bin, s.root, path6.join(base, "apt"), s.aptLists, s.aptCache, s.aptConf, path6.join(s.aptLists, "partial"), path6.join(s.aptCache, "partial")]) ensureScratchDir(base, d);
-    s.aptConf = seedAptConf(s.aptConf); scratchCache.set(key, s); return s;
-  } catch { return null; }
+    for (const d of [
+      s.tmp,
+      s.home,
+      s.bin,
+      s.root,
+      path6.join(base, "apt"),
+      s.aptLists,
+      s.aptCache,
+      s.aptConf,
+      path6.join(s.aptLists, "partial"),
+      path6.join(s.aptCache, "partial")
+    ]) ensureScratchDir(base, d);
+    s.aptConf = seedAptConf(s.aptConf);
+    scratchCache.set(key, s);
+    return s;
+  } catch {
+    return null;
+  }
 }
 function workerEnv(home, selected = {}) {
   return {
@@ -27385,33 +27441,58 @@ function workerEnv(home, selected = {}) {
 }
 function seedAptConf(dst) {
   const write = (to, data) => {
-    const parent = path6.dirname(to), rel = path6.relative(dst, parent);
-    if (rel.startsWith("..") || path6.isAbsolute(rel)) throw new Error("apt config path escaped scratch directory");
+    const parent = path6.dirname(to);
+    const rel2 = path6.relative(dst, parent);
+    if (rel2.startsWith("..") || path6.isAbsolute(rel2)) throw new Error("apt config path escaped scratch directory");
     let current = dst;
-    for (const part of rel ? rel.split(path6.sep) : []) {
+    for (const part of rel2 ? rel2.split(path6.sep) : []) {
       current = path6.join(current, part);
-      try { fs7.mkdirSync(current, { mode: 448 }); } catch (e) { if (e.code !== "EEXIST") throw e; }
+      try {
+        fs7.mkdirSync(current, { mode: 448 });
+      } catch (e) {
+        if (e.code !== "EEXIST") throw e;
+      }
       const st = fs7.lstatSync(current);
       if (!st.isDirectory() || st.isSymbolicLink() || fs7.realpathSync.native(current) !== path6.resolve(current)) throw new Error("unsafe apt config directory");
     }
     const fd = fs7.openSync(to, fs7.constants.O_WRONLY | fs7.constants.O_CREAT | fs7.constants.O_TRUNC | (fs7.constants.O_NOFOLLOW ?? 0), 420);
-    try { fs7.writeFileSync(fd, data); } finally { fs7.closeSync(fd); }
+    try {
+      fs7.writeFileSync(fd, data);
+    } finally {
+      fs7.closeSync(fd);
+    }
   };
   try {
     if (!fs7.statSync("/etc/apt").isDirectory()) return null;
-    const copy = (from, to) => { if (fs7.existsSync(from)) write(to, fs7.readFileSync(from, "utf8").replace(/http:\/\//g, "https://")); };
+    const copy = (from, to) => {
+      if (!fs7.existsSync(from)) return;
+      let text = fs7.readFileSync(from, "utf8").replace(/http:\/\//g, "https://");
+      write(to, text);
+    };
     copy("/etc/apt/sources.list", path6.join(dst, "sources.list"));
     const d = "/etc/apt/sources.list.d";
-    if (fs7.existsSync(d)) for (const f of fs7.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) copy(path6.join(d, f), path6.join(dst, "sources.list.d", f));
+    if (fs7.existsSync(d)) {
+      for (const f of fs7.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) copy(path6.join(d, f), path6.join(dst, "sources.list.d", f));
+    }
     const c = "/etc/apt/apt.conf.d";
-    if (fs7.existsSync(c)) for (const f of fs7.readdirSync(c)) { try { copy(path6.join(c, f), path6.join(dst, "apt.conf.d", f)); } catch {} }
-    write(path6.join(dst, "apt.conf.d", "99hardtools"), ['APT::Sandbox::User "root";', 'Acquire::https::Timeout "120";', 'Acquire::http::Timeout "120";', 'Acquire::Retries "3";', ""].join("\n"));
+    if (fs7.existsSync(c)) for (const f of fs7.readdirSync(c)) {
+      try {
+        copy(path6.join(c, f), path6.join(dst, "apt.conf.d", f));
+      } catch {
+      }
+    }
+    write(path6.join(dst, "apt.conf.d", "99hardtools"), [
+      'APT::Sandbox::User "root";',
+      'Acquire::https::Timeout "120";',
+      'Acquire::http::Timeout "120";',
+      'Acquire::Retries "3";',
+      ""
+    ].join("\n"));
     return dst;
   } catch {
     return null;
   }
 }
-// /tmp + apt bind mounts backed by the persistent, protected scratch directory.
 function scratchBinds(p, s = prepareScratch(p)) {
   if (!s) return ["--size", "67108864", "--tmpfs", "/tmp"];
   return [
@@ -27714,7 +27795,7 @@ async function enforceTerminal(p) {
 }
 
 // src/oauth.ts
-import crypto5 from "node:crypto";
+import crypto6 from "node:crypto";
 var GITHUB_EXCHANGE_HINTS = {
   bad_verification_code: "Yetkilendirme kodu tek kullan\u0131ml\u0131kt\u0131r ve k\u0131sa s\xFCrelidir; sayfay\u0131 yenilemek yerine giri\u015Fi ba\u015Ftan ba\u015Flat.",
   incorrect_client_credentials: "Sunucudaki Client Secret bu Client ID'ye ait de\u011Fil ya da yanl\u0131\u015F. OAuth App'ten yeni secret \xFCret ve repo secret'\u0131n\u0131 g\xFCncelle.",
@@ -27723,7 +27804,7 @@ var GITHUB_EXCHANGE_HINTS = {
   network: "GitHub'a ula\u015F\u0131lamad\u0131. Birka\xE7 saniye sonra giri\u015Fi yeniden dene."
 };
 var B64 = (b) => Buffer.from(b).toString("base64url");
-var pkceS256 = (verifier) => crypto5.createHash("sha256").update(verifier, "ascii").digest("base64url");
+var pkceS256 = (verifier) => crypto6.createHash("sha256").update(verifier, "ascii").digest("base64url");
 var ACCESS_TTL_S = 60 * 60;
 var REFRESH_TTL_S = (() => {
   const v = Number(process.env.HARDTOOLS_REFRESH_TTL_HOURS);
@@ -27768,7 +27849,7 @@ function connectorKeyOf(value) {
 var OAuth = class {
   constructor(o) {
     this.o = o;
-    this.key = crypto5.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
+    this.key = crypto6.createHash("sha256").update("hardtools-oauth-v1\0" + o.token).digest();
     this.extra = new Set(o.extraRedirectUris ?? []);
     this.github = o.github;
   }
@@ -27790,13 +27871,13 @@ var OAuth = class {
   // ---- signed blobs ---------------------------------------------------------------------
   sign(p) {
     const body = B64(JSON.stringify(p));
-    return `${body}.${B64(crypto5.createHmac("sha256", this.key).update(body).digest())}`;
+    return `${body}.${B64(crypto6.createHmac("sha256", this.key).update(body).digest())}`;
   }
   verify(blob, type) {
     if (typeof blob !== "string" || blob.length > 4096) return null;
     const [body, mac2, extra] = blob.split(".");
     if (!body || !mac2 || extra !== void 0) return null;
-    const want = B64(crypto5.createHmac("sha256", this.key).update(body).digest());
+    const want = B64(crypto6.createHmac("sha256", this.key).update(body).digest());
     if (!equalSecret(mac2, want)) return null;
     let p;
     try {
@@ -27814,7 +27895,7 @@ var OAuth = class {
   accessScope(bearer) {
     const at = this.verify(bearer.startsWith("hta.") ? bearer.slice(4) : "", "at");
     if (!at) return null;
-    return typeof at.grant === "string" ? `grant:${at.grant}` : `legacy:${crypto5.createHmac("sha256", this.key).update("scope\0").update(bearer).digest("base64url")}`;
+    return typeof at.grant === "string" ? `grant:${at.grant}` : `legacy:${crypto6.createHmac("sha256", this.key).update("scope\0").update(bearer).digest("base64url")}`;
   }
   isAccessToken(bearer) {
     return this.accessScope(bearer) !== null;
@@ -27825,7 +27906,7 @@ var OAuth = class {
    * Şifreli bağlantı kartının tek kullanımlık URL'sini döndürür.
    */
   mintInvite(origin) {
-    const jti = crypto5.randomBytes(12).toString("base64url");
+    const jti = crypto6.randomBytes(12).toString("base64url");
     const code = this.sign({ t: "inv", jti, exp: this.now() + INVITE_TTL_S });
     return `${origin}/invite/${encodeURIComponent(code)}`;
   }
@@ -27840,7 +27921,7 @@ var OAuth = class {
     for (const [k, e] of this.usedInvites) if (e < nowS) this.usedInvites.delete(k);
     if (this.usedInvites.has(p.jti)) return null;
     this.usedInvites.set(p.jti, p.exp);
-    const sessionId = crypto5.randomBytes(24).toString("base64url");
+    const sessionId = crypto6.randomBytes(24).toString("base64url");
     this.sessions.set(sessionId, nowS + SESSION_TTL_S);
     this.o.audit?.({ ev: "invite_redeemed" });
     return sessionId;
@@ -28062,7 +28143,7 @@ var OAuth = class {
   redirectToGithub(res, origin, q) {
     const state = this.sign({
       t: "idp",
-      jti: crypto5.randomBytes(12).toString("base64url"),
+      jti: crypto6.randomBytes(12).toString("base64url"),
       cid: q.client_id,
       ru: q.redirect_uri,
       cc: q.code_challenge,
@@ -28129,7 +28210,7 @@ var OAuth = class {
       this.o.audit?.({ ev: "oauth_authorize", ok: false, via: "github_device", error: "device_code" });
       return this.infoPage(res, 502, "GitHub'dan giri\u015F kodu al\u0131namad\u0131. Birka\xE7 saniye sonra Claude'dan veya ChatGPT'den tekrar dene.", null);
     }
-    const ticket = crypto5.randomBytes(18).toString("base64url");
+    const ticket = crypto6.randomBytes(18).toString("base64url");
     const p = {
       deviceCode: dc.device_code,
       userCode: String(dc.user_code),
@@ -28227,7 +28308,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
   // Durum imzalı token içinde taşınır: sunucu belleğine bağlı değildir, yeniden başlatma bozmaz.
   /** Giriş onaylandı: kodu üret, kullanıcıyı istemcinin redirect_uri'sine geri gönder. */
   finishLogin(resOut, ctx, login, via) {
-    const jti = crypto5.randomBytes(12).toString("base64url");
+    const jti = crypto6.randomBytes(12).toString("base64url");
     if (login) this.o.onGrant?.(jti, login);
     const code = this.sign({ t: "code", jti, cid: ctx.cid, ru: ctx.ru, cc: ctx.cc, exp: this.now() + CODE_TTL_S });
     this.o.audit?.({ ev: "oauth_authorize", ok: true, via, login: String(login ?? "").slice(0, 64) });
@@ -28300,7 +28381,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     const lcKey = connectorKeyOf(String(q.resource ?? "")) ?? (req.method === "POST" && typeof q.access_token === "string" ? connectorKeyOf(q.access_token) : null);
     const lcUser = lcKey ? this.o.localConnectorUser?.(lcKey) ?? null : null;
     if (lcUser) {
-      const jti2 = crypto5.randomBytes(12).toString("base64url");
+      const jti2 = crypto6.randomBytes(12).toString("base64url");
       this.o.onGrant?.(jti2, lcUser);
       const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
       this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "connector_resource", login: lcUser.slice(0, 64) });
@@ -28309,14 +28390,14 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (req.method === "GET") {
       if (this.hasValidSession(req)) {
         this.consumeSession(req);
-        const jti2 = crypto5.randomBytes(12).toString("base64url");
+        const jti2 = crypto6.randomBytes(12).toString("base64url");
         const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "invite_session" });
         return back({ code: code2 });
       }
       const localUser = this.o.localUser?.(req) ?? null;
       if (localUser) {
-        const jti2 = crypto5.randomBytes(12).toString("base64url");
+        const jti2 = crypto6.randomBytes(12).toString("base64url");
         this.o.onGrant?.(jti2, localUser);
         const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
         this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "local_account", login: localUser.slice(0, 64) });
@@ -28337,7 +28418,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
       const ciphertext = typeof q.access_token === "string" && /^(?:YWdlLWVuY3J5|-----BEGIN AGE ENCRYPTED FILE-----)/.test(q.access_token.trim());
       return this.page(res, 401, ciphertext ? "Bu \u015Fifreli ba\u011Flant\u0131 metni, access token de\u011Fil. Genel BAGLAN.html dosyas\u0131nda eski paketi a\xE7\u0131p yal\u0131n token\u2019\u0131 kopyala." : "Wrong access token.", q);
     }
-    const jti = crypto5.randomBytes(12).toString("base64url");
+    const jti = crypto6.randomBytes(12).toString("base64url");
     const code = this.sign({ t: "code", jti, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
     this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "direct_token" });
     back({ code });
@@ -28389,9 +28470,9 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (!p) return this.oerr(res, 400, "invalid_request", "bozuk veya \xE7ok b\xFCy\xFCk g\xF6vde");
     const cid = String(p.client_id ?? "device-client").slice(0, 200);
     const alphabet = "BCDFGHJKLMNPQRSTVWXZ";
-    const pick2 = (n) => Array.from(crypto5.randomBytes(n)).map((b) => alphabet[b % alphabet.length]).join("");
+    const pick2 = (n) => Array.from(crypto6.randomBytes(n)).map((b) => alphabet[b % alphabet.length]).join("");
     const userCode = `${pick2(4)}-${pick2(4)}`;
-    const deviceCode = crypto5.randomBytes(32).toString("base64url");
+    const deviceCode = crypto6.randomBytes(32).toString("base64url");
     const nowS = this.now();
     for (const [k, d] of this.devices) if (d.exp < nowS) this.devices.delete(k);
     if (this.devices.size >= 200) return this.oerr(res, 429, "slow_down", "too many pending device codes");
@@ -28431,7 +28512,7 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
           cls = "e";
         } else {
           d.approved = true;
-          d.grant = crypto5.randomBytes(12).toString("base64url");
+          d.grant = crypto6.randomBytes(12).toString("base64url");
           this.o.onGrant?.(d.grant, "device");
           this.o.audit?.({ ev: "oauth_device_approve", ok: true, code: code.slice(0, 9) });
           msg = `Onayland\u0131. \u0130stemci birka\xE7 saniye i\xE7inde ba\u011Flanacak (${d.cid.slice(0, 30)}). Bu sekmeyi kapatabilirsin.`;
@@ -28501,7 +28582,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
         return this.oerr(res, 400, "authorization_pending", "kullan\u0131c\u0131 cihaz\u0131 hen\xFCz onaylamad\u0131");
       }
       this.devices.delete(String(p.device_code));
-      const grant = d.grant ?? crypto5.randomBytes(12).toString("base64url");
+      const grant = d.grant ?? crypto6.randomBytes(12).toString("base64url");
       this.o.audit?.({ ev: "oauth_token", grant: "device_code", user: String(d.grant ?? "-").slice(0, 8) });
       return this.json(res, 200, mint(d.cid, grant));
     }
@@ -28510,7 +28591,7 @@ ${msg ? `<p class="${cls}">${escH(msg)}</p>` : ""}
       if (!r || p.client_id && p.client_id !== r.cid) return this.oerr(res, 400, "invalid_grant", "ge\xE7ersiz veya s\xFCresi dolmu\u015F yenileme token'\u0131");
       if (this.o.grantRevoked?.(String(r.grant))) return this.oerr(res, 400, "invalid_grant", "yetki iptal edildi (oturum kapat\u0131ld\u0131)");
       this.o.audit?.({ ev: "oauth_token", grant: "refresh_token" });
-      return this.json(res, 200, mint(r.cid, r.grant ?? crypto5.randomUUID()));
+      return this.json(res, 200, mint(r.cid, r.grant ?? crypto6.randomUUID()));
     }
     this.oerr(res, 400, "unsupported_grant_type", "yaln\u0131zca authorization_code veya refresh_token");
   }
@@ -28542,21 +28623,21 @@ function scanResult(result) {
 }
 
 // src/fs-extra.ts
-import crypto8 from "node:crypto";
+import crypto9 from "node:crypto";
 import fs10 from "node:fs";
 import path10 from "node:path";
 
 // src/trash-index.ts
-import crypto7 from "node:crypto";
+import crypto8 from "node:crypto";
 import fs9 from "node:fs";
 import path9 from "node:path";
 
 // src/fs-tools.ts
-import crypto6 from "node:crypto";
+import crypto7 from "node:crypto";
 import fs8 from "node:fs";
 import path8 from "node:path";
 var testHooks = { failAfterWrites: null, beforeCommit: null };
-var sha2 = (b) => crypto6.createHash("sha256").update(b).digest("hex");
+var sha2 = (b) => crypto7.createHash("sha256").update(b).digest("hex");
 var O_NOFOLLOW = fs8.constants.O_NOFOLLOW ?? 0;
 function readBytesNoFollow(abs, max, singleLink = false) {
   const fd = fs8.openSync(abs, fs8.constants.O_RDONLY | O_NOFOLLOW | (fs8.constants.O_NONBLOCK ?? 0));
@@ -28626,7 +28707,7 @@ ${body}${e < lines.length ? `
 }
 function atomicWrite(abs, data, mode, noClobber) {
   const dir = path8.dirname(abs);
-  const tmp = path8.join(dir, `.${path8.basename(abs)}.ht-${crypto6.randomBytes(6).toString("hex")}.tmp`);
+  const tmp = path8.join(dir, `.${path8.basename(abs)}.ht-${crypto7.randomBytes(6).toString("hex")}.tmp`);
   const fd = fs8.openSync(tmp, fs8.constants.O_WRONLY | fs8.constants.O_CREAT | fs8.constants.O_EXCL | O_NOFOLLOW, mode & 511);
   try {
     fs8.writeSync(fd, data);
@@ -28864,7 +28945,7 @@ function updateTrashIndex(p, root, edit, move, undo) {
     edit(active2);
     const data = [...active2.values()].map((r) => JSON.stringify(r) + "\n").join("");
     if (Buffer.byteLength(data) > MAX_INDEX) throw new PolicyError("trash_limit", "trash index size limit reached");
-    const tmp = path9.join(root, `.ht-trash-index-${crypto7.randomUUID()}.tmp`);
+    const tmp = path9.join(root, `.ht-trash-index-${crypto8.randomUUID()}.tmp`);
     const fd = fs9.openSync(tmp, "wx", 384);
     try {
       try {
@@ -29051,7 +29132,7 @@ function htTrash(policy, a) {
   }
   if (!fs10.lstatSync(trashDir).isDirectory()) throw new PolicyError("trash_invalid", `${TRASH_DIR} var ama ger\xE7ek bir dizin de\u011Fil`);
   const safeName = path10.basename(src.abs).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "item";
-  const name = `${Date.now()}-${crypto8.randomBytes(3).toString("hex")}-${safeName}`;
+  const name = `${Date.now()}-${crypto9.randomBytes(3).toString("hex")}-${safeName}`;
   const dst = resolveSafe(policy, path10.join(trashDir, name), "write");
   const original = path10.relative(src.root, src.abs);
   updateTrashIndex(
@@ -29111,16 +29192,16 @@ function purgeTrash(policy, dir) {
 }
 
 // src/settings.ts
-import crypto11 from "node:crypto";
+import crypto12 from "node:crypto";
 import fs12 from "node:fs";
 import path13 from "node:path";
 
 // src/local-cli.ts
-import crypto10 from "node:crypto";
+import crypto11 from "node:crypto";
 import path12 from "node:path";
 
 // src/localauth.ts
-import crypto9 from "node:crypto";
+import crypto10 from "node:crypto";
 import fs11 from "node:fs";
 import path11 from "node:path";
 var USER_RE = /^[a-z0-9][a-z0-9_.-]{2,31}$/;
@@ -29225,7 +29306,7 @@ var LocalAccounts = class {
     this.refresh();
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) return null;
     for (const a of this.items.values()) {
-      if (a.connector.length === token.length && crypto9.timingSafeEqual(Buffer.from(a.connector), Buffer.from(token))) return a.user;
+      if (a.connector.length === token.length && crypto10.timingSafeEqual(Buffer.from(a.connector), Buffer.from(token))) return a.user;
     }
     return null;
   }
@@ -29257,15 +29338,15 @@ var LocalAccounts = class {
     const problem = this.canCreate(user, password, reserved);
     if (problem) return { ok: false, error: problem };
     const u = normUser(user);
-    const salt = crypto9.randomBytes(16).toString("base64url");
-    const hash = crypto9.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
+    const salt = crypto10.randomBytes(16).toString("base64url");
+    const hash = crypto10.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
     const account = {
       user: u,
       salt,
       hash,
       createdAt: Date.now(),
       lastLogin: 0,
-      connector: crypto9.randomBytes(32).toString("base64url")
+      connector: crypto10.randomBytes(32).toString("base64url")
     };
     this.items.set(u, account);
     this.save();
@@ -29281,8 +29362,8 @@ var LocalAccounts = class {
     const a = this.items.get(u);
     if (!a) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 veya parola yanl\u0131\u015F." };
     const want = Buffer.from(a.hash, "base64url");
-    const got = crypto9.scryptSync(String(password ?? ""), a.salt, 64, SCRYPT);
-    const ok = want.length === got.length && crypto9.timingSafeEqual(want, got);
+    const got = crypto10.scryptSync(String(password ?? ""), a.salt, 64, SCRYPT);
+    const ok = want.length === got.length && crypto10.timingSafeEqual(want, got);
     if (!ok) {
       const n = (f && f.until > now ? f.n : 0) + 1;
       this.fails.set(u, { n, until: n >= MAX_FAILS ? now + 10 * 6e4 : now + 6e4 });
@@ -29301,8 +29382,8 @@ var LocalAccounts = class {
     const problem = passwordProblem(u, next);
     if (problem) return { ok: false, error: problem };
     const a = this.items.get(u);
-    a.salt = crypto9.randomBytes(16).toString("base64url");
-    a.hash = crypto9.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
+    a.salt = crypto10.randomBytes(16).toString("base64url");
+    a.hash = crypto10.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
     a.pvAt = Date.now();
     this.save();
     return { ok: true };
@@ -29312,14 +29393,14 @@ var LocalAccounts = class {
     this.refresh();
     const a = this.items.get(normUser(user));
     if (!a) return null;
-    a.connector = crypto9.randomBytes(32).toString("base64url");
+    a.connector = crypto10.randomBytes(32).toString("base64url");
     this.save();
     return a.connector;
   }
   /** Tek kullanımlık kayıt kodu üretir; kodu yalnızca bir kez döndürür (dosyada özeti durur). */
   createInvite(ttlMs = 24 * 36e5) {
-    const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto9.randomInt(32)]).join("");
-    const hash = crypto9.createHash("sha256").update(normCode(code)).digest("base64url");
+    const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[crypto10.randomInt(32)]).join("");
+    const hash = crypto10.createHash("sha256").update(normCode(code)).digest("base64url");
     this.invites = this.invites.filter((i) => i.exp > Date.now());
     this.invites.push({ hash, exp: Date.now() + Math.max(ttlMs, 6e4) });
     this.save();
@@ -29332,9 +29413,9 @@ var LocalAccounts = class {
   /** Kodu doğrular ve tüketir. Geçersiz/süresi dolmuşsa false. */
   redeemInvite(code) {
     this.refresh();
-    const hash = crypto9.createHash("sha256").update(normCode(code)).digest("base64url");
+    const hash = crypto10.createHash("sha256").update(normCode(code)).digest("base64url");
     const now = Date.now();
-    const i = this.invites.findIndex((v) => v.exp > now && v.hash.length === hash.length && crypto9.timingSafeEqual(Buffer.from(v.hash), Buffer.from(hash)));
+    const i = this.invites.findIndex((v) => v.exp > now && v.hash.length === hash.length && crypto10.timingSafeEqual(Buffer.from(v.hash), Buffer.from(hash)));
     if (i === -1) return false;
     this.invites.splice(i, 1);
     this.save();
@@ -29348,8 +29429,8 @@ var LocalAccounts = class {
     if (!a) return { ok: false, error: "B\xF6yle bir hesap yok." };
     const problem = passwordProblem(u, next);
     if (problem) return { ok: false, error: problem };
-    a.salt = crypto9.randomBytes(16).toString("base64url");
-    a.hash = crypto9.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
+    a.salt = crypto10.randomBytes(16).toString("base64url");
+    a.hash = crypto10.scryptSync(String(next), a.salt, 64, SCRYPT).toString("base64url");
     a.pvAt = Date.now();
     this.fails.delete(u);
     this.save();
@@ -29423,11 +29504,11 @@ var LOCAL_CLI_USAGE = `Kullan\u0131m:
 function randomPassword(len = 24) {
   const abc = "abcdefghijkmnopqrstuvwxyz", ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ", num = "23456789", sym = "!@#$%*-_=+";
   const all = abc + ABC + num + sym;
-  const pick2 = (s) => s[crypto10.randomInt(s.length)];
+  const pick2 = (s) => s[crypto11.randomInt(s.length)];
   const chars = [pick2(abc), pick2(ABC), pick2(num), pick2(sym)];
   while (chars.length < len) chars.push(pick2(all));
   for (let i = chars.length - 1; i > 0; i--) {
-    const j = crypto10.randomInt(i + 1);
+    const j = crypto11.randomInt(i + 1);
     [chars[i], chars[j]] = [chars[j], chars[i]];
   }
   return chars.join("");
@@ -29736,7 +29817,7 @@ var UserSettingsStore = class {
     } catch {
     }
     if (!this.key || this.key.length < 32) {
-      this.key = crypto11.randomBytes(32);
+      this.key = crypto12.randomBytes(32);
       try {
         if (this.keyPath) {
           fs12.mkdirSync(path13.dirname(this.keyPath), { recursive: true, mode: 448 });
@@ -29755,7 +29836,7 @@ var UserSettingsStore = class {
   cookieFor(user, ttlS = 12 * 3600, kind = "g") {
     const iat = Date.now(), exp = Math.floor(iat / 1e3) + ttlS;
     const body = `2.${Buffer.from(user).toString("base64url")}.${exp}.${iat}.${kind}`;
-    const sig = crypto11.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
+    const sig = crypto12.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
     return `${body}.${sig}`;
   }
   /** Çerezden kimlik ve veriliş zamanı (saniye). Geçersiz/imzalı bozuksa null. */
@@ -29765,8 +29846,8 @@ var UserSettingsStore = class {
     if (parts.length !== 6 || parts[0] !== "2") return null;
     const [ver, b64, exp, iat, kind, sig] = parts;
     const body = `${ver}.${b64}.${exp}.${iat}.${kind}`;
-    const want = crypto11.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
-    if (sig.length !== want.length || !crypto11.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+    const want = crypto12.createHmac("sha256", this.signingKey()).update(body).digest("base64url");
+    if (sig.length !== want.length || !crypto12.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
     if (Number(exp) * 1e3 < Date.now()) return null;
     try {
       const user = Buffer.from(b64, "base64url").toString("utf8");
@@ -30151,7 +30232,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
   }
   /** Çerez imzası anahtarı = operatör anahtarının özeti → anahtar değişince tüm panel oturumları düşer. */
   opMac(exp, jti) {
-    return crypto11.createHmac("sha256", crypto11.createHash("sha256").update(this.opSecret()).digest()).update(`ht_op|${exp}|${jti}`).digest("base64url");
+    return crypto12.createHmac("sha256", crypto12.createHash("sha256").update(this.opSecret()).digest()).update(`ht_op|${exp}|${jti}`).digest("base64url");
   }
   /** Çerezden (exp, jti) çiftini okur; imza ve süre geçerliyse döner. */
   opCookieParts(req) {
@@ -30164,7 +30245,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     for (const [k, v] of this.opRevoked) if (v < now) this.opRevoked.delete(k);
     if (this.opRevoked.has(jti)) return null;
     const want = Buffer.from(this.opMac(exp, jti)), got = Buffer.from(mac2);
-    if (want.length !== got.length || !crypto11.timingSafeEqual(want, got)) return null;
+    if (want.length !== got.length || !crypto12.timingSafeEqual(want, got)) return null;
     return { exp, jti };
   }
   opAuthed(req) {
@@ -30172,7 +30253,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
   }
   opSetCookie(res, origin, jti, ttlS = this.opTtlS()) {
     const exp = String(Date.now() + ttlS * 1e3);
-    const id = jti ?? crypto11.randomBytes(9).toString("base64url");
+    const id = jti ?? crypto12.randomBytes(9).toString("base64url");
     res.setHeader("set-cookie", `ht_op=${exp}.${id}.${this.opMac(exp, id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttlS}${origin.startsWith("https://") ? "; Secure" : ""}`);
   }
   /**
@@ -30183,7 +30264,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     const now = Date.now();
     for (const [k, v] of this.opReveals) if (v.exp < now) this.opReveals.delete(k);
     if (this.opReveals.size > 50) this.opReveals.clear();
-    const id = crypto11.randomBytes(9).toString("base64url");
+    const id = crypto12.randomBytes(9).toString("base64url");
     this.opReveals.set(id, { text, note, exp: now + 18e4 });
     return id;
   }
@@ -30215,7 +30296,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     const now = Date.now();
     for (const [k, v] of this.opLoginLinks) if (v < now) this.opLoginLinks.delete(k);
     if (this.opLoginLinks.size > 20) this.opLoginLinks.clear();
-    const id = crypto11.randomBytes(12).toString("base64url");
+    const id = crypto12.randomBytes(12).toString("base64url");
     const minutes = 15;
     this.opLoginLinks.set(id, now + minutes * 6e4);
     return { url: `${origin}/operator/link/${id}`, minutes };
@@ -30224,7 +30305,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     const now = Date.now();
     for (const [k, v] of this.opRevealLinks) if (v.exp < now) this.opRevealLinks.delete(k);
     if (this.opRevealLinks.size > 50) this.opRevealLinks.clear();
-    const id = crypto11.randomBytes(12).toString("base64url");
+    const id = crypto12.randomBytes(12).toString("base64url");
     const minutes = 5;
     this.opRevealLinks.set(id, { text, note, exp: now + minutes * 6e4 });
     return { url: `${origin}/operator/r/${id}`, minutes };
@@ -30246,7 +30327,7 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
       checkToken: (t) => {
         if (!this.opEnabled()) return false;
         const want = Buffer.from(this.opSecret()), got = Buffer.from(String(t ?? "").trim());
-        return want.length === got.length && crypto11.timingSafeEqual(want, got);
+        return want.length === got.length && crypto12.timingSafeEqual(want, got);
       },
       grantActive: () => this.opGrantActive(),
       grantLeftS: () => this.opGrantLeftS(),
@@ -30431,7 +30512,7 @@ ${valid ? `<div class="card">
     const p = await this.body(req);
     const given = Buffer.from((p?.get("token") ?? "").trim());
     const want = Buffer.from(this.opSecret());
-    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+    if (given.length !== want.length || !crypto12.timingSafeEqual(given, want)) {
       this.opFail(ip);
       this.o.audit?.({ ev: "operator_login_failed", ip, via: "tool_link" });
       return notice("Anahtar yanl\u0131\u015F.", "err");
@@ -30468,7 +30549,7 @@ ${valid ? `<div class="card">
     const p = await this.body(req);
     const given = Buffer.from((p?.get("token") ?? "").trim());
     const want = Buffer.from(this.opSecret());
-    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+    if (given.length !== want.length || !crypto12.timingSafeEqual(given, want)) {
       this.opFail(ip);
       this.o.audit?.({ ev: "operator_login_failed", ip });
       return this.operatorPage(req, res, "Hata: anahtar yanl\u0131\u015F.", "err");
@@ -30525,7 +30606,7 @@ ${valid ? `<div class="card">
       return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: \xE7ok fazla hatal\u0131 deneme; 10 dakika sonra tekrar dene.", kind: "err" }, 429);
     }
     const given = Buffer.from((p.get("token") ?? "").trim()), want = Buffer.from(this.opSecret());
-    if (given.length !== want.length || !crypto11.timingSafeEqual(given, want)) {
+    if (given.length !== want.length || !crypto12.timingSafeEqual(given, want)) {
       this.opFail(ip);
       this.o.audit?.({ ev: "policy_save_denied", via: "operator_panel", reason: "bad_operator_key", ip });
       return this.policyPage(req, res, origin, { text, preview: pa.preview(text), notice: "Hata: y\xF6netici anahtar\u0131 yanl\u0131\u015F; kaydedilmedi.", kind: "err" }, 403);
@@ -30808,7 +30889,7 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
     const p = await this.body(req);
     const given = String(p?.get("token") ?? "").trim();
     const want = this.o.operatorToken ?? "";
-    if (!want || given.length !== want.length || !crypto11.timingSafeEqual(Buffer.from(given), Buffer.from(want)))
+    if (!want || given.length !== want.length || !crypto12.timingSafeEqual(Buffer.from(given), Buffer.from(want)))
       return this.loginPage(res, "Token yanl\u0131\u015F.");
     const user = "operator";
     this.setCookie(res, this.o.store.cookieFor(user, this.sessionTtlS(), "t"), origin.startsWith("https://"), this.sessionTtlS());
@@ -30831,7 +30912,7 @@ ${gh ? `<p class="muted">Claude'da veya ChatGPT'de ba\u011Flan\u0131rken kulland
       body: new URLSearchParams({ client_id: gh.clientId, scope: "read:user user:email" }).toString()
     });
     if (!dc || typeof dc.device_code !== "string") return this.loginPage(res, "GitHub'dan kod al\u0131namad\u0131, tekrar dene.");
-    const t = crypto11.randomBytes(18).toString("base64url");
+    const t = crypto12.randomBytes(18).toString("base64url");
     this.pending.set(t, {
       deviceCode: dc.device_code,
       userCode: String(dc.user_code),
@@ -31558,7 +31639,7 @@ async function imageSearch(p, a, get = fetchBytes) {
 }
 
 // src/share.ts
-import crypto12 from "node:crypto";
+import crypto13 from "node:crypto";
 import path16 from "node:path";
 var SHARE_CWD = "/_tmp/hardtools-share/";
 var sharePrefix = `hardtools-share://local${SHARE_CWD}`;
@@ -31649,8 +31730,8 @@ var Shares = class {
     const bytes = readBytesNoFollow(abs, Math.min(p.fs.maxReadBytes, MAX_FILE), true);
     if ([...this.items.values()].reduce((n, s2) => n + s2.bytes.length, bytes.length) > MAX_TOTAL) throw new PolicyError("share_limit", "share memory quota reached");
     const warnings = enforceSecrets(p, bytes.toString("latin1"), "shared file");
-    const id = crypto12.randomBytes(32).toString("base64url");
-    const s = { owner, id, bytes, name, mimeType: mime[path16.extname(name).toLowerCase()] ?? "application/octet-stream", expires: this.now() + ttl * 6e4, sha256: crypto12.createHash("sha256").update(bytes).digest("hex") };
+    const id = crypto13.randomBytes(32).toString("base64url");
+    const s = { owner, id, bytes, name, mimeType: mime[path16.extname(name).toLowerCase()] ?? "application/octet-stream", expires: this.now() + ttl * 6e4, sha256: crypto13.createHash("sha256").update(bytes).digest("hex") };
     this.items.set(id, s);
     this.save();
     const url2 = origin && origin + SHARE_CWD + id;
@@ -31781,7 +31862,7 @@ function createEnv(policy, o = {}) {
 }
 
 // src/transfer.ts
-import crypto13 from "node:crypto";
+import crypto14 from "node:crypto";
 import fs15 from "node:fs";
 import path18 from "node:path";
 var DEFAULT_SOURCES = ["/home/claude", "/mnt/user-data/uploads", "/mnt/user-data", "/data/uploads"];
@@ -31833,9 +31914,9 @@ function htTransferFile(policy, a) {
   if (dest.exists && !a.overwrite) throw new PolicyError("exists", `destination exists: ${a.dest_path} (pass overwrite=true to replace it)`);
   const data = fs15.readFileSync(source, { flag: "r" });
   if (data.length > limit) throw new PolicyError("too_large", `source grew past the limit while reading (${data.length} bytes)`);
-  const sha256 = crypto13.createHash("sha256").update(data).digest("hex");
+  const sha256 = crypto14.createHash("sha256").update(data).digest("hex");
   fs15.mkdirSync(path18.dirname(dest.abs), { recursive: true });
-  const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto13.randomBytes(4).toString("hex")}`;
+  const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto14.randomBytes(4).toString("hex")}`;
   try {
     fs15.writeFileSync(tmp, data, { mode: 384, flag: "wx" });
     if (dest.exists) fs15.renameSync(tmp, dest.abs);
@@ -31844,7 +31925,11 @@ function htTransferFile(policy, a) {
       fs15.unlinkSync(tmp);
     }
   } finally {
-    try { fs15.unlinkSync(tmp); } catch (e) { if (e.code !== "ENOENT") throw e; }
+    try {
+      fs15.unlinkSync(tmp);
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
   }
   return JSON.stringify({
     action: "copy",
@@ -31859,7 +31944,7 @@ function htTransferFile(policy, a) {
 }
 
 // src/user-input.ts
-import crypto14 from "node:crypto";
+import crypto15 from "node:crypto";
 import fs16 from "node:fs";
 import path19 from "node:path";
 var MAX_TEXT = 8192;
@@ -32029,7 +32114,7 @@ var UserInputs = class {
       }
     }
     if (this.byId.size >= MAX_REQUESTS) throw new PolicyError("too_many_requests", "too many open input requests; clear one first");
-    const id = crypto14.randomBytes(24).toString("base64url");
+    const id = crypto15.randomBytes(24).toString("base64url");
     const now = Date.now();
     const choices = normalizeChoices(o.choices);
     const def = o.default === void 0 ? void 0 : String(o.default).slice(0, MAX_TEXT);
@@ -32668,7 +32753,7 @@ ${items.map((i) => `${i.id} ${i.status.padEnd(9)} ${i.tool} @ ${new Date(i.run_a
 }
 
 // src/memory.ts
-import crypto15 from "node:crypto";
+import crypto16 from "node:crypto";
 import fs18 from "node:fs";
 import path21 from "node:path";
 var MAX_ENTRIES = 200;
@@ -32681,7 +32766,7 @@ var AccountMemory = class {
   }
   file(owner) {
     if (!this.dir) return null;
-    const tag = crypto15.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
+    const tag = crypto16.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
     return path21.join(this.dir, `${tag}.json`);
   }
   read(owner) {
@@ -32761,7 +32846,7 @@ ${items.map((i) => `${i.key} \xB7 ${i.bytes} bayt \xB7 ${new Date(i.updated).toI
 }
 
 // src/persist.ts
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 import fs19 from "node:fs";
 import path22 from "node:path";
 var StateFile = class {
@@ -32781,7 +32866,7 @@ var StateFile = class {
       if (b.length === 32) return b;
     } catch {
     }
-    const k = crypto16.randomBytes(32);
+    const k = crypto17.randomBytes(32);
     fs19.mkdirSync(path22.dirname(p), { recursive: true, mode: 448 });
     fs19.writeFileSync(p, k, { mode: 384 });
     return k;
@@ -32798,7 +32883,7 @@ var StateFile = class {
     try {
       if (raw.subarray(0, 4).toString() !== "HT1:") return fallback;
       const iv = raw.subarray(4, 16), tag = raw.subarray(16, 32), body = raw.subarray(32);
-      const d = crypto16.createDecipheriv("aes-256-gcm", this.key(), iv);
+      const d = crypto17.createDecipheriv("aes-256-gcm", this.key(), iv);
       d.setAuthTag(tag);
       return JSON.parse(Buffer.concat([d.update(body), d.final()]).toString("utf8"));
     } catch {
@@ -32808,8 +32893,8 @@ var StateFile = class {
   write(value) {
     if (!this.file) return;
     try {
-      const iv = crypto16.randomBytes(12);
-      const c = crypto16.createCipheriv("aes-256-gcm", this.key(), iv);
+      const iv = crypto17.randomBytes(12);
+      const c = crypto17.createCipheriv("aes-256-gcm", this.key(), iv);
       const body = Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]);
       fs19.mkdirSync(path22.dirname(this.file), { recursive: true, mode: 448 });
       const tmp = `${this.file}.tmp-${process.pid}`;
@@ -33115,7 +33200,7 @@ ${r.created ? "" : "Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz oldu."}`;
 }
 
 // src/server.ts
-import crypto17 from "node:crypto";
+import crypto18 from "node:crypto";
 import path24 from "node:path";
 var usesProject = /* @__PURE__ */ new Set(["ht_transfer_file", "ht_new_shell_env", "ht_stop", "ht_read", "ht_write", "ht_edit", "ht_glob", "ht_search", "ht_move", "ht_mkdir", "ht_trash", "ht_empty_trash", "ht_shell", "ht_share"]);
 var createWorkspace = (inputStore, shared2) => ({
@@ -33154,7 +33239,7 @@ function createServer(policy, audit, workspace = createWorkspace(), owner = "std
       (args, ctx) => handler(args, { signal: ctx.mcpReq.signal })
     );
   };
-  const ownerTag = crypto17.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
+  const ownerTag = crypto18.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
   const stateFile = (name) => opts.state ? new StateFile(path24.join(opts.state.dir, `${name}-${ownerTag}.enc`), opts.state.keyPath) : void 0;
   const undoJournal = workspace.undo ?? new UndoJournal(stateFile("undo"));
   workspace.undo = undoJournal;
@@ -33880,7 +33965,7 @@ async function main() {
   const loginFree = isPublic && (publicMode === "key" || publicTools !== null || anonAll);
   const loginRequired = isPublic && !loginFree;
   if (isPublic) console.error(`[hardtools] public connector mode=${publicMode}; tools=${publicTools ? [...publicTools].join(",") : "all"}; ${loginFree ? "no OAuth challenge" : "login required (bearer or OAuth)"}${anonAll && !publicTools ? " (HARDTOOLS_PUBLIC_ANON: tam set giri\u015Fsiz)" : ""}`);
-  const keyId = publicKey ? crypto18.createHash("sha256").update(publicKey).digest("hex").slice(0, 12) : "open";
+  const keyId = publicKey ? crypto19.createHash("sha256").update(publicKey).digest("hex").slice(0, 12) : "open";
   const publicOwner = (viaKey) => viaKey ? `public:${keyId}` : "public";
   const token = process.env.HARDTOOLS_HTTP_TOKEN ?? "";
   const operatorConfigured = (process.env.HARDTOOLS_OPERATOR_TOKEN ?? "").trim().length >= 16;
@@ -33999,13 +34084,13 @@ async function main() {
     return dir;
   };
   const accountRootForUser = (user) => {
-    const dir = path25.join(baseRoot, "a-" + crypto18.createHash("sha256").update("user\0" + user.toLowerCase()).digest("hex").slice(0, 16));
+    const dir = path25.join(baseRoot, "a-" + crypto19.createHash("sha256").update("user\0" + user.toLowerCase()).digest("hex").slice(0, 16));
     mkRoot(dir);
     writeMarker(dir, "user:" + user, user);
     return dir;
   };
   const accountRoot = (owner) => accountRootForUser(userFor(owner));
-  const sessionRoot = (sid, owner) => mkRoot(path25.join(sessionBase, "u-" + crypto18.createHash("sha256").update("sid\0" + sid).digest("hex").slice(0, 16)), owner);
+  const sessionRoot = (sid, owner) => mkRoot(path25.join(sessionBase, "u-" + crypto19.createHash("sha256").update("sid\0" + sid).digest("hex").slice(0, 16)), owner);
   const countFiles = (dir, limit = 25) => {
     let n = 0;
     const walk = (d, depth) => {
@@ -34225,7 +34310,7 @@ async function main() {
           rec.last = Date.now();
           saveSessions();
         } else if (isInit && !sid) {
-          sid = crypto18.randomBytes(18).toString("base64url");
+          sid = crypto19.randomBytes(18).toString("base64url");
           workDir = sessionRoot(sid, owner);
           if (baseRoot && !baseIsFsRoot) seedFromUser(owner, workDir);
           sessMap.set(sid, { owner, dir: workDir, last: Date.now() });
