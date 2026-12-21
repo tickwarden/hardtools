@@ -11,20 +11,43 @@ import type { Policy } from "./config.js";
 import { VERSION } from "./version.js";
 
 const blocked = new net.BlockList();
+// IANA special-purpose ranges plus provider/platform endpoints that must never be
+// reachable through an untrusted URL. Keep this list shared by every network path.
 for (const [a, bits] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
-  ["192.0.0.0", 24], ["192.0.2.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+  ["192.31.196.0", 24], ["192.52.193.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["192.175.48.0", 24], ["198.18.0.0", 15], ["198.51.100.0", 24],
   ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
 ] as [string, number][]) blocked.addSubnet(a, bits, "ipv4");
+blocked.addAddress("168.63.129.16", "ipv4"); // Azure platform virtual IP / metadata-capable host endpoint
 for (const [a, bits] of [
-  ["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8], ["2001:db8::", 32],
-  ["64:ff9b::", 96], ["2002::", 16], ["100::", 64],
+  ["::", 128], ["::1", 128], ["64:ff9b::", 96], ["64:ff9b:1::", 48],
+  ["100::", 64], ["2001::", 23], ["2001:db8::", 32], ["2002::", 16],
+  ["2620:4f:8000::", 48], ["3fff::", 20], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
 ] as [string, number][]) blocked.addSubnet(a, bits, "ipv6");
+const global6 = new net.BlockList();
+global6.addSubnet("2000::", 3, "ipv6");
+
+function mappedIpv4(ip: string): string | null {
+  // IPv4-mapped IPv6 can otherwise evade IPv4-only platform and special-range rules.
+  const bare = ip.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!bare.startsWith("::ffff:")) return null;
+  const tail = bare.slice(7);
+  if (net.isIPv4(tail)) return tail;
+  const parts = tail.split(":");
+  if (parts.length !== 1 || !/^[0-9a-f]{1,8}$/.test(parts[0]!)) return null;
+  const n = Number.parseInt(parts[0]!, 16);
+  return `${n >>> 24}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
+}
 
 export function isBlockedIp(ip: string): boolean {
   const bare = ip.replace(/^\[|\]$/g, "");
   if (net.isIPv4(bare)) return blocked.check(bare, "ipv4");
-  if (net.isIPv6(bare)) return blocked.check(bare, "ipv6");
+  if (net.isIPv6(bare)) {
+    const mapped = mappedIpv4(bare);
+    if (mapped) return blocked.check(mapped, "ipv4");
+    return !global6.check(bare, "ipv6") || blocked.check(bare, "ipv6");
+  }
   return true;
 }
 function isLoopback(ip: string): boolean {

@@ -59,8 +59,16 @@ export function htTransferFile(policy: Policy, a: TransferArgs): string {
 
   fs.mkdirSync(path.dirname(dest.abs), { recursive: true });
   const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
-  fs.writeFileSync(tmp, data, { mode: 0o644, flag: "wx" });
-  fs.renameSync(tmp, dest.abs);
+  try {
+    fs.writeFileSync(tmp, data, { mode: 0o600, flag: "wx" });
+    if (dest.exists) fs.renameSync(tmp, dest.abs); // explicit overwrite is an atomic replacement
+    else {
+      fs.linkSync(tmp, dest.abs); // atomic no-clobber: a concurrent creator must never be overwritten
+      fs.unlinkSync(tmp);
+    }
+  } finally {
+    try { fs.unlinkSync(tmp); } catch (e: any) { if (e.code !== "ENOENT") throw e; }
+  }
 
   return JSON.stringify({
     action: "copy", from: source, into: dest.abs, source_dir: owner,
