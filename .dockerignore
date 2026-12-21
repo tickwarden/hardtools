@@ -11,3 +11,4 @@ hardtools-*.txt
 hardtools-*.zip
 deploy/fly/.env.local
 deploy/fly/.env.github
+deploy/fly/.env.operator

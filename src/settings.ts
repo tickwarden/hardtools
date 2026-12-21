@@ -541,14 +541,19 @@ ${mine ? `<div class="card">
     const p = await this.body(req);
     const keep = this.formNext(req, p);
     const user = (p?.get("user") ?? "").trim().toLowerCase();
+    const password = p?.get("password") ?? "";
     // Kayıt "first" modunda kapalıysa tek kullanımlık davet kodu gerekir: kullanıcı
     // "Kullanıcı adı veya parola yanlış" hatasında kilitli kalmasın.
     if (!openReg) {
       const code = p?.get("code") ?? "";
       if (!code.trim()) return this.localPage(req, res, "Hata: kayıt davet koduna bağlı; kodu yaz.", keep);
+      // Kod YAKILMADAN önce hesabın gerçekten açılabileceğini doğrula: zayıf parola,
+      // tekrar eden ad vb. hatalarda tek kullanımlık davet boşa gitmesin.
+      const preProblem = la.canCreate(user, password, (n) => Boolean(this.o.reservedLogin?.(n)));
+      if (preProblem) return this.localPage(req, res, `Hata: ${preProblem}`, keep);
       if (!la.redeemInvite(code)) return this.localPage(req, res, "Hata: davet kodu geçersiz ya da süresi dolmuş.", keep);
     }
-    const r = la.create(user, p?.get("password") ?? "", (n) => Boolean(this.o.reservedLogin?.(n)));
+    const r = la.create(user, password, (n) => Boolean(this.o.reservedLogin?.(n)));
     if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`, keep);
     this.o.audit?.({ ev: "local_account_created", user: r.account.user });
     this.setCookie(res, this.o.store.cookieFor(r.account.user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
@@ -785,9 +790,14 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc(notice)}<
   }
 
   private opDisabledPage(res: http.ServerResponse) {
+    // Neden kapalı? "Secret yok" şüphesini gidermek için eksik mi kısa mı ayrı yazılır (anahtarın kendisi asla).
+    const raw = this.o.operatorPanel?.token ?? "";
+    const reason = raw.trim().length === 0
+      ? "Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tanımlı değil (en az 16 karakter)."
+      : `Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> var ama <b>${raw.trim().length}</b> karakter — panel için en az 16 karakter gerekiyor. Ortam değişkeni yalnız süreçte geçerli; değeri değiştirdiğinde sunucuyu yeniden başlat (Fly: <b>secrets set</b> sonrası makine kendiliğinden yeniden başlar).`;
     const body = `${heading("Yönetici paneli kapalı", "Davet kodu ve hesap işlemleri için bir yönetici anahtarı tanımla.")}
 <div class="card">
-<p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tanımlı değil (en az 16 karakter). Yalnızca tarayıcın varsa:</p>
+<p>${reason} Yalnızca tarayıcın varsa:</p>
 <ol>
 <li>Fly.io panosunda uygulamayı aç → <b>Secrets</b> → <b>Add secret</b>.</li>
 <li>Ad: <code>HARDTOOLS_OPERATOR_TOKEN</code> · Değer: en az 16 karakter rastgele bir metin.</li>

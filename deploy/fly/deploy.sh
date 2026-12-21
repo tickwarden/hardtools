@@ -52,6 +52,25 @@ else
   echo "HARDTOOLS_HTTP_TOKEN zaten tanımlı; korunuyor (aynı değeri yeniden üretmiyoruz)."
 fi
 
+# Yönetici paneli anahtarı: ortamda ya da deploy/fly/.env.operator içinde tanımlıysa
+# Fly secrets'a geçirilir (değer ekrana basılmaz). Yoksa panel otomatik AÇILMAZ —
+# /operator sayfasının gösterdiği manuel yol izlenir. "Token var ama panel kapalı"
+# sorunu: token süreçte değilmiş demektir; buradan geçer.
+OP_FILE="deploy/fly/.env.operator"
+if [ -f "$OP_FILE" ]; then
+  set -a; . "$OP_FILE"; set +a
+fi
+if [ -n "${HARDTOOLS_OPERATOR_TOKEN:-}" ]; then
+  flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$HARDTOOLS_OPERATOR_TOKEN" -a "$APP" >/dev/null
+  echo "HARDTOOLS_OPERATOR_TOKEN Fly secrets'a yazıldı (değer ekrana basılmadı); makine yeniden başlar."
+elif flyctl secrets list -a "$APP" 2>/dev/null | grep -q "HARDTOOLS_OPERATOR_TOKEN"; then
+  echo "HARDTOOLS_OPERATOR_TOKEN zaten tanımlı; korunuyor."
+else
+  echo "HARDTOOLS_OPERATOR_TOKEN yok; /operator yönetici paneli kapalı kalacak. Açmak için:"
+  echo "  HARDTOOLS_OPERATOR_TOKEN=\"\$(openssl rand -hex 24)\" bash deploy/fly/deploy.sh"
+  echo "  ya da deploy/fly/.env.operator içine HARDTOOLS_OPERATOR_TOKEN=... yaz (gitignore'lu)."
+fi
+
 HOSTS="$APP.fly.dev,127.0.0.1:8787"
 [ -n "$DOMAIN" ] && HOSTS="$HOSTS,$DOMAIN"
 flyctl secrets set HARDTOOLS_ALLOWED_HOSTS="$HOSTS" -a "$APP" >/dev/null

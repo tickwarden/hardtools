@@ -17,7 +17,7 @@ import { PolicyAdmin } from "./panel-policy.js";
 import { defaultConfigPath, envFlag, loadPolicy, type Policy, type ProfileName } from "./config.js";
 import { enforceTerminal } from "./terminal-enforce.js";
 import { OAuth, type GithubIdp } from "./oauth.js";
-import { createServer, createWorkspace } from "./server.js";
+import { createServer, createWorkspace, type ServerOptions } from "./server.js";
 import { UserInputs } from "./user-input.js";
 import { Shares } from "./share.js";
 import { Variables } from "./variables.js";
@@ -77,8 +77,37 @@ async function main() {
     const stdioRoot = policy.roots[0];
     const stdioOpts = stdioRoot && stdioRoot !== path.parse(stdioRoot).root
       ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } }
-      : undefined;
-    await createServer(policy, audit, undefined, undefined, undefined, stdioOpts).connect(new StdioServerTransport());
+      : {};
+    // Yönetici anahtarı tanımlıysa ht_operator stdio'da da kaydedilir (eskiden yalnız HTTP'de
+    // vardı; yerel MCP'de araç hiç görünmeyip "yapılandırılmadı" sanılıyordu). Tarayıcı paneli
+    // olmadığı için giriş/önizleme bağlantısı yerine çağrının "token" alanı kullanılır ve
+    // üretilen davet kodu/parola doğrudan döner — terminaldeki --local-user CLI'ı gibi.
+    const opToken = (process.env.HARDTOOLS_OPERATOR_TOKEN ?? "").trim();
+    let operator: ServerOptions["operator"];
+    if (opToken.length >= 16) {
+      const stdioStateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path.join(policy.audit.dir, "state") : undefined);
+      const stdioStateFile = (name: string) => stdioStateDir ? path.join(stdioStateDir, name) : undefined;
+      const stdioUI = new SettingsUI({
+        store: new UserSettingsStore({ store: stdioStateFile("settings.json"), keyPath: stdioStateFile("settings.key") }),
+        audit: (ev) => audit.write({ ...ev, kind: "operator" }),
+        local: new LocalAccounts({ store: stdioStateFile("local-accounts.json"), signup: process.env.HARDTOOLS_LOCAL_SIGNUP }),
+        operatorPanel: { token: opToken },
+      });
+      const stdioHost = stdioUI.operatorHost();
+      operator = {
+        host: {
+          ...stdioHost,
+          loginLink: () => ({
+            url: "stdio: tarayıcı paneli yok (yerel MCP). ht_operator çağrısına \"token\" alanını ekle; davet/parola işlemleri için ek oturum gerekmez.",
+            minutes: 0,
+          }),
+          revealLink: (_origin: string, text: string) => ({ url: text, minutes: 0 }),
+        },
+        origin: "http://localhost",
+      };
+    }
+    await createServer(policy, audit, undefined, undefined, undefined,
+      { ...stdioOpts, ...(operator ? { operator } : {}) }).connect(new StdioServerTransport());
     return;
   }
 
@@ -183,6 +212,10 @@ async function main() {
       return u && localAccounts.has(u) ? u : null;
     },
     grantRevoked: (grant) => settingsStore.isRevoked(grant),
+    // RFC 8707 `resource` (Claude gönderir) veya token formuna yapıştırılan /lc anahtarı:
+    // bağlayıcının sahibi yerel kullanıcı doğrudan izin kodu alır — her iki istemci de aynı
+    // hesaba bağlanır, GitHub gerekmez.
+    localConnectorUser: (key) => localAccounts.userForConnector(key),
   });
   // İlk kullanıcı için bir davet URL'si üret; ek davetler mintInvite() yeniden çağrılarak üretilebilir.
   // Genel tünel origin'i başlangıçta bilinmez; davet üretimi sunucu başladıktan sonraya ertelenir
@@ -346,6 +379,9 @@ async function main() {
           write: policy.fs.writeEnabled,
           public: isPublic ? publicMode : "off",
           login: isPublic ? (loginFree ? "none" : "required") : "token",
+          // Yönetici paneli anahtarı algılandı mı? Kullanıcı "secret yok" şüphesini
+          // /healthz'den doğrulayabilsin diye (anahtar değeri asla yazmaz).
+          operator: operatorConfigured ? "on" : "off",
           uptime_s: Math.round(process.uptime()),
         }));
         return;
@@ -397,25 +433,36 @@ async function main() {
       if (!isMcpPath) return send(404, "not found");
 
       const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
-      // /mcp, OAuth ile verilmiş bir erişim token'ını, çalışmaya özgü statik bearer'ı veya —
-      // genel kipte — bağlayıcı URL'sinin kendisini kabul eder.
-      let owner: string | null = m ? (hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1])) : null;
-      if (!owner && localPath) {
+      // Öncelik: /lc/<anahtar> KENDİ kimliğidir. Claude OAuth tamamlandıktan sonra isteğe bağlı
+      // olarak hem bağlayıcı anahtarını hem de erişim token'ını başlıkta gönderebilir; o zaman
+      // çalışma alanı yerel hesabınki olmalı. Bearer önce kontrol edilseydi oturum statik/OAuth
+      // köküne düşer ve hesap izolasyonu kırılırdı.
+      let owner: string | null = null;
+      if (localPath) {
         const lu = localAccounts.userForConnector(localPath[1]);
         if (lu) owner = "local:" + lu;
       }
+      // /mcp, OAuth ile verilmiş bir erişim token'ını, çalışmaya özgü statik bearer'ı veya —
+      // genel kipte — bağlayıcı URL'sinin kendisini kabul eder.
+      if (!owner) owner = m ? (hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1])) : null;
       if (!owner && loginFree) {
         if (keyPath && publicKey && equalSecret(keyPath[1], publicKey)) owner = publicOwner(true);
         else if (path === "/mcp" && publicMode !== "key") owner = publicOwner(false);
       }
+      // 401 keşif adresi: Claude kaydedilen ADRESİN tamamı için belge dener (/lc/<key> son eki
+      // dahil); kök belge yalnız /mcp gösterdiği için /lc adresi "OAuth zorunlu" hatasına
+      // düşüyordu. login-free modda keşif yolu zaten kapalıdır.
+      const metaUrl = !loginFree && (keyPath || localPath)
+        ? `${oauth.origin(req)}/.well-known/oauth-protected-resource${path}`
+        : oauth.resourceMetadataUrl(req);
       if (!owner) {
         // login-free modlarda OAuth keşfi yok; anahtar modunda /c/<key> ipucu verilir.
         return send(401, publicMode === "key" ? "unauthorized: bu bağlayıcı /c/<key> URL'sine ihtiyaç duyar" : "unauthorized",
-          publicMode === "key" ? {} : { "www-authenticate": `Bearer resource_metadata="${oauth.resourceMetadataUrl(req)}"` });
+          publicMode === "key" || loginFree ? {} : { "www-authenticate": `Bearer resource_metadata="${metaUrl}"` });
       }
       // Çıkış yapılmış izinler: bağlantı anında düşsün (istemci 401 görür).
       const gid = /^grant:(.+)$/.exec(owner)?.[1];
-      if (gid && settingsStore.isRevoked(gid)) return send(401, "unauthorized: signed out", { "www-authenticate": `Bearer resource_metadata="${oauth.resourceMetadataUrl(req)}"` });
+      if (gid && settingsStore.isRevoked(gid)) return send(401, "unauthorized: signed out", { "www-authenticate": `Bearer resource_metadata="${metaUrl}"` });
       if (req.method !== "POST") return send(405, "stateless server: POST only", { allow: "POST" });
       const chunks: Buffer[] = []; let size = 0;
       for await (const c of req) { size += (c as Buffer).length; if (size > 1_000_000) return send(413, "body too large"); chunks.push(c as Buffer); }

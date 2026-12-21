@@ -35,7 +35,7 @@ Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmı�
 | `ht_stop` | — | oturumu bilinçli bitirir (isteğe bağlı temiz ortama geçiş) ve istemcinin uygulaması gereken bir `end_conversation` yönergesi döndürür; MCP sohbeti kendi başına kapatamaz |
 | `ht_list_all_tools` | — | tüm araçları ve bu kullanıcı için durumlarını (açık/kapalı) listeler |
 | `ht_manage_tool` | — | tek bir aracı geçerli kullanıcı için ayar sayfasına gitmeden açar/kapatır; kapalı araç listelenmez ve çağrılamaz. `ht_manage_tool` ve `ht_list_all_tools` hiçbir zaman kapatılamaz |
-| `ht_operator` | — | `/operator` yönetici panelinin işlevlerini sohbetten yapar (hesap, davet kodu, parola, kayıt modu). `HARDTOOLS_OPERATOR_TOKEN` tanımlı değilse **hiç çalışmaz**; yıkıcı işlemler `confirm` ister; sırlar sohbette sansürlü görünür, tam değer yalnız tek kullanımlık bağlantıda açılır |
+| `ht_operator` | — | `/operator` yönetici panelinin işlevlerini sohbetten yapar (hesap, davet kodu, parola, kayıt modu). `HARDTOOLS_OPERATOR_TOKEN` tanımlı değilse **hiç çalışmaz**; yıkıcı işlemler `confirm` ister; HTTP oturumunda sırlar sohbette sansürlü görünür, tam değer yalnız tek kullanımlık bağlantıda açılır (stdio/yerel oturumda panel bağlantısı olmadığı için davet kodu/parola doğrudan döner) |
 
 ## Yeni araçları dene
 
@@ -420,6 +420,9 @@ kilidi açma, MCP anahtarı yenileme, kayıt modu) MCP aracıyla yapılır.
 - Panel ile **tam parite**: kayıt modu panelde de görünür/değiştirilir, panelden çıkış araç
   oturumunu da kapatır, araç oturumu panelde "Araç oturumu: N sn" olarak görünür.
 - Sırlar sohbete düşmez; her hassas değer tek seferlik `/operator/r/<id>` bağlantısında açılır.
+  **stdio (yerel MCP)** oturumunda panel bağlantısı olamaz: davet kodu/parola araç çağrısının
+  kendisinde doğrudan döner (terminaldeki `--local-user` CLI'ı gibi); giriş için çağrıya
+  `token` alanı eklenir.
 
 Örnekler:
 ```jsonc

@@ -84,6 +84,17 @@ const NEED_LOGIN = `Bu işlem için yönetici oturumu gerekli.
 Yapılacak: ht_operator {"action":"login"} → dönen bağlantıyı tarayıcıda aç → operatör anahtarını yaz.
 Alternatif: çağrıya "token" alanını ekle (anahtar HARDTOOLS_OPERATOR_TOKEN).`;
 
+/**
+ * Önizleme çıktısı: HTTP oturumunda değer gizli URL'nin arkasındadır (sohbete sızmaz);
+ * stdio (yerel MCP) oturumunda panel bağlantısı olamaz — minutes=0 ve url değerin kendisidir,
+ * tıpkı terminaldeki --local-user CLI'ı gibi.
+ */
+function revealNote(link: { url: string; minutes: number }): string {
+  return link.minutes === 0
+    ? `Tamamı (stdio/yerel oturum — panel bağlantısı yok): ${link.url}`
+    : `Tamamını görmek için (tek seferlik, ${link.minutes} dakika): ${link.url}`;
+}
+
 export function htOperator(host: OperatorHost, a: OperatorArgs, ctx: { origin: string }): string {
   const action = a.action ?? "get";
   if (!host.enabled()) {
@@ -99,6 +110,8 @@ Oturumu kapatmak için: ht_operator {"action":"logout","confirm":"logout"}`;
     }
     const link = host.loginLink(ctx.origin);
     host.audit({ ev: "operator_tool_login_link" });
+    // stdio (yerel MCP): tarayıcı paneli yok — minutes=0, url yönlendirme metnidir.
+    if (link.minutes === 0) return `Bu oturumda tarayıcı paneli yok (stdio/yerel MCP).\n${link.url}`;
     return `Yönetici girişi için bağlantı (${link.minutes} dakika geçerli, tek kullanımlık):
 ${link.url}
 
@@ -138,8 +151,7 @@ Giriş yapılınca 30 dakika boyunca ht_operator anahtarsız çalışır; panel 
       const link = host.revealLink(ctx.origin, code, `Tek kullanımlık kayıt kodu (${ttl} dakika)`);
       host.audit({ ev: "operator_tool_invite", ttl_min: ttl });
       return `Davet kodu üretildi (${ttl} dakika, tek kullanımlık): ${censor(code, 4, 0)}
-Kod sohbete yazılmaz. Tamamını görmek için (tek seferlik, ${link.minutes} dakika):
-${link.url}
+${revealNote(link)}
 
 Kullanıcı kodu /local → "Hesap aç" bölümüne yazar. Bekleyen kod sayısı: ${host.inviteCount()}`;
     }
@@ -211,7 +223,7 @@ ${s.mode === "off" ? "Yeni hesap yalnızca panelden/araçtan açılabilir (davet
     const link = host.revealLink(ctx.origin, next, `${u} için yeni MCP bağlantı anahtarı`);
     host.audit({ ev: "operator_tool_rotate", user: u });
     return `Bağlantı anahtarı yenilendi: ${u} → /lc/${censor(next, 6, 4)}
-Tamamı için (tek seferlik, ${link.minutes} dakika): ${link.url}`;
+${revealNote(link)}`;
   }
 
   // Silme: confirm kullanıcı adıyla eşleşmeli.
@@ -237,7 +249,6 @@ ht_operator {"action":"set","user":"${u}","confirm":"${u}"}`;
   const link = host.revealLink(ctx.origin, `${u} / ${r.password}`, `${u} için parola`);
   host.audit({ ev: r.created ? "operator_tool_account_created" : "operator_tool_password_reset", user: u });
   return `${r.created ? "Hesap açıldı" : "Parola sıfırlandı"}: ${u}
-Parola: ${censor(r.password, 3, 2)}  (sohbete tam yazılmaz)
-Tamamını görmek için (tek seferlik, ${link.minutes} dakika): ${link.url}
+${link.minutes === 0 ? "" : `Parola: ${censor(r.password, 3, 2)}  (sohbete tam yazılmaz)\n`}${revealNote(link)}
 ${r.created ? "" : "Eski parola ve açık oturumlar geçersiz oldu."}`;
 }

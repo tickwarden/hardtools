@@ -136,18 +136,30 @@ export class LocalAccounts {
   connectorFor(user: string): string | null { this.refresh(); return this.items.get(normUser(user))?.connector ?? null; }
 
   /**
+   * create() ile aynı doğrulama, yan etki yok. Davet kodu yakılmadan ÖNCE çağrılır:
+   * zayıf parola/tekrar eden ad gibi hatalarda tek kullanımlık kod boşa gitmesin.
+   */
+  canCreate(user: string, password: string, reserved: (name: string) => boolean = () => false): string | null {
+    this.refresh();
+    const u = normUser(user);
+    if (!USER_RE.test(u)) return "Kullanıcı adı 3-32 karakter olmalı; küçük harf, rakam, nokta, tire, alt çizgi.";
+    if (this.items.has(u)) return "Bu kullanıcı adı zaten var.";
+    if (reserved(u)) return "Bu ad GitHub hesabına ait; başka bir ad seç.";
+    const pwProblem = passwordProblem(u, password);
+    if (pwProblem) return pwProblem;
+    if (this.items.size >= MAX_ACCOUNTS) return "Hesap sınırına ulaşıldı.";
+    return null;
+  }
+
+  /**
    * Hesap oluşturur. `reserved` içindeki adlar (bilinen GitHub login'leri) reddedilir:
    * aynı ad iki kimlik türünde birleşirse ayarlar/çalışma alanı karışırdı.
    */
   create(user: string, password: string, reserved: (name: string) => boolean = () => false): { ok: true; account: LocalAccount } | { ok: false; error: string } {
     this.refresh();
+    const problem = this.canCreate(user, password, reserved);
+    if (problem) return { ok: false, error: problem };
     const u = normUser(user);
-    if (!USER_RE.test(u)) return { ok: false, error: "Kullanıcı adı 3-32 karakter olmalı; küçük harf, rakam, nokta, tire, alt çizgi." };
-    if (this.items.has(u)) return { ok: false, error: "Bu kullanıcı adı zaten var." };
-    if (reserved(u)) return { ok: false, error: "Bu ad GitHub hesabına ait; başka bir ad seç." };
-    const pwProblem = passwordProblem(u, password);
-    if (pwProblem) return { ok: false, error: pwProblem };
-    if (this.items.size >= MAX_ACCOUNTS) return { ok: false, error: "Hesap sınırına ulaşıldı." };
     const salt = crypto.randomBytes(16).toString("base64url");
     const hash = crypto.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
     const account: LocalAccount = {
