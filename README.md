@@ -146,8 +146,14 @@ Komutlar: `show`, `explain`, `get`, `set`, `unset`, `add`, `remove`, `validate`,
 
 ```bash
 npm ci && npm test               # kilitli bağımlılıklar + testler (derleme dahil)
-npm run bundle                   # bundle/index.js (node_modules gerekmez)
+npm run bundle                   # bundle/index.js
 ```
+
+### Proje CLI'ı
+
+`node scripts/hardtools.mjs help` komutları listeler. `doctor` ortamı ve bağımlılık kurulumunu denetler; `install`, `build`, `test [filtre]` ve `bundle` geliştirme iş akışını yönetir. `serve -- --http` derlenmiş sunucuyu başlatır. GitHub Codespaces için `scripts/run.sh` geriye uyumlu başlatıcıdır; asıl uygulama `node scripts/hardtools.mjs codespaces` içindedir.
+
+Codespaces komutu kaynak dosyalarını yamalamaz, geniş kapsamlı süreç öldürme komutu çalıştırmaz ve bearer token'ını ekrana basmaz. Token `~/.hardtools/http.token` dosyasında `0600` izinleriyle saklanır; yerel yazma/kabuk araçları varsayılan olarak kapalıdır. Bunları yalnızca açıkça `--enable-local-tools` vererek etkinleştir.
 
 ### Pazar yerinden kurulum
 

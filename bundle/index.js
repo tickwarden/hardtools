@@ -26850,6 +26850,7 @@ import path7 from "node:path";
 
 // src/workspace-shell.ts
 import fs7 from "node:fs";
+import crypto19 from "node:crypto";
 import os4 from "node:os";
 import path6 from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -26898,36 +26899,38 @@ var VERSION2 = "1.5.45";
 // src/net.ts
 var blocked = new net.BlockList();
 for (const [a, bits] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.0.2.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4]
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+  ["192.31.196.0", 24], ["192.52.193.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16],
+  ["192.175.48.0", 24], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24],
+  ["224.0.0.0", 4], ["240.0.0.0", 4]
 ]) blocked.addSubnet(a, bits, "ipv4");
+blocked.addAddress("168.63.129.16", "ipv4");
 for (const [a, bits] of [
-  ["::", 128],
-  ["::1", 128],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-  ["2001:db8::", 32],
-  ["64:ff9b::", 96],
-  ["2002::", 16],
-  ["100::", 64]
+  ["::", 128], ["::1", 128], ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["100::", 64],
+  ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["2620:4f:8000::", 48],
+  ["3fff::", 20], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]
 ]) blocked.addSubnet(a, bits, "ipv6");
+var global6 = new net.BlockList();
+global6.addSubnet("2000::", 3, "ipv6");
+function mappedIpv4(ip) {
+  const bare = ip.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!bare.startsWith("::ffff:")) return null;
+  const tail = bare.slice(7);
+  if (net.isIPv4(tail)) return tail;
+  const parts = tail.split(":");
+  if (parts.length !== 1 || !/^[0-9a-f]{1,8}$/.test(parts[0])) return null;
+  const n = Number.parseInt(parts[0], 16);
+  return `${n >>> 24}.${n >>> 16 & 255}.${n >>> 8 & 255}.${n & 255}`;
+}
 function isBlockedIp(ip) {
   const bare = ip.replace(/^\[|\]$/g, "");
   if (net.isIPv4(bare)) return blocked.check(bare, "ipv4");
-  if (net.isIPv6(bare)) return blocked.check(bare, "ipv6");
+  if (net.isIPv6(bare)) {
+    const mapped = mappedIpv4(bare);
+    if (mapped) return blocked.check(mapped, "ipv4");
+    return !global6.check(bare, "ipv6") || blocked.check(bare, "ipv6");
+  }
   return true;
 }
 function isLoopback(ip) {
@@ -27206,14 +27209,6 @@ async function fetchDocument(policy, rawUrl) {
 
 // src/workspace-egress.ts
 var deny = () => new PolicyError("workspace_https_denied", "hedef izinli bir genel HTTPS u\xE7 noktas\u0131 de\u011Fil");
-var global6 = new net2.BlockList();
-global6.addSubnet("2000::", 3, "ipv6");
-var special = new net2.BlockList();
-special.addAddress("168.63.129.16");
-for (const a of ["192.31.196.0", "192.52.193.0", "192.88.99.0", "192.175.48.0"]) special.addSubnet(a, 24, "ipv4");
-special.addSubnet("2001::", 23, "ipv6");
-special.addSubnet("3fff::", 20, "ipv6");
-special.addSubnet("2620:4f:8000::", 48, "ipv6");
 function requireWorkspaceHttps(p) {
   if (p.shellWorker !== "workspace" || !p.shell.enabled || !p.workspaceHttps || !p.net.enabled || !p.net.schemes.includes("https") || p.net.ports.length > 0 && !p.net.ports.includes(443) || p.net.requireAllowDomains && !p.net.allowDomains.length)
     throw new PolicyError("workspace_https_unavailable", "etkin bir \xE7al\u0131\u015Fma alan\u0131 kabu\u011Fu ve genel HTTPS:443'e izin veren bir politika gerekli");
@@ -27245,7 +27240,7 @@ async function workspacePeer(p, authority) {
   }
   if (!records.length || !records.every((r) => {
     const f = r.family === 6 ? "ipv6" : "ipv4";
-    return net2.isIP(r.address) === r.family && !r.address.includes("%") && (r.family === 4 || global6.check(r.address, "ipv6")) && !isBlockedIp(r.address) && !special.check(r.address, f) && !self2.check(r.address, f);
+    return net2.isIP(r.address) === r.family && !r.address.includes("%") && !isBlockedIp(r.address) && !self2.check(r.address, f);
   })) throw deny();
   return records.find((r) => r.family === 4) ?? records[0];
 }
@@ -27338,50 +27333,49 @@ exec "$@"`;
 var scratchCache = /* @__PURE__ */ new Map();
 function scratchIntact(s) {
   try {
-    return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every((d) => fs7.statSync(d).isDirectory());
-  } catch {
-    return false;
+    return [s.base, s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache, ...s.aptConf ? [s.aptConf] : []].every((d) => {
+      const st = fs7.lstatSync(d);
+      return st.isDirectory() && !st.isSymbolicLink() && fs7.realpathSync.native(d) === path6.resolve(d);
+    });
+  } catch { return false; }
+}
+function ensureScratchDir(root, target) {
+  const rel = path6.relative(root, target);
+  if (!rel || rel === ".." || rel.startsWith(`..${path6.sep}`) || path6.isAbsolute(rel)) throw new Error("scratch path escaped scratch root");
+  let current = root;
+  for (const part of rel.split(path6.sep)) {
+    current = path6.join(current, part);
+    try { fs7.mkdirSync(current, { mode: 448 }); } catch (e) { if (e.code !== "EEXIST") throw e; }
+    const st = fs7.lstatSync(current);
+    if (!st.isDirectory() || st.isSymbolicLink() || fs7.realpathSync.native(current) !== path6.resolve(current)) throw new Error(`unsafe scratch path component: ${current}`);
   }
 }
 function prepareScratch(p) {
   if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
-  const base = path6.join(p.roots[0], ".hardtools");
-  const cached2 = scratchCache.get(base);
-  if (cached2 !== void 0 && (cached2 === null || scratchIntact(cached2))) return cached2;
-  if (cached2 !== void 0) scratchCache.delete(base);
-  const s = {
-    tmp: path6.join(base, "tmp"),
-    home: path6.join(base, "home"),
-    bin: path6.join(base, "bin"),
-    root: path6.join(base, "root"),
-    aptLists: path6.join(base, "apt", "lists"),
-    aptCache: path6.join(base, "apt", "archives"),
-    aptConf: path6.join(base, "apt", "etc")
-  };
+  const key = p.roots[0], cached2 = scratchCache.get(key);
+  if (cached2 && scratchIntact(cached2)) return cached2;
+  if (cached2) scratchCache.delete(key);
+  let base;
   try {
-    for (const d of [
-      s.tmp,
-      s.home,
-      s.bin,
-      s.root,
-      s.aptLists,
-      s.aptCache,
-      s.aptConf,
-      path6.join(s.aptLists, "partial"),
-      path6.join(s.aptCache, "partial")
-    ]) fs7.mkdirSync(d, { recursive: true, mode: 448 });
-    s.aptConf = seedAptConf(s.aptConf);
-    scratchCache.set(base, s);
-    return s;
-  } catch {
-    scratchCache.set(base, null);
-    return null;
-  }
+    const home = fs7.realpathSync.native(os4.homedir());
+    const id = crypto19.createHash("sha256").update(key).digest("hex").slice(0, 24);
+    base = path6.join(home, ".hardtools", "scratch", id);
+    ensureScratchDir(home, base);
+    fs7.chmodSync(path6.join(home, ".hardtools"), 448);
+    fs7.chmodSync(path6.join(home, ".hardtools", "scratch"), 448);
+    fs7.chmodSync(base, 448);
+  } catch { return null; }
+  const s = { base, tmp: path6.join(base, "tmp"), home: path6.join(base, "home"), bin: path6.join(base, "bin"), root: path6.join(base, "root"),
+    aptLists: path6.join(base, "apt", "lists"), aptCache: path6.join(base, "apt", "archives"), aptConf: path6.join(base, "apt", "etc") };
+  try {
+    for (const d of [s.tmp, s.home, s.bin, s.root, path6.join(base, "apt"), s.aptLists, s.aptCache, s.aptConf, path6.join(s.aptLists, "partial"), path6.join(s.aptCache, "partial")]) ensureScratchDir(base, d);
+    s.aptConf = seedAptConf(s.aptConf); scratchCache.set(key, s); return s;
+  } catch { return null; }
 }
 function workerEnv(home, selected = {}) {
   return {
-    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /work/.hardtools/root içine açılan araçlar.
-    PATH: `/work/.hardtools/bin:/work/.hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
+    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /hardtools/root içine açılan araçlar.
+    PATH: `/hardtools/bin:/hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
     HOME: home,
     TMPDIR: "/tmp",
     LANG: "C.UTF-8",
@@ -27390,48 +27384,35 @@ function workerEnv(home, selected = {}) {
   };
 }
 function seedAptConf(dst) {
+  const write = (to, data) => {
+    const parent = path6.dirname(to), rel = path6.relative(dst, parent);
+    if (rel.startsWith("..") || path6.isAbsolute(rel)) throw new Error("apt config path escaped scratch directory");
+    let current = dst;
+    for (const part of rel ? rel.split(path6.sep) : []) {
+      current = path6.join(current, part);
+      try { fs7.mkdirSync(current, { mode: 448 }); } catch (e) { if (e.code !== "EEXIST") throw e; }
+      const st = fs7.lstatSync(current);
+      if (!st.isDirectory() || st.isSymbolicLink() || fs7.realpathSync.native(current) !== path6.resolve(current)) throw new Error("unsafe apt config directory");
+    }
+    const fd = fs7.openSync(to, fs7.constants.O_WRONLY | fs7.constants.O_CREAT | fs7.constants.O_TRUNC | (fs7.constants.O_NOFOLLOW ?? 0), 420);
+    try { fs7.writeFileSync(fd, data); } finally { fs7.closeSync(fd); }
+  };
   try {
     if (!fs7.statSync("/etc/apt").isDirectory()) return null;
-    const write = (from, to) => {
-      if (!fs7.existsSync(from)) return;
-      let text = fs7.readFileSync(from, "utf8");
-      text = text.replace(/http:\/\//g, "https://");
-      fs7.writeFileSync(to, text, { mode: 420 });
-    };
-    write("/etc/apt/sources.list", path6.join(dst, "sources.list"));
+    const copy = (from, to) => { if (fs7.existsSync(from)) write(to, fs7.readFileSync(from, "utf8").replace(/http:\/\//g, "https://")); };
+    copy("/etc/apt/sources.list", path6.join(dst, "sources.list"));
     const d = "/etc/apt/sources.list.d";
-    if (fs7.existsSync(d)) {
-      const out = path6.join(dst, "sources.list.d");
-      fs7.mkdirSync(out, { recursive: true, mode: 493 });
-      for (const f of fs7.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path6.join(d, f), path6.join(out, f));
-    }
-    fs7.mkdirSync(path6.join(dst, "preferences.d"), { recursive: true, mode: 493 });
+    if (fs7.existsSync(d)) for (const f of fs7.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) copy(path6.join(d, f), path6.join(dst, "sources.list.d", f));
     const c = "/etc/apt/apt.conf.d";
-    if (fs7.existsSync(c)) {
-      const out = path6.join(dst, "apt.conf.d");
-      fs7.mkdirSync(out, { recursive: true, mode: 493 });
-      fs7.mkdirSync(path6.join(out, "preferences.d"), { recursive: true, mode: 493 });
-      for (const f of fs7.readdirSync(c)) {
-        try {
-          fs7.copyFileSync(path6.join(c, f), path6.join(out, f));
-        } catch {
-        }
-      }
-    }
-    fs7.writeFileSync(path6.join(dst, "apt.conf.d", "99hardtools"), [
-      'APT::Sandbox::User "root";',
-      'Acquire::https::Timeout "120";',
-      'Acquire::http::Timeout "120";',
-      'Acquire::Retries "3";',
-      ""
-    ].join("\n"), { mode: 420 });
+    if (fs7.existsSync(c)) for (const f of fs7.readdirSync(c)) { try { copy(path6.join(c, f), path6.join(dst, "apt.conf.d", f)); } catch {} }
+    write(path6.join(dst, "apt.conf.d", "99hardtools"), ['APT::Sandbox::User "root";', 'Acquire::https::Timeout "120";', 'Acquire::http::Timeout "120";', 'Acquire::Retries "3";', ""].join("\n"));
     return dst;
   } catch {
     return null;
   }
 }
-function scratchBinds(p) {
-  const s = prepareScratch(p);
+// /tmp + apt bind mounts backed by the persistent, protected scratch directory.
+function scratchBinds(p, s = prepareScratch(p)) {
   if (!s) return ["--size", "67108864", "--tmpfs", "/tmp"];
   return [
     "--bind",
@@ -27480,6 +27461,7 @@ function workspaceArgs(p, cwd, program, args, lease) {
     throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`);
   }
   const childCwd = path6.posix.join("/work", path6.relative(root, cwd));
+  const scratch = prepareScratch(p);
   return [
     "--unshare-all",
     "--unshare-user",
@@ -27549,7 +27531,7 @@ function workspaceArgs(p, cwd, program, args, lease) {
       "/etc/ssl/certs/ca-certificates.crt",
       "/etc/ssl/certs/ca-certificates.crt"
     ] : [],
-    ...scratchBinds(p),
+    ...scratchBinds(p, scratch),
     "--dev",
     "/dev",
     "--proc",
@@ -27559,6 +27541,7 @@ function workspaceArgs(p, cwd, program, args, lease) {
     p.fs.writeEnabled || p.shellWritable === true ? "--bind" : "--ro-bind",
     root,
     "/work",
+    ...scratch ? ["--dir", "/hardtools", "--bind", scratch.base, "/hardtools"] : [],
     // custom: yazılabilir alt dizinler (rw) ve silinemez mevcut dosyalar (ro bağlama; yazma ve silme engellenir).
     ...(p.shellWritePaths ?? []).filter((x) => fs7.existsSync(x)).flatMap((x) => ["--bind", x, path6.posix.join("/work", path6.relative(root, x))]),
     ...(p.shellNoDelete ?? []).filter((x) => fs7.existsSync(x)).flatMap((x) => ["--ro-bind", x, path6.posix.join("/work", path6.relative(root, x))]),
@@ -27599,7 +27582,7 @@ function spawnWorkspaceShell(p, cwd, program, args, selected, lease) {
       const scratch = prepareScratch(p);
       return spawn(launcher, argv, {
         cwd: "/",
-        env: workerEnv(scratch ? `/work/.hardtools/home` : "/tmp", selected),
+        env: workerEnv(scratch ? "/hardtools/home" : "/tmp", selected),
         shell: false,
         detached: true,
         stdio: ["pipe", "pipe", "pipe", fd, ...bridge === void 0 ? [] : [bridge]]
@@ -27614,7 +27597,7 @@ function probeWorkspaceShell(p) {
   const scratch = prepareScratch(p);
   const child = withRuntimeFd((fd) => spawnSync(launcher, argv, {
     cwd: "/",
-    env: workerEnv(scratch ? "/work/.hardtools/home" : "/tmp"),
+    env: workerEnv(scratch ? "/hardtools/home" : "/tmp"),
     shell: false,
     stdio: ["ignore", "pipe", "pipe", fd],
     encoding: "utf8",
@@ -31853,8 +31836,16 @@ function htTransferFile(policy, a) {
   const sha256 = crypto13.createHash("sha256").update(data).digest("hex");
   fs15.mkdirSync(path18.dirname(dest.abs), { recursive: true });
   const tmp = `${dest.abs}.ht-transfer-${process.pid}-${crypto13.randomBytes(4).toString("hex")}`;
-  fs15.writeFileSync(tmp, data, { mode: 420, flag: "wx" });
-  fs15.renameSync(tmp, dest.abs);
+  try {
+    fs15.writeFileSync(tmp, data, { mode: 384, flag: "wx" });
+    if (dest.exists) fs15.renameSync(tmp, dest.abs);
+    else {
+      fs15.linkSync(tmp, dest.abs);
+      fs15.unlinkSync(tmp);
+    }
+  } finally {
+    try { fs15.unlinkSync(tmp); } catch (e) { if (e.code !== "ENOENT") throw e; }
+  }
   return JSON.stringify({
     action: "copy",
     from: source,

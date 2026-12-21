@@ -10,12 +10,6 @@ import { isInside, PolicyError } from "./guard.js";
 import { checkUrl, isBlockedIp } from "./net.js";
 
 const deny = () => new PolicyError("workspace_https_denied", "hedef izinli bir genel HTTPS uç noktası değil");
-const global6 = new net.BlockList(); global6.addSubnet("2000::", 3, "ipv6");
-const special = new net.BlockList();
-// Additional special-purpose prefixes and the Azure host-platform virtual IP on hosted runners.
-special.addAddress("168.63.129.16");
-for (const a of ["192.31.196.0", "192.52.193.0", "192.88.99.0", "192.175.48.0"]) special.addSubnet(a, 24, "ipv4");
-special.addSubnet("2001::", 23, "ipv6"); special.addSubnet("3fff::", 20, "ipv6"); special.addSubnet("2620:4f:8000::", 48, "ipv6");
 
 export function requireWorkspaceHttps(p: Policy): void {
   if (p.shellWorker !== "workspace" || !p.shell.enabled || !p.workspaceHttps || !p.net.enabled || !p.net.schemes.includes("https") ||
@@ -54,8 +48,8 @@ export async function workspacePeer(p: Policy, authority: string) {
   }
   if (!records.length || !records.every(r => {
     const f = r.family === 6 ? "ipv6" : "ipv4";
-    return net.isIP(r.address) === r.family && !r.address.includes("%") && (r.family === 4 || global6.check(r.address, "ipv6")) &&
-      !isBlockedIp(r.address) && !special.check(r.address, f) && !self.check(r.address, f);
+    return net.isIP(r.address) === r.family && !r.address.includes("%") &&
+      !isBlockedIp(r.address) && !self.check(r.address, f);
   })) throw deny();
   return records.find(r => r.family === 4) ?? records[0];
 }

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
@@ -23,89 +24,111 @@ p="http://127.0.0.1:$port"
 export HTTPS_PROXY="$p" https_proxy="$p" HTTP_PROXY="$p" http_proxy="$p" NO_PROXY='' no_proxy=''
 exec "$@"`;
 
-// 0.5.3: /tmp artık çağrı başına tmpfs değil, proje hacminde kalıcı bir kazı alanı:
-// aynı oturumdaki ht_shell çağrıları arasında indirilen dosyalar ve pip --user
-// kurulumları kaybolmaz. HARDTOOLS_SESSION_TMP=0 eski (uçucu tmpfs) davranışa döner.
-export interface Scratch { tmp: string; home: string; bin: string; root: string; aptLists: string; aptCache: string; aptConf: string | null }
-const scratchCache = new Map<string, Scratch | null>();
+// Persistent scratch lives under the protected service home, never inside the user workspace.
+// It is mounted at /hardtools; HARDTOOLS_SESSION_TMP=0 disables it for ephemeral tmpfs.
+export interface Scratch { base: string; tmp: string; home: string; bin: string; root: string; aptLists: string; aptCache: string; aptConf: string | null }
+const scratchCache = new Map<string, Scratch>();
 /** İskeletin zorunlu dizinleri yerinde mi? (bwrap bunları kaynak olarak bağlar.) */
 function scratchIntact(s: Scratch): boolean {
-  try { return [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache].every(d => fs.statSync(d).isDirectory()); } catch { return false; }
+  try {
+    return [s.base, s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache, ...(s.aptConf ? [s.aptConf] : [])].every(d => {
+      const st = fs.lstatSync(d);
+      return st.isDirectory() && !st.isSymbolicLink() && fs.realpathSync.native(d) === path.resolve(d);
+    });
+  } catch { return false; }
 }
-function prepareScratch(p: Policy): Scratch | null {
+/** Create each component without following a pre-existing symlink. */
+function ensureScratchDir(root: string, target: string): void {
+  const rel = path.relative(root, target);
+  if (!rel || rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) throw new Error("scratch path escaped scratch root");
+  let current = root;
+  for (const part of rel.split(path.sep)) {
+    current = path.join(current, part);
+    try { fs.mkdirSync(current, { mode: 0o700 }); } catch (e: any) { if (e.code !== "EEXIST") throw e; }
+    const st = fs.lstatSync(current);
+    if (!st.isDirectory() || st.isSymbolicLink() || fs.realpathSync.native(current) !== path.resolve(current))
+      throw new Error(`unsafe scratch path component: ${current}`);
+  }
+}
+export function prepareScratch(p: Policy): Scratch | null {
   if ((process.env.HARDTOOLS_SESSION_TMP ?? "1").trim() === "0") return null;
-  const base = path.join(p.roots[0], ".hardtools");
-  // Önbellek yalnızca dizinler hâlâ yerindeyse geçerli: dışarıdan silinen iskelet (devralma, temizlik)
-  // bwrap'ı "Can't find source path …/.hardtools/tmp" ile düşürüyordu. Eksikse yeniden kurulur.
-  const cached = scratchCache.get(base);
-  if (cached !== undefined && (cached === null || scratchIntact(cached))) return cached;
-  if (cached !== undefined) scratchCache.delete(base);
+  const key = p.roots[0];
+  const cached = scratchCache.get(key);
+  if (cached && scratchIntact(cached)) return cached;
+  if (cached) scratchCache.delete(key);
+  let base: string;
+  try {
+    const home = fs.realpathSync.native(os.homedir());
+    const id = crypto.createHash("sha256").update(key).digest("hex").slice(0, 24);
+    base = path.join(home, ".hardtools", "scratch", id);
+    ensureScratchDir(home, base);
+    fs.chmodSync(path.join(home, ".hardtools"), 0o700);
+    fs.chmodSync(path.join(home, ".hardtools", "scratch"), 0o700);
+    fs.chmodSync(base, 0o700);
+  } catch { return null; }
   const s: Scratch = {
-    tmp: path.join(base, "tmp"), home: path.join(base, "home"),
+    base, tmp: path.join(base, "tmp"), home: path.join(base, "home"),
     bin: path.join(base, "bin"), root: path.join(base, "root"),
     aptLists: path.join(base, "apt", "lists"), aptCache: path.join(base, "apt", "archives"),
     aptConf: path.join(base, "apt", "etc"),
   };
   try {
-    for (const d of [s.tmp, s.home, s.bin, s.root, s.aptLists, s.aptCache, s.aptConf!,
-                     path.join(s.aptLists, "partial"), path.join(s.aptCache, "partial")]) fs.mkdirSync(d, { recursive: true, mode: 0o700 });
+    for (const d of [s.tmp, s.home, s.bin, s.root, path.join(base, "apt"), s.aptLists, s.aptCache, s.aptConf!,
+                     path.join(s.aptLists, "partial"), path.join(s.aptCache, "partial")]) ensureScratchDir(base, d);
     s.aptConf = seedAptConf(s.aptConf!);
-    scratchCache.set(base, s);
+    scratchCache.set(key, s);
     return s;
-  } catch { scratchCache.set(base, null); return null; } // açılamazsa uçucu tmpfs'e düş
+  } catch { return null; }
 }
 
 function workerEnv(home: string, selected: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {
-    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /work/.hardtools/root içine açılan araçlar.
-    PATH: `/work/.hardtools/bin:/work/.hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
+    // Kullanıcı kurulumları önce görünsün: dpkg -x ile /hardtools/root içine açılan araçlar.
+    PATH: `/hardtools/bin:/hardtools/root/usr/bin:/runtime:/usr/bin:/bin`,
     HOME: home, TMPDIR: "/tmp", LANG: "C.UTF-8", GIT_TERMINAL_PROMPT: "0", ...selected,
   };
 }
 /** /etc/apt'ı kazı alanına kopyalar ve kaynakları https'e çevirir: izole kabuğun çıkışı
  * yalnızca HTTPS:443 CONNECT ile olur, http://archive.ubuntu.com bu yüzden çalışmaz. */
 function seedAptConf(dst: string): string | null {
+  const write = (to: string, data: string) => {
+    const parent = path.dirname(to);
+    const rel = path.relative(dst, parent);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) throw new Error("apt config path escaped scratch directory");
+    let current = dst;
+    for (const part of rel ? rel.split(path.sep) : []) {
+      current = path.join(current, part);
+      try { fs.mkdirSync(current, { mode: 0o700 }); } catch (e: any) { if (e.code !== "EEXIST") throw e; }
+      const st = fs.lstatSync(current);
+      if (!st.isDirectory() || st.isSymbolicLink() || fs.realpathSync.native(current) !== path.resolve(current)) throw new Error("unsafe apt config directory");
+    }
+    const fd = fs.openSync(to, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | (fs.constants.O_NOFOLLOW ?? 0), 0o644);
+    try { fs.writeFileSync(fd, data); } finally { fs.closeSync(fd); }
+  };
   try {
     if (!fs.statSync("/etc/apt").isDirectory()) return null;
-    const write = (from: string, to: string) => {
+    const copy = (from: string, to: string) => {
       if (!fs.existsSync(from)) return;
-      let text = fs.readFileSync(from, "utf8");
-      text = text.replace(/http:\/\//g, "https://");
-      fs.writeFileSync(to, text, { mode: 0o644 });
+      let text = fs.readFileSync(from, "utf8").replace(/http:\/\//g, "https://");
+      write(to, text);
     };
-    write("/etc/apt/sources.list", path.join(dst, "sources.list"));
+    copy("/etc/apt/sources.list", path.join(dst, "sources.list"));
     const d = "/etc/apt/sources.list.d";
-    if (fs.existsSync(d)) {
-      const out = path.join(dst, "sources.list.d");
-      fs.mkdirSync(out, { recursive: true, mode: 0o755 });
-      for (const f of fs.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) write(path.join(d, f), path.join(out, f));
-    }
-    fs.mkdirSync(path.join(dst, "preferences.d"), { recursive: true, mode: 0o755 });
+    if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.endsWith(".sources") || f.endsWith(".list")) copy(path.join(d, f), path.join(dst, "sources.list.d", f));
     const c = "/etc/apt/apt.conf.d";
-    if (fs.existsSync(c)) {
-      const out = path.join(dst, "apt.conf.d");
-      fs.mkdirSync(out, { recursive: true, mode: 0o755 });
-      fs.mkdirSync(path.join(out, "preferences.d"), { recursive: true, mode: 0o755 });
-      for (const f of fs.readdirSync(c)) {
-        try { fs.copyFileSync(path.join(c, f), path.join(out, f)); } catch { /* okunamayan parça atlanır */ }
-      }
+    if (fs.existsSync(c)) for (const f of fs.readdirSync(c)) {
+      try { copy(path.join(c, f), path.join(dst, "apt.conf.d", f)); } catch { /* unreadable host fragment: skip */ }
     }
-    // bwrap --cap-drop ALL altında apt "_apt" kullanıcısına geçemiyor (setgroups EPERM);
-    // sandbox kullanıcısını root yap ve yavaş aynalar için zaman aşımlarını uzat.
-    fs.writeFileSync(path.join(dst, "apt.conf.d", "99hardtools"), [
-      'APT::Sandbox::User "root";',
-      'Acquire::https::Timeout "120";',
-      'Acquire::http::Timeout "120";',
-      'Acquire::Retries "3";',
-      "",
-    ].join("\n"), { mode: 0o644 });
+    write(path.join(dst, "apt.conf.d", "99hardtools"), [
+      'APT::Sandbox::User "root";', 'Acquire::https::Timeout "120";',
+      'Acquire::http::Timeout "120";', 'Acquire::Retries "3";', "",
+    ].join("\n"));
     return dst;
   } catch { return null; }
 }
 
-/** /tmp + apt durumu. Kalıcı kazı alanı varsa proje hacmine bağlanır; yoksa eski uçucu tmpfs. */
-function scratchBinds(p: Policy): string[] {
-  const s = prepareScratch(p);
+/** /tmp + apt bind mounts backed by the persistent, protected scratch directory. */
+function scratchBinds(p: Policy, s: Scratch | null = prepareScratch(p)): string[] {
   if (!s) return ["--size", "67108864", "--tmpfs", "/tmp"];
   return [
     "--bind", s.tmp, "/tmp",
@@ -129,6 +152,7 @@ function workspaceArgs(p: Policy, cwd: string, program: string, args: string[], 
   try { fs.accessSync(launcher, fs.constants.X_OK); } catch { throw new PolicyError("worker_unavailable", `bubblewrap is not installed at ${launcher}; no host-shell fallback (HARDTOOLS_BWRAP ile yol verilebilir)`); }
 
   const childCwd = path.posix.join("/work", path.relative(root, cwd));
+  const scratch = prepareScratch(p);
   return [
     "--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
     "--dir", "/usr", "--ro-bind", "/usr/bin", "/usr/bin", "--ro-bind", "/usr/lib", "/usr/lib",
@@ -146,9 +170,10 @@ function workspaceArgs(p: Policy, cwd: string, program: string, args: string[], 
     "--dir", "/runtime", "--ro-bind-fd", "3", "/runtime/node",
     ...(lease ? ["--ro-bind-fd", "4", "/runtime/https-bridge.mjs", "--ro-bind", lease.socketPath, "/runtime/https.sock",
       "--ro-bind", "/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/certs/ca-certificates.crt"] : []),
-    ...scratchBinds(p),
+    ...scratchBinds(p, scratch),
     "--dev", "/dev", "--proc", "/proc", "--remount-ro", "/proc",
     (p.fs.writeEnabled || p.shellWritable === true) ? "--bind" : "--ro-bind", root, "/work",
+    ...(scratch ? ["--dir", "/hardtools", "--bind", scratch.base, "/hardtools"] : []),
     // custom: yazılabilir alt dizinler (rw) ve silinemez mevcut dosyalar (ro bağlama; yazma ve silme engellenir).
     ...(p.shellWritePaths ?? []).filter(x => fs.existsSync(x)).flatMap(x => ["--bind", x, path.posix.join("/work", path.relative(root, x))]),
     ...(p.shellNoDelete ?? []).filter(x => fs.existsSync(x)).flatMap(x => ["--ro-bind", x, path.posix.join("/work", path.relative(root, x))]),
@@ -181,7 +206,7 @@ export function spawnWorkspaceShell(p: Policy, cwd: string, program: string, arg
         if (!fs.fstatSync(bridge).isFile()) throw new PolicyError("worker_unavailable", "invalid guest bridge");
       }
       const scratch = prepareScratch(p);
-      return spawn(launcher, argv, { cwd: "/", env: workerEnv(scratch ? `/work/.hardtools/home` : "/tmp", selected), shell: false, detached: true,
+      return spawn(launcher, argv, { cwd: "/", env: workerEnv(scratch ? "/hardtools/home" : "/tmp", selected), shell: false, detached: true,
         stdio: ["pipe", "pipe", "pipe", fd, ...(bridge === undefined ? [] : [bridge])] });
     } finally { if (bridge !== undefined) fs.closeSync(bridge); }
   });
@@ -192,7 +217,7 @@ export function probeWorkspaceShell(p: Policy): void {
   const argv = workspaceArgs(p, p.roots[0], "/runtime/node", ["--version"]);
   const scratch = prepareScratch(p);
   const child = withRuntimeFd(fd => spawnSync(launcher, argv, {
-    cwd: "/", env: workerEnv(scratch ? "/work/.hardtools/home" : "/tmp"), shell: false, stdio: ["ignore", "pipe", "pipe", fd], encoding: "utf8", timeout: 5000,
+    cwd: "/", env: workerEnv(scratch ? "/hardtools/home" : "/tmp"), shell: false, stdio: ["ignore", "pipe", "pipe", fd], encoding: "utf8", timeout: 5000,
   }));
   if (child.status !== 0) throw new PolicyError("worker_unavailable", `isolated workspace probe failed; no fallback: ${child.error?.message ?? child.stderr?.trim() ?? "launch failed"}`);
 }

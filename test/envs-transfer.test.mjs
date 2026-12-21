@@ -133,6 +133,8 @@ test("ht_transfer_file: kaynak dizinden kopyalar, dışarıyı ve boyut sınır�
   assert.equal(info.sha256, expected);
   assert.equal(info.bytes, Buffer.byteLength("uzun sohbet eki\n"));
   assert.ok(fs.existsSync(path.join(root, "gelen", "rapor.txt")));
+  assert.equal(fs.statSync(path.join(root, "gelen", "rapor.txt")).mode & 0o777, 0o600, "transferred files must not be world-readable by default");
+  assert.deepEqual(fs.readdirSync(path.join(root, "gelen")).filter(n => n.includes(".ht-transfer-")), [], "temporary files must be cleaned up");
 
   const again = await client.callTool({ name: "ht_transfer_file", arguments: { source_path: path.join(uploads, "rapor.txt"), dest_path: "gelen/rapor.txt" } });
   assert.ok(again.isError, "üzerine yazmak için overwrite gerekli");
