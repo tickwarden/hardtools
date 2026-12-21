@@ -7,7 +7,7 @@ import { Variables } from "./variables.js";
 import { openWorkspaceEgress, type EgressLease } from "./workspace-egress.js";
 import { spawnWorkspaceShell } from "./workspace-shell.js";
 import type { Policy } from "./config.js";
-import { PolicyError, isInside, resolveSafe } from "./guard.js";
+import { PolicyError, isDeniedWrite, isInside, resolveSafe } from "./guard.js";
 import { anyMatch } from "./match.js";
 
 const active = new Set<ChildProcess>();
@@ -49,6 +49,24 @@ function normalise(argv: string[]): string {
 function matchDeny(argv: string[], deny: string[]): string | undefined {
   const line = normalise(argv);
   return deny.find(rx => new RegExp(rx, "i").test(line));
+}
+
+/** Create the background-output directory one component at a time; never follow a workspace symlink. */
+function ensureBackgroundOutputDir(policy: Policy, root: string, dir: string): string {
+  if (!isInside(root, dir) || fs.realpathSync.native(root) !== path.resolve(root))
+    throw new PolicyError("unsafe_output_path", "background output must remain inside the real workspace root");
+  let current = root;
+  const rel = path.relative(root, dir);
+  for (const part of rel.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    if (isDeniedWrite(policy, current)) throw new PolicyError("denied_path", `background output path is protected: ${path.relative(root, current)}`);
+    try { fs.mkdirSync(current, { mode: 0o700 }); }
+    catch (e: any) { if (e.code !== "EEXIST") throw e; }
+    const st = fs.lstatSync(current);
+    if (!st.isDirectory() || st.isSymbolicLink() || fs.realpathSync.native(current) !== path.resolve(current))
+      throw new PolicyError("unsafe_output_path", `background output path contains a symlink or non-directory: ${current}`);
+  }
+  return current;
 }
 
 function buildEnv(policy: Policy, rootsReal: string[]): NodeJS.ProcessEnv {
@@ -132,6 +150,13 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
   } else {
     const cmd = a.command as string;
     if (!sh.allowShellSyntax) throw new PolicyError("shell_syntax_disabled", "kabuk sözdizimi (command=) yalnızca buna izin veren profillerde kullanılabilir; bunun yerine argv kullan");
+    // A shell command may contain pipelines, substitutions and command chains. Checking
+    // only its first token would let it bypass argv-level command and argument policies.
+    // Require argv whenever those policies are configured; shellDenyPatterns remains the
+    // explicit whole-command policy for callers that intentionally enable shell syntax.
+    const commandAllow = sh.allowCommands ?? [];
+    if (sh.denyCommands.length > 0 || sh.denyArgs.length > 0 || (commandAllow.length > 0 && !commandAllow.includes("*")))
+      throw new PolicyError("shell_policy_requires_argv", "shell.denyCommands, shell.denyArgs veya belirli shell.allowCommands kuralları etkin; güvenli denetim için argv kullanın");
     if (!cmd.trim() || cmd.includes("\0") || cmd.length > 16384) throw new PolicyError("bad_command", "invalid command");
     for (const s of sh.shellDenyPatterns) if (new RegExp(s).test(cmd)) throw new PolicyError("pattern_denied", "command matches a deny pattern");
     [file, args] = process.platform === "win32" ? ["cmd.exe", ["/d", "/s", "/c", cmd]] : ["/bin/sh", ["-c", cmd]]; shown = cmd;
@@ -156,33 +181,46 @@ export async function runShell(policy: Policy, a: ShellArgs, vars = new Variable
   if (a.is_bg) return runBackground();
 
   function runBackground(): Promise<ShellResult> {
-    // Çıktı: <kök>/home/tmp/hardtools-bg-out-<oturum>-<sıra>.txt (sandbox içinden /work/home/tmp/…)
-    const dir = path.join(cwdR.root, "home", "tmp");
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    bgSeq += 1;
-    const label = String(a.session_id ?? owner).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "session";
-    const name = `hardtools-bg-out-${label}-${bgSeq}.txt`;
-    const abs = path.join(dir, name);
-    const fd = fs.openSync(abs, "a", 0o600);
+    // Output is created exclusively under a verified real directory. Predictable names
+    // must not follow attacker-planted symlinks or append to an older job's output.
+    let fd: number | undefined;
+    let name = "", abs = "";
     let child: ChildProcess;
     try {
+      const dir = ensureBackgroundOutputDir(policy, cwdR.root, path.join(cwdR.root, "home", "tmp"));
+      const label = String(a.session_id ?? owner).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "session";
+      const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0);
+      for (let attempt = 0; attempt < 100; attempt++) {
+        bgSeq += 1;
+        name = `hardtools-bg-out-${label}-${bgSeq}.txt`;
+        abs = path.join(dir, name);
+        if (isDeniedWrite(policy, abs)) throw new PolicyError("denied_path", "background output file is protected by policy");
+        try { fd = fs.openSync(abs, flags, 0o600); break; }
+        catch (e: any) { if (e.code !== "EEXIST") throw e; }
+      }
+      if (fd === undefined) throw new PolicyError("output_collision", "could not allocate a unique background output file");
       child = policy.shellWorker
         ? spawnWorkspaceShell(policy, cwdR.abs, file, args, selected, lease)
         : spawn(file, args, { cwd: cwdR.abs, env: Object.assign(buildEnv(policy, policy.roots), selected), shell: false, detached: true, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     } catch (e) {
-      fs.closeSync(fd);
-      lease?.close();                    // arka plan yolu: lease çocuk yaşadıkça açık kalır, burada kapanır
+      if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* already closed */ } }
+      lease?.close();
       return Promise.reject(e instanceof PolicyError ? e : new Error(`çalıştırma başarısız: ${(e as Error).message}`));
     }
-    const write = fs.createWriteStream(abs, { fd, flags: "a" });
+
+    const write = fs.createWriteStream(abs, { fd, autoClose: true });
+    active.add(child);
+    write.on("error", () => { killTree(child, "SIGTERM"); });
     write.write(`# ${new Date().toISOString()} ${shown}\n`);
     child.stdout?.pipe(write, { end: false });
     child.stderr?.pipe(write, { end: false });
+    let spawnError: string | undefined;
+    child.once("error", e => { spawnError = e.message; });
     child.on("close", (code, signal) => {
-      write.write(`\n# bitti: exit=${code ?? "null"}${signal ? ` signal=${signal}` : ""} ${new Date().toISOString()}\n`);
+      write.write(`\n# bitti: exit=${code ?? "null"}${signal ? ` signal=${signal}` : ""}${spawnError ? ` spawn_error=${spawnError.replace(/[\r\n]/g, " ")}` : ""} ${new Date().toISOString()}\n`);
       write.end();
       active.delete(child);
-      lease?.close();                    // egress lease arka plan çocuğunun ömrüne bağlı
+      lease?.close();
     });
     child.unref();
     return Promise.resolve({
