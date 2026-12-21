@@ -3,9 +3,10 @@
 //     ama sohbetler birbirinin dosyasını görmez,
 //   - ht_workspace: başka hesabın dizini listelenmez ve devralınamaz; sahibi bilinmeyen dizin
 //     ilk devralan hesaba kilitlenir,
-//   - ht_shell: kabuk iskeleti dışarıdan silinse bile kendini onarır (bwrap varsa).
+//   - ht_shell: servis scratch alanı dışarıdan silinse bile güvenle yeniden kurulur (bwrap varsa).
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -132,21 +133,25 @@ test("ht_workspace: başka hesabın dizini görünmez/devralınamaz; sahipsiz di
   assert.match(marker.owner, /^adopted-by:/, "devralan hesap işaretlenmeli");
 });
 
-test("ht_shell: silinen kabuk iskeleti kendini onarır", { skip: spawnSync("bash", ["-c", "command -v bwrap"], { encoding: "utf8" }).status !== 0 ? "Linux bubblewrap not installed" : false }, async (t) => {
-  const { port, root } = await start(t, { shell: true });
+test("ht_shell: silinen servis scratch alanını güvenli biçimde yeniden kurar", { skip: spawnSync("bash", ["-c", "command -v bwrap"], { encoding: "utf8" }).status !== 0 ? "Linux bubblewrap not installed" : false }, async (t) => {
+  const serviceHome = tmp("ht-safety-home-");
+  const { port, root } = await start(t, { shell: true, HOME: serviceHome });
   const rpc = rpcFactory(port);
   const a = await init(rpc);
   const sid = a.headers["mcp-session-id"];
   const first = await call(rpc, "ht_shell", { command: "echo ilk" }, sid);
   assert.match(textOf(first), /ilk/, "kabuk çalışmalı: " + textOf(first).slice(0, 200));
-  // 1.5.37 varsayılanı: sohbet kökü = hesap kökü (a-…). Kabuk iskeleti orada yaşar.
-  const roots = fs.readdirSync(root).filter((d) => d.startsWith("a-"));
-  assert.equal(roots.length, 1, "tek hesap kökü: " + fs.readdirSync(root).join(","));
-  // İskeleti dışarıdan sil (devralma/temizlik sonrası durum).
-  fs.rmSync(path.join(root, roots[0], ".hardtools"), { recursive: true, force: true });
+  // Scratch is deliberately outside the user-controlled workspace, under the service HOME.
+  // Derive the per-workspace directory exactly as prepareScratch() does.
+  const scratchId = crypto.createHash("sha256").update(fs.realpathSync(root)).digest("hex").slice(0, 24);
+  const scratch = path.join(serviceHome, ".hardtools", "scratch", scratchId);
+  assert.ok(fs.existsSync(path.join(scratch, "tmp")), "ilk kabuk çağrısı servis scratch alanını kurmalı");
+  // Simulate external cleanup/replacement. The next request must invalidate its cached entry
+  // and rebuild every bind source before invoking bubblewrap.
+  fs.rmSync(scratch, { recursive: true, force: true });
   const second = await call(rpc, "ht_shell", { command: "echo ikinci" }, sid);
   const out = textOf(second);
   assert.doesNotMatch(out, /Can't find source path|bwrap:/i, "iskelet yeniden kurulmalı, bwrap hatası olmamalı: " + out.slice(0, 200));
   assert.match(out, /ikinci/, "kabuk iskelet silindikten sonra da çalışmalı");
-  assert.ok(fs.existsSync(path.join(root, roots[0], ".hardtools", "tmp")), "iskelet yeniden kurulmalı");
+  assert.ok(fs.existsSync(path.join(scratch, "tmp")), "servis scratch iskeleti yeniden kurulmalı");
 });
