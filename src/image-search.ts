@@ -1,4 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { Policy } from "./config.js";
 import { PolicyError } from "./guard.js";
 import { checkUrl, fetchBytes } from "./net.js";

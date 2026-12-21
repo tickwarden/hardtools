@@ -6,7 +6,7 @@ Orijinal kaynak kodu, testler, derleme betikleri ve dokümantasyon, depo sahibin
 - Kod derlendi ve `test/` içindeki otomatik test paketiyle çalıştırıldı (neyin kapsandığı ve kapsanmadığı için `SECURITY.md`'ye bak), ancak **bağımsız bir insan güvenlik incelemesinden geçmedi**. Önemli bir şeye güvenmeden önce bu inceleme yapılmalı.
 - Tek dosyalık bağlantı kartı Web Crypto kullanır. Çevrimdışı içe aktarıcı, derleme zamanında `age-encryption` (eski paketler) ve `fflate` (ZIP) kütüphanelerini de paketler; lisansları ve dolaylı kütüphane bildirimleri `BAGLAN.html` içinde yer alır.
 - Görsel aramada Wikimedia Commons API'si kullanılır; Minecraft Fabric proje logosu için resmi [FabricMC sitesi](https://fabricmc.net/) kullanılır. Logo isteğe bağlı çekilir, pakette yeniden dağıtılmaz; yeniden kullanım lisansı varsayılmaz. Tek tek eserlerin kendi yazarları ve lisansları vardır; her sonuçla kaynak sayfası döndürülür.
-- Third-party dependencies: `@modelcontextprotocol/sdk`, `zod` (runtime); `typescript`, `esbuild`, `@types/node` (build).
+- Third-party dependencies: `@modelcontextprotocol/server`, `zod` (runtime); `@modelcontextprotocol/client` (tests); `typescript`, `esbuild`, `@types/node` (build).
 
 ## 2026-12-16: `custom` profile, audit rotation, CI, UI redesign
 

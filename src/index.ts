@@ -8,8 +8,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { basename as pathBase, dirname as pathDir } from "node:path";
 import http from "node:http";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  createMcpHandler,
+  isJsonContentType,
+  isLegacyRequest,
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { Audit, verifyAuditChain } from "./audit.js";
 import { assertKnownTools, narrowAllowCommands, narrowAllowDomains } from "./custom-profile.js";
 import { runPolicyCli } from "./policy-cli.js";
@@ -106,8 +111,8 @@ async function main() {
         origin: "http://localhost",
       };
     }
-    await createServer(policy, audit, undefined, undefined, undefined,
-      { ...stdioOpts, ...(operator ? { operator } : {}) }).connect(new StdioServerTransport());
+    serveStdio(() => createServer(policy, audit, undefined, undefined, undefined,
+      { ...stdioOpts, ...(operator ? { operator } : {}) }), { legacy: "serve" });
     return;
   }
 
@@ -366,6 +371,7 @@ async function main() {
   };
   const srv = http.createServer(async (req, res) => {
     const send = (code: number, msg: string, headers: Record<string, string> = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify({ error: msg })); };
+    let cleanup: (() => Promise<void>) | undefined;
     try {
       const path = (req.url ?? "").split("?")[0];
       // 7/24 ana makineler (Fly.io, systemd, Docker) için canlılık yoklaması. Host
@@ -464,17 +470,35 @@ async function main() {
       const gid = /^grant:(.+)$/.exec(owner)?.[1];
       if (gid && settingsStore.isRevoked(gid)) return send(401, "unauthorized: signed out", { "www-authenticate": `Bearer resource_metadata="${metaUrl}"` });
       if (req.method !== "POST") return send(405, "stateless server: POST only", { allow: "POST" });
+      if (!isJsonContentType(req.headers["content-type"])) return send(415, "content type must be application/json");
       const chunks: Buffer[] = []; let size = 0;
       for await (const c of req) { size += (c as Buffer).length; if (size > 1_000_000) return send(413, "body too large"); chunks.push(c as Buffer); }
       let body: unknown; try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return send(400, "invalid JSON"); }
-      // POST'u zaten doğruladık, yönlendirdik ve sınırladık. SDK'nın Web taşımasını
-      // doğrudan kullanıyoruz; rastgele gelen URL'yi ikinci bir HTTP çerçevesiyle yeniden ayrıştırmak yerine.
+      // Kimlik doğrulama ve çalışma alanı seçimi bu dış işleyicide kalır. SDK'ya gelen
+      // başlıklar aktarılır; doğrulanmış Bearer bilgisi ve çerezler özellikle çıkarılır.
       const origin = oauth.origin(req);
+      const abort = new AbortController();
+      res.once("close", () => { if (!res.writableFinished) abort.abort(); });
+      const headers = new Headers();
+      const headersToOmit = new Set([
+        "authorization", "connection", "content-length", "cookie", "host", "keep-alive",
+        "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade",
+      ]);
+      for (const [key, raw] of Object.entries(req.headers)) {
+        if (headersToOmit.has(key.toLowerCase()) || raw === undefined) continue;
+        headers.set(key, Array.isArray(raw) ? raw.join(", ") : String(raw));
+      }
+      const request = new Request(new URL(req.url ?? "/mcp", origin), {
+        method: "POST", headers, body: JSON.stringify(body), signal: abort.signal,
+      });
+      // SDK'nin kendi sınıflandırıcısını kullan: kurallar değişse bile iki protokol
+      // yanlış taşıma yoluna gönderilmesin.
+      const legacy = await isLegacyRequest(request, body);
       // Araç kısıtı yalnızca adsız public kimliğe uygulanır; /c/<anahtar> kimliği her zaman tam settir.
-      // Oturum (sohbet) kimliği: initialize isteğinde üretilir, sonraki isteklerde başlıkta geri gelir.
+      // Eski protokolün oturum (sohbet) kimliği, initialize yanıtında üretilip başlıkta geri gelir.
       const sidHeader = /^[A-Za-z0-9_-]{8,128}$/.exec(String(req.headers["mcp-session-id"] ?? ""));
-      const isInit = (body as { method?: unknown })?.method === "initialize";
-      let sid: string | undefined = sidHeader?.[0];
+      const isInit = legacy && (body as { method?: unknown })?.method === "initialize";
+      let sid: string | undefined = legacy ? sidHeader?.[0] : undefined;
       let workDir = baseRoot;
       if (!perSession && owner !== "static" && baseRoot && !baseIsFsRoot) {
         // Ortak mod: hesabın tüm sohbetleri aynı köke yazar. Hesap kökü kullanıcıya bağlı olduğu için
@@ -506,7 +530,7 @@ async function main() {
         }
       }
       const grant = grantFor(owner, workDir);
-      const server = createServer(grant.policy, audit.forGrant(owner), grant.workspace, owner, origin,
+      const createRequestServer = () => createServer(grant.policy, audit.forGrant(owner), grant.workspace, owner, origin,
         {
           ...(owner === "public" ? { tools: publicTools } : {}),
           ...(sid ? { sessionId: "s-" + sid.slice(0, 12) } : {}),
@@ -522,17 +546,25 @@ async function main() {
           ...(memoryDir ? { memoryDir } : {}),
           ...(stateDir ? { state: { dir: stateDir, keyPath: persistKey } } : {}),
         });
-      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: sid && isInit ? () => sid! : undefined });
-      if (sid && !isInit) transport.sessionId = sid; // SDK oturum kontrolünü geçmek için kimliği benimse
-      const abort = new AbortController();
-      res.once("close", () => { if (!res.writableFinished) abort.abort(); });
-      const headers = new Headers();
-      for (const key of ["accept", "content-type", "mcp-protocol-version", "mcp-session-id", "last-event-id"]) {
-        const v = req.headers[key]; if (typeof v === "string") headers.set(key, v);
+      let reply: Response;
+      if (legacy) {
+        // Eski istemciler için 2025 taşımasını ve oturum-çalışma alanı eşlemesini koru.
+        const server = createRequestServer();
+        const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: sid && isInit ? () => sid! : undefined });
+        if (sid && !isInit) transport.sessionId = sid; // SDK oturum kontrolünü geçmek için kimliği benimse
+        cleanup = () => server.close();
+        await server.connect(transport);
+        reply = await transport.handleRequest(request, { parsedBody: body });
+      } else {
+        // 2026 istekleri SDK'nin keşif ve istek-başına HTTP yolunu kullanır.
+        // Eski istekler yukarıda yönlendirildiği için burada eski akışı reddet.
+        const handler = createMcpHandler(() => createRequestServer(), {
+          legacy: "reject",
+          onerror: (error) => console.error("[hardtools] MCP protocol error:", error.name),
+        });
+        cleanup = () => handler.close();
+        reply = await handler.fetch(request, { parsedBody: body });
       }
-      const request = new Request(new URL("/mcp", origin), { method: "POST", headers, signal: abort.signal });
-      await server.connect(transport);
-      const reply = await transport.handleRequest(request, { parsedBody: body });
       res.writeHead(reply.status, Object.fromEntries(reply.headers));
       if (reply.body) await pipeline(reply.body, res, { signal: abort.signal });
       else res.end();
@@ -540,6 +572,10 @@ async function main() {
       if (res.destroyed) return; // the client disconnected during a streamed reply
       console.error("[hardtools] http error:", (e as Error).message);
       if (!res.headersSent) send(500, "internal error"); else res.destroy();
+    } finally {
+      if (cleanup) {
+        try { await cleanup(); } catch (e) { console.error("[hardtools] MCP cleanup error:", (e as Error).message); }
+      }
     }
   });
   /** claude.ai'ye yapıştırılacak bağlayıcı URL'sini gösteren insan sayfası (giriş gerekmez). */

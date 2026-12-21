@@ -5,7 +5,9 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import crypto from "node:crypto";
 import { spawn } from "node:child_process";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const entry = path.resolve(process.env.HT_ENTRY ?? "dist/index.js");
 const KEY = "s".repeat(4) + "0123456789abcdef0123456789abcdef";
@@ -104,6 +106,27 @@ test("oturum kimliği yoksa hesap köküne düşer (geriye dönük uyum)", async
     const dirs = fs.readdirSync(root).filter((d) => d.startsWith("a-"));
   assert.equal(dirs.length, 1, "hesap kökü: " + fs.readdirSync(root).join(","));
   assert.equal(fs.existsSync(path.join(root, dirs[0], "kimliksiz.txt")), true);
+});
+
+test("2026 protokolü, eski /lc/<anahtar> adresiyle yerel hesabın çalışma alanına bağlanır", async (t) => {
+  const { port, root, stateDir } = await start(t, { HARDTOOLS_LOCAL_SIGNUP: "open" });
+  const registration = await request(port, { method: "POST", target: "/local/register",
+    headers: { "content-type": "application/x-www-form-urlencoded" }, body: `user=ali&password=${"Guclu-Parola-77y"}` });
+  assert.equal(registration.status, 303);
+  const accounts = JSON.parse(fs.readFileSync(path.join(stateDir, "local-accounts.json"), "utf8")).items;
+  const connector = accounts.find((a) => a.user === "ali").connector;
+  const accountRoot = path.join(root, "a-" + crypto.createHash("sha256").update("user\0ali").digest("hex").slice(0, 16));
+  fs.mkdirSync(accountRoot, { recursive: true });
+  fs.writeFileSync(path.join(accountRoot, "modern.txt"), "original connector path still works\n");
+
+  const client = new Client({name:"lc-modern-regression",version:"1"}, {versionNegotiation:{mode:{pin:"2026-07-28"}}});
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/lc/${connector}`)));
+    assert.equal(client.getProtocolEra(), "modern");
+    const result = await client.callTool({name:"ht_read",arguments:{path:"modern.txt"}});
+    assert.ok(!result.isError, result.content?.map((c) => c.text ?? "").join("\n"));
+    assert.match(result.content.map((c) => c.text ?? "").join("\n"), /original connector path still works/);
+  } finally { await client.close(); }
 });
 
 test("hesaplar birbirinden ayrı: iki yerel hesap aynı dosyayı görmez", async (t) => {

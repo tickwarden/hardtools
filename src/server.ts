@@ -1,6 +1,7 @@
 // AI-generated (Claude, Anthropic), 2026-11-12. Requires human security review before production use.
 import "./schema-runtime.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
+import type { CallToolResult, ServerContext, ToolAnnotations } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { Audit, summarize } from "./audit.js";
 import { scanResult } from "./injection-scan.js";
@@ -29,8 +30,6 @@ import { htWorkspace, type WsContext } from "./workspaces.js";
 import { htOperator, type OperatorHost, type OperatorArgs } from "./operator-tool.js";
 import crypto from "node:crypto";
 import path from "node:path";
-import { ErrorCode, ListResourcesRequestSchema, ListResourceTemplatesRequestSchema, McpError, ReadResourceRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-
 // HTTP çalışanı proje ağacını değiştirebilir. Çalışan bir alt süreci
 // ana makine tarafı yol denetimleriyle yarıştırma (sonraki alt süreç için cwd ve stdin_file hazırlığı dahil).
 const usesProject = new Set(["ht_transfer_file", "ht_new_shell_env", "ht_stop","ht_read", "ht_write", "ht_edit", "ht_glob", "ht_search", "ht_move", "ht_mkdir", "ht_trash", "ht_empty_trash", "ht_shell", "ht_share"]);
@@ -80,14 +79,24 @@ export function createServer(policy: Policy, audit: Audit, workspace = createWor
   const ALWAYS_ON = new Set<string>(ALWAYS_ON_TOOLS);
   const handlers = new Map<string, (a: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>>();
   const registered = new Set<string>();
-  const register: typeof server.registerTool = ((name: string, cfg: unknown, cb: unknown) => {
+  // Araç tanımları Zod alan şekli kullanıyor. SDK v2 sınırında bunları Zod nesnesine
+  // sar ve önceki yalnızca-signal callback biçimini yeni bağlama uyarla.
+  const register = <Shape extends z.ZodRawShape>(
+    name: string,
+    cfg: { title?: string; description?: string; inputSchema: Shape; annotations?: ToolAnnotations },
+    cb: (args: z.infer<z.ZodObject<Shape>>, extra: { signal: AbortSignal }) => Promise<CallToolResult>,
+  ) => {
     if (allowed && !allowed.has(name)) return undefined;
     if (toolDisabledByPolicy(policy, name)) return undefined;           // operatör politikası (custom.tools): listelenmez, çağrılamaz
     if (disabled.has(name) && !ALWAYS_ON.has(name)) return undefined;   // kullanıcı kapattı: listelenmez, çağrılamaz
     registered.add(name);
-    handlers.set(name, cb as (a: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>);
-    return (server.registerTool as unknown as (n: string, c: unknown, h: unknown) => unknown)(name, cfg, cb);
-  }) as typeof server.registerTool;
+    const handler = cb as unknown as (a: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>;
+    handlers.set(name, handler);
+    const { inputSchema, ...metadata } = cfg;
+    const schema = z.object(inputSchema);
+    return server.registerTool(name, { ...metadata, inputSchema: schema },
+      (args: z.infer<z.ZodObject<Shape>>, ctx: ServerContext) => handler(args, { signal: ctx.mcpReq.signal }));
+  };
 
   // Geri alma günlüğü: yalnız dosya değiştiren araçlar için çağrı öncesi ön görüntü tutar.
   const ownerTag = crypto.createHash("sha256").update(owner.toLowerCase()).digest("hex").slice(0, 16);
@@ -451,14 +460,14 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
   // Yalnızca tek bir kaynak biçimi var. Şablonu duyur, ama tam önek ile oku ve
   // opaque ID; resource reads do not need a general URI-template/regex engine.
   server.server.registerCapabilities({ resources: {} });
-  server.server.setRequestHandler(ListResourcesRequestSchema, () => ({ resources: [] }));
-  server.server.setRequestHandler(ListResourceTemplatesRequestSchema, () => ({ resourceTemplates: [
+  server.server.setRequestHandler('resources/list', () => ({ resources: [] }));
+  server.server.setRequestHandler('resources/templates/list', () => ({ resourceTemplates: [
     { name: "shared-file", uriTemplate: shareTemplate, description: "Bu yetkilendirmeden süresi dolmamış bir paylaşımı oku" },
   ] }));
-  server.server.setRequestHandler(ReadResourceRequestSchema, ({ params }) => {
+  server.server.setRequestHandler('resources/read', ({ params }) => {
     audit.write({ ev: "resource_read", resource: "shared-file" });
     const id = shareIdFromUri(params.uri);
-    if (id === null) throw new McpError(ErrorCode.InvalidParams, "Bilinmeyen paylaşılan dosya URI'si");
+    if (id === null) throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Bilinmeyen paylaşılan dosya URI'si");
     return { contents: [workspace.shares.readResource(owner, id)] };
   });
 

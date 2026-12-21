@@ -212,8 +212,8 @@ test("guest: one private invite suffices; accepted page gives the endpoint, no p
 });
 
 test('workspace/http: separate consent grants, stable refresh, private share link, download and revocation', async () => {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
+  const { Client } = await import('@modelcontextprotocol/client');
+  const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client');
   const worker = process.env.HT_REQUIRE_WORKER_TEST === '1' || (process.platform === 'linux' && fs.existsSync('/usr/bin/bwrap'));
   const secret = crypto.randomBytes(32).toString('hex'), s = await start(secret, { HARDTOOLS_HTTP_ALLOW_LOCAL_TOOLS: '1' }, false, { shell:{enabled:worker} });
   const sessions = [];
