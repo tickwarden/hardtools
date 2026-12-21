@@ -34,7 +34,11 @@ export class Scheduler {
     const saved = persist?.read<SchedItem[]>([]) ?? [];
     const now = Date.now();
     for (const it of saved.slice(-MAX_ITEMS)) {
-      if (!it || typeof it.tool !== "string" || it.status !== "pending") { this.items.push(it); continue; }
+      // Bozuk/eksik kayıt asla listeye geri itilmez (null girdi ht_schedule list'i çökertirdi).
+      if (!it || typeof it.tool !== "string") continue;
+      // Yeniden başlatmada yarım kalan iş: sonsuza kadar "running" görünmesin, hata olarak kapanır.
+      if (it.status === "running") { this.items.push({ ...it, status: "error", error: "missed: sunucu yeniden başladı (çalışıyordu)" }); continue; }
+      if (it.status !== "pending") { this.items.push(it); continue; }
       this.seq = Math.max(this.seq, Number(String(it.id).replace(/^s/, "")) || 0);
       const late = (now - it.run_at) / 1000;
       if (late > GRACE_S) { this.items.push({ ...it, status: "error", error: `missed: sunucu yeniden başladı (${Math.round(late)}s gecikme)` }); continue; }

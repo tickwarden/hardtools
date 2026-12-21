@@ -131,6 +131,14 @@ test("davet kodu: kayıt kapalıyken hesap açmanın tek yolu ve tek kullanıml�
   assert.equal(bad.status, 200);
   assert.match(bad.body, /geçersiz/);
 
+  // Zayıf parolalı HATALI kayıt davet kodunu YAKMAZ: doğrulama redeem'den önce yapılır,
+  // böylece tek kullanımlık kod boşa gitmez ve kullanıcı aynı kodla tekrar deneyebilir.
+  const weak = await request(port, { method: "POST", target: "/local/register", headers: FORM,
+    body: enc({ user: "davetli", password: "zayif", code: code }) });
+  assert.equal(weak.status, 200);
+  assert.match(weak.body, /Parola/, "parola hatası dönmeli: " + weak.body.slice(0, 300));
+  assert.match(cli(l, ["list"]).out, /Bekleyen davet kodu: 1/, "davet kodu hatalı kayıtta yanmamalı");
+
   const good = await request(port, { method: "POST", target: "/local/register", headers: FORM,
     body: enc({ user: "davetli", password: "Guclu-Parola-11a", code: code }) });
   assert.equal(good.status, 303, good.body.slice(0, 200));

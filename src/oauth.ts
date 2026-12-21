@@ -114,6 +114,29 @@ export interface OAuthOptions {
   localUser?: (req: http.IncomingMessage) => string | null;
   /** Çıkış yapılmış grant'lar reddedilir: bağlantı anında düşer. */
   grantRevoked?: (grant: string) => boolean;
+  /**
+   * RFC 8707 `resource` parametresi (veya token formundaki yapıştırılan anahtar) bir /lc
+   * bağlayıcı adresini tanımlıyorsa sahip yerel kullanıcı adı. Bağlayıcı adresi OAuth
+   * passcodu olarak kullanılır (Claude/ChatGPT "resource" gönderir; istemci göndermezse
+   * kullanıcı anahtarı yapıştırabilir): GitHub/GitHub yok, doğrudan kod verilir.
+   */
+  localConnectorUser?: (key: string) => string | null;
+}
+
+/** Bağlayıcı anahtarı deseni: /lc/<key> ve /c/<key> (16–128 base64url). */
+const CONNECTOR_KEY = /^[A-Za-z0-9_-]{16,128}$/;
+/** Bir istemcinin girdiği URL/anahtardan geçerli /lc anahtarını sök; yoksa null. */
+export function connectorKeyOf(value: string): string | null {
+  const s = String(value ?? "").trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    const m = /^\/lc\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(u.pathname);
+    return m && CONNECTOR_KEY.test(m[1]) ? m[1] : null;
+  } catch {
+    // Ham anahtar (URL değil): yapıştırılan geçici parola alanı.
+    return CONNECTOR_KEY.test(s) ? s : null;
+  }
 }
 
 export class OAuth {
@@ -263,6 +286,20 @@ export class OAuth {
     if (path === "/.well-known/oauth-protected-resource" || path === "/.well-known/oauth-protected-resource/mcp") {
       if (method !== "GET") { this.oerr(res, 405, "invalid_request", "GET only"); return true; }
       this.json(res, 200, { resource: `${origin}/mcp`, authorization_servers: [origin], bearer_methods_supported: ["header"] });
+      return true;
+    }
+    // Claude, kaydedilen adresin TAM yolu için keşif yapar: /lc/<key> veya /c/<key> son ekli
+    // belge ister ve `resource` alanının adresle BİREBİR eşleşmesini şart koşar. Kök belge
+    // yalnız /mcp döndürdüğü için /lc adresi Claude'da "OAuth zorunlu" hatalarına düşerdi
+    // (ChatGPT kök belgeyle yetinir — bu yüzden ChatGPT'de çalışıyordu).
+    const prSuffix = /^\/\.well-known\/oauth-protected-resource\/(.+)$/.exec(path)?.[1];
+    if (prSuffix) {
+      if (method !== "GET") { this.oerr(res, 405, "invalid_request", "GET only"); return true; }
+      // Sadece bilinen MCP adres son ekleri: mcp, lc/<anahtar>, c/<anahtar> (+ opsiyonel /mcp).
+      if (!/^(?:mcp|lc\/[A-Za-z0-9_-]{16,128}|c\/[A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.test(prSuffix)) {
+        this.json(res, 404, { error: "not_found" }); return true;
+      }
+      this.json(res, 200, { resource: `${origin}/${prSuffix}`, authorization_servers: [origin], bearer_methods_supported: ["header"] });
       return true;
     }
     if (path === "/.well-known/oauth-authorization-server" || path === "/.well-known/oauth-authorization-server/mcp") {
@@ -588,6 +625,22 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     if (q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge ?? ""))
       return back({ error: "invalid_request", error_description: "S256 ile PKCE gerekli" });
 
+    // RFC 8707 `resource` = kayıtlı /lc bağlayıcı adresi (Claude bunu gönderir; ChatGPT de
+    // gönderirse aynı) VEYA token formuna yapıştırılan geçici parola: adresin sahibi yerel
+    // kullanıcı doğrudan izin kodu alır — GitHub girişi veya HTTP token'ı gerekmez. Bu, /lc adresinin
+    // iki istemcide de aynı hesaba bağlanmasını sağlar (OAuth + tek kullanımlık bağlantı
+    // parolası akışı). Anahtarsız istemciler eski token formuyla devam eder.
+    const lcKey = connectorKeyOf(String(q.resource ?? ""))
+      ?? (req.method === "POST" && typeof q.access_token === "string" ? connectorKeyOf(q.access_token) : null);
+    const lcUser = lcKey ? this.o.localConnectorUser?.(lcKey) ?? null : null;
+    if (lcUser) {
+      const jti = crypto.randomBytes(12).toString("base64url");
+      this.o.onGrant?.(jti, lcUser);
+      const code = this.sign({ t: "code", jti, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
+      this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "connector_resource", login: lcUser.slice(0, 64) });
+      return back({ code });
+    }
+
     if (req.method === "GET") {
       // Geçerli davet oturumu var mı denetle — varsa token formunu atla
       if (this.hasValidSession(req)) {
@@ -647,9 +700,9 @@ ${note ? `<p class="muted">${esc(note)}</p>` : ""}
     const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const keep = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"];
     const hidden = q ? keep.filter(k => typeof q[k] === "string").map(k => `<input type="hidden" name="${k}" value="${esc(q[k])}">`).join("") : "";
-    const form = q ? `<p>Yalnızca erişim token'ını girin, <code>Bearer</code> öneki olmadan. Bağlantı parolası, şifreli metin, davet URL'si veya özel anahtar yapıştırmayın.</p>
+    const form = q ? `<p>Erişim token'ını (<code>Bearer</code> öneki olmadan) ya da <strong>/lc bağlayıcı adresini veya anahtarını</strong> yapıştırabilirsiniz — bağlayıcı anahtarı da bu ekranda geçerli bir paroladır. Şifreli metin (age), davet URL'si veya özel anahtar yapıştırmayın.</p>
 <p>Token nereden gelir: <code>fly secrets</code> ile yapılan bir dağıtımda sunucunun <code>HARDTOOLS_HTTP_TOKEN</code> sırrında saklanır (örneğin dağıtımı yapan makinedeki <code>deploy/fly/.env.local</code>). GitHub Actions yayını ise bu çalıştırmanın hardtools-connect ZIP'indeki <strong>BAGLAN.html</strong> dosyasında gösterir.</p>
-<form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token"><button type="submit">Authorize</button></form>` : "";
+<form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token veya /lc anahtarı"><button type="submit">Authorize</button></form>` : "";
     res.writeHead(code, {
       "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY",
       "referrer-policy": "same-origin",

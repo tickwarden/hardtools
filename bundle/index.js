@@ -19136,6 +19136,18 @@ function redirectAllowed(uri, extra) {
   if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]")) return true;
   return false;
 }
+var CONNECTOR_KEY = /^[A-Za-z0-9_-]{16,128}$/;
+function connectorKeyOf(value) {
+  const s = String(value ?? "").trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    const m = /^\/lc\/([A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.exec(u.pathname);
+    return m && CONNECTOR_KEY.test(m[1]) ? m[1] : null;
+  } catch {
+    return CONNECTOR_KEY.test(s) ? s : null;
+  }
+}
 var OAuth = class {
   constructor(o) {
     this.o = o;
@@ -19300,6 +19312,19 @@ var OAuth = class {
         return true;
       }
       this.json(res, 200, { resource: `${origin}/mcp`, authorization_servers: [origin], bearer_methods_supported: ["header"] });
+      return true;
+    }
+    const prSuffix = /^\/\.well-known\/oauth-protected-resource\/(.+)$/.exec(path26)?.[1];
+    if (prSuffix) {
+      if (method !== "GET") {
+        this.oerr(res, 405, "invalid_request", "GET only");
+        return true;
+      }
+      if (!/^(?:mcp|lc\/[A-Za-z0-9_-]{16,128}|c\/[A-Za-z0-9_-]{16,128})(?:\/mcp)?$/.test(prSuffix)) {
+        this.json(res, 404, { error: "not_found" });
+        return true;
+      }
+      this.json(res, 200, { resource: `${origin}/${prSuffix}`, authorization_servers: [origin], bearer_methods_supported: ["header"] });
       return true;
     }
     if (path26 === "/.well-known/oauth-authorization-server" || path26 === "/.well-known/oauth-authorization-server/mcp") {
@@ -19655,6 +19680,15 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     if (q.response_type !== "code") return back({ error: "unsupported_response_type" });
     if (q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge ?? ""))
       return back({ error: "invalid_request", error_description: "S256 ile PKCE gerekli" });
+    const lcKey = connectorKeyOf(String(q.resource ?? "")) ?? (req.method === "POST" && typeof q.access_token === "string" ? connectorKeyOf(q.access_token) : null);
+    const lcUser = lcKey ? this.o.localConnectorUser?.(lcKey) ?? null : null;
+    if (lcUser) {
+      const jti2 = crypto5.randomBytes(12).toString("base64url");
+      this.o.onGrant?.(jti2, lcUser);
+      const code2 = this.sign({ t: "code", jti: jti2, cid: q.client_id, ru: q.redirect_uri, cc: q.code_challenge, exp: this.now() + CODE_TTL_S });
+      this.o.audit?.({ ev: "oauth_authorize", ok: true, via: "connector_resource", login: lcUser.slice(0, 64) });
+      return back({ code: code2 });
+    }
     if (req.method === "GET") {
       if (this.hasValidSession(req)) {
         this.consumeSession(req);
@@ -19718,9 +19752,9 @@ ${note ? `<p class="muted">${esc4(note)}</p>` : ""}
     const esc4 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const keep = ["response_type", "client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource"];
     const hidden = q ? keep.filter((k) => typeof q[k] === "string").map((k) => `<input type="hidden" name="${k}" value="${esc4(q[k])}">`).join("") : "";
-    const form = q ? `<p>Yaln\u0131zca eri\u015Fim token'\u0131n\u0131 girin, <code>Bearer</code> \xF6neki olmadan. Ba\u011Flant\u0131 parolas\u0131, \u015Fifreli metin, davet URL'si veya \xF6zel anahtar yap\u0131\u015Ft\u0131rmay\u0131n.</p>
+    const form = q ? `<p>Eri\u015Fim token'\u0131n\u0131 (<code>Bearer</code> \xF6neki olmadan) ya da <strong>/lc ba\u011Flay\u0131c\u0131 adresini veya anahtar\u0131n\u0131</strong> yap\u0131\u015Ft\u0131rabilirsiniz \u2014 ba\u011Flay\u0131c\u0131 anahtar\u0131 da bu ekranda ge\xE7erli bir parolad\u0131r. \u015Eifreli metin (age), davet URL'si veya \xF6zel anahtar yap\u0131\u015Ft\u0131rmay\u0131n.</p>
 <p>Token nereden gelir: <code>fly secrets</code> ile yap\u0131lan bir da\u011F\u0131t\u0131mda sunucunun <code>HARDTOOLS_HTTP_TOKEN</code> s\u0131rr\u0131nda saklan\u0131r (\xF6rne\u011Fin da\u011F\u0131t\u0131m\u0131 yapan makinedeki <code>deploy/fly/.env.local</code>). GitHub Actions yay\u0131n\u0131 ise bu \xE7al\u0131\u015Ft\u0131rman\u0131n hardtools-connect ZIP'indeki <strong>BAGLAN.html</strong> dosyas\u0131nda g\xF6sterir.</p>
-<form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token"><button type="submit">Authorize</button></form>` : "";
+<form method="post" action="/authorize" autocomplete="off">${hidden}<input type="password" name="access_token" autocomplete="off" autofocus required placeholder="access token veya /lc anahtar\u0131"><button type="submit">Authorize</button></form>` : "";
     res.writeHead(code, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -28627,18 +28661,29 @@ var LocalAccounts = class {
     return this.items.get(normUser(user))?.connector ?? null;
   }
   /**
+   * create() ile aynı doğrulama, yan etki yok. Davet kodu yakılmadan ÖNCE çağrılır:
+   * zayıf parola/tekrar eden ad gibi hatalarda tek kullanımlık kod boşa gitmesin.
+   */
+  canCreate(user, password, reserved = () => false) {
+    this.refresh();
+    const u = normUser(user);
+    if (!USER_RE.test(u)) return "Kullan\u0131c\u0131 ad\u0131 3-32 karakter olmal\u0131; k\xFC\xE7\xFCk harf, rakam, nokta, tire, alt \xE7izgi.";
+    if (this.items.has(u)) return "Bu kullan\u0131c\u0131 ad\u0131 zaten var.";
+    if (reserved(u)) return "Bu ad GitHub hesab\u0131na ait; ba\u015Fka bir ad se\xE7.";
+    const pwProblem = passwordProblem(u, password);
+    if (pwProblem) return pwProblem;
+    if (this.items.size >= MAX_ACCOUNTS) return "Hesap s\u0131n\u0131r\u0131na ula\u015F\u0131ld\u0131.";
+    return null;
+  }
+  /**
    * Hesap oluşturur. `reserved` içindeki adlar (bilinen GitHub login'leri) reddedilir:
    * aynı ad iki kimlik türünde birleşirse ayarlar/çalışma alanı karışırdı.
    */
   create(user, password, reserved = () => false) {
     this.refresh();
+    const problem = this.canCreate(user, password, reserved);
+    if (problem) return { ok: false, error: problem };
     const u = normUser(user);
-    if (!USER_RE.test(u)) return { ok: false, error: "Kullan\u0131c\u0131 ad\u0131 3-32 karakter olmal\u0131; k\xFC\xE7\xFCk harf, rakam, nokta, tire, alt \xE7izgi." };
-    if (this.items.has(u)) return { ok: false, error: "Bu kullan\u0131c\u0131 ad\u0131 zaten var." };
-    if (reserved(u)) return { ok: false, error: "Bu ad GitHub hesab\u0131na ait; ba\u015Fka bir ad se\xE7." };
-    const pwProblem = passwordProblem(u, password);
-    if (pwProblem) return { ok: false, error: pwProblem };
-    if (this.items.size >= MAX_ACCOUNTS) return { ok: false, error: "Hesap s\u0131n\u0131r\u0131na ula\u015F\u0131ld\u0131." };
     const salt = crypto9.randomBytes(16).toString("base64url");
     const hash = crypto9.scryptSync(String(password), salt, 64, SCRYPT).toString("base64url");
     const account = {
@@ -29426,12 +29471,15 @@ ${mine ? `<div class="card">
     const p = await this.body(req);
     const keep = this.formNext(req, p);
     const user = (p?.get("user") ?? "").trim().toLowerCase();
+    const password = p?.get("password") ?? "";
     if (!openReg) {
       const code = p?.get("code") ?? "";
       if (!code.trim()) return this.localPage(req, res, "Hata: kay\u0131t davet koduna ba\u011Fl\u0131; kodu yaz.", keep);
+      const preProblem = la.canCreate(user, password, (n) => Boolean(this.o.reservedLogin?.(n)));
+      if (preProblem) return this.localPage(req, res, `Hata: ${preProblem}`, keep);
       if (!la.redeemInvite(code)) return this.localPage(req, res, "Hata: davet kodu ge\xE7ersiz ya da s\xFCresi dolmu\u015F.", keep);
     }
-    const r = la.create(user, p?.get("password") ?? "", (n) => Boolean(this.o.reservedLogin?.(n)));
+    const r = la.create(user, password, (n) => Boolean(this.o.reservedLogin?.(n)));
     if (!r.ok) return this.localPage(req, res, `Hata: ${r.error}`, keep);
     this.o.audit?.({ ev: "local_account_created", user: r.account.user });
     this.setCookie(res, this.o.store.cookieFor(r.account.user, this.sessionTtlS(), "l"), origin.startsWith("https://"), this.sessionTtlS());
@@ -29671,9 +29719,11 @@ ${notice ? `<p class="${notice.startsWith("Hata") ? "e" : "ok"}">${esc2(notice)}
     };
   }
   opDisabledPage(res) {
+    const raw = this.o.operatorPanel?.token ?? "";
+    const reason = raw.trim().length === 0 ? "Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter)." : `Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> var ama <b>${raw.trim().length}</b> karakter \u2014 panel i\xE7in en az 16 karakter gerekiyor. Ortam de\u011Fi\u015Fkeni yaln\u0131z s\xFCre\xE7te ge\xE7erli; de\u011Feri de\u011Fi\u015Ftirdi\u011Finde sunucuyu yeniden ba\u015Flat (Fly: <b>secrets set</b> sonras\u0131 makine kendili\u011Finden yeniden ba\u015Flar).`;
     const body = `${heading("Y\xF6netici paneli kapal\u0131", "Davet kodu ve hesap i\u015Flemleri i\xE7in bir y\xF6netici anahtar\u0131 tan\u0131mla.")}
 <div class="card">
-<p>Sunucuda <code>HARDTOOLS_OPERATOR_TOKEN</code> tan\u0131ml\u0131 de\u011Fil (en az 16 karakter). Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
+<p>${reason} Yaln\u0131zca taray\u0131c\u0131n varsa:</p>
 <ol>
 <li>Fly.io panosunda uygulamay\u0131 a\xE7 \u2192 <b>Secrets</b> \u2192 <b>Add secret</b>.</li>
 <li>Ad: <code>HARDTOOLS_OPERATOR_TOKEN</code> \xB7 De\u011Fer: en az 16 karakter rastgele bir metin.</li>
@@ -31932,7 +31982,12 @@ var Scheduler = class {
     const saved = persist?.read([]) ?? [];
     const now = Date.now();
     for (const it of saved.slice(-MAX_ITEMS2)) {
-      if (!it || typeof it.tool !== "string" || it.status !== "pending") {
+      if (!it || typeof it.tool !== "string") continue;
+      if (it.status === "running") {
+        this.items.push({ ...it, status: "error", error: "missed: sunucu yeniden ba\u015Flad\u0131 (\xE7al\u0131\u015F\u0131yordu)" });
+        continue;
+      }
+      if (it.status !== "pending") {
         this.items.push(it);
         continue;
       }
@@ -32335,6 +32390,9 @@ Terminal varsa: flyctl secrets set HARDTOOLS_OPERATOR_TOKEN="$(openssl rand -hex
 var NEED_LOGIN = `Bu i\u015Flem i\xE7in y\xF6netici oturumu gerekli.
 Yap\u0131lacak: ht_operator {"action":"login"} \u2192 d\xF6nen ba\u011Flant\u0131y\u0131 taray\u0131c\u0131da a\xE7 \u2192 operat\xF6r anahtar\u0131n\u0131 yaz.
 Alternatif: \xE7a\u011Fr\u0131ya "token" alan\u0131n\u0131 ekle (anahtar HARDTOOLS_OPERATOR_TOKEN).`;
+function revealNote(link) {
+  return link.minutes === 0 ? `Tamam\u0131 (stdio/yerel oturum \u2014 panel ba\u011Flant\u0131s\u0131 yok): ${link.url}` : `Tamam\u0131n\u0131 g\xF6rmek i\xE7in (tek seferlik, ${link.minutes} dakika): ${link.url}`;
+}
 function htOperator(host, a, ctx) {
   const action = a.action ?? "get";
   if (!host.enabled()) {
@@ -32348,6 +32406,8 @@ Oturumu kapatmak i\xE7in: ht_operator {"action":"logout","confirm":"logout"}`;
     }
     const link2 = host.loginLink(ctx.origin);
     host.audit({ ev: "operator_tool_login_link" });
+    if (link2.minutes === 0) return `Bu oturumda taray\u0131c\u0131 paneli yok (stdio/yerel MCP).
+${link2.url}`;
     return `Y\xF6netici giri\u015Fi i\xE7in ba\u011Flant\u0131 (${link2.minutes} dakika ge\xE7erli, tek kullan\u0131ml\u0131k):
 ${link2.url}
 
@@ -32381,8 +32441,7 @@ Giri\u015F yap\u0131l\u0131nca 30 dakika boyunca ht_operator anahtars\u0131z \xE
       const link2 = host.revealLink(ctx.origin, code, `Tek kullan\u0131ml\u0131k kay\u0131t kodu (${ttl} dakika)`);
       host.audit({ ev: "operator_tool_invite", ttl_min: ttl });
       return `Davet kodu \xFCretildi (${ttl} dakika, tek kullan\u0131ml\u0131k): ${censor(code, 4, 0)}
-Kod sohbete yaz\u0131lmaz. Tamam\u0131n\u0131 g\xF6rmek i\xE7in (tek seferlik, ${link2.minutes} dakika):
-${link2.url}
+${revealNote(link2)}
 
 Kullan\u0131c\u0131 kodu /local \u2192 "Hesap a\xE7" b\xF6l\xFCm\xFCne yazar. Bekleyen kod say\u0131s\u0131: ${host.inviteCount()}`;
     }
@@ -32447,7 +32506,7 @@ ${s.mode === "off" ? "Yeni hesap yaln\u0131zca panelden/ara\xE7tan a\xE7\u0131la
     const link2 = host.revealLink(ctx.origin, next, `${u} i\xE7in yeni MCP ba\u011Flant\u0131 anahtar\u0131`);
     host.audit({ ev: "operator_tool_rotate", user: u });
     return `Ba\u011Flant\u0131 anahtar\u0131 yenilendi: ${u} \u2192 /lc/${censor(next, 6, 4)}
-Tamam\u0131 i\xE7in (tek seferlik, ${link2.minutes} dakika): ${link2.url}`;
+${revealNote(link2)}`;
   }
   const wantsDelete = confirm === u && !pw;
   if (wantsDelete) {
@@ -32469,8 +32528,8 @@ ht_operator {"action":"set","user":"${u}","confirm":"${u}"}`;
   const link = host.revealLink(ctx.origin, `${u} / ${r.password}`, `${u} i\xE7in parola`);
   host.audit({ ev: r.created ? "operator_tool_account_created" : "operator_tool_password_reset", user: u });
   return `${r.created ? "Hesap a\xE7\u0131ld\u0131" : "Parola s\u0131f\u0131rland\u0131"}: ${u}
-Parola: ${censor(r.password, 3, 2)}  (sohbete tam yaz\u0131lmaz)
-Tamam\u0131n\u0131 g\xF6rmek i\xE7in (tek seferlik, ${link.minutes} dakika): ${link.url}
+${link.minutes === 0 ? "" : `Parola: ${censor(r.password, 3, 2)}  (sohbete tam yaz\u0131lmaz)
+`}${revealNote(link)}
 ${r.created ? "" : "Eski parola ve a\xE7\u0131k oturumlar ge\xE7ersiz oldu."}`;
 }
 
@@ -33039,7 +33098,7 @@ Returned: {status, question, selected[], custom, request_id, elapsed_s}.`,
     const op = opts.operator;
     register("ht_operator", {
       title: "Admin panel actions from chat (invite codes, accounts, passwords)",
-      description: "Taray\u0131c\u0131 olmadan /operator y\xF6netim panelinin yapt\u0131\u011F\u0131 her \u015Feyi yapar: action=login, operat\xF6r\xFCn HARDTOOLS_OPERATOR_TOKEN yazd\u0131\u011F\u0131 tek kullan\u0131ml\u0131k bir ba\u011Flant\u0131 d\xF6nd\xFCr\xFCr (bu 30 dakikal\u0131k bir ara\xE7 oturumu a\xE7ar; sonra buradan token gerekmez); action=get hesaplar\u0131 okur veya G\u0130ZLENM\u0130\u015E olarak g\xF6sterilen bir davet kodu olu\u015Fturur (tam de\u011Fer yaln\u0131zca tek kullan\u0131ml\u0131k bir ba\u011Flant\u0131n\u0131n arkas\u0131nda); action=set hesap olu\u015Fturur, parola s\u0131f\u0131rlar, hesab\u0131 siler veya kilidini a\xE7ar, ba\u011Flay\u0131c\u0131s\u0131n\u0131 d\xF6nd\xFCr\xFCr veya kay\u0131t modunu de\u011Fi\u015Ftirir; action=logout oturumu sonland\u0131r\u0131r. Y\u0131k\u0131c\u0131 i\u015Flemler (silme, parola s\u0131f\u0131rlama, ba\u011Flay\u0131c\u0131 d\xF6nd\xFCrme, \xE7\u0131k\u0131\u015F) confirm gerektirir. S\u0131rlar asla tam olarak yazd\u0131r\u0131lmaz. HARDTOOLS_OPERATOR_TOKEN yap\u0131land\u0131r\u0131lmadan bu ara\xE7 \xE7al\u0131\u015Fmaz.",
+      description: "Taray\u0131c\u0131 olmadan /operator y\xF6netim panelinin yapt\u0131\u011F\u0131 her \u015Feyi yapar: action=login, operat\xF6r\xFCn HARDTOOLS_OPERATOR_TOKEN yazd\u0131\u011F\u0131 tek kullan\u0131ml\u0131k bir ba\u011Flant\u0131 d\xF6nd\xFCr\xFCr (bu 30 dakikal\u0131k bir ara\xE7 oturumu a\xE7ar; sonra buradan token gerekmez; stdio/yerel oturumda panel yok \u2014 \xE7a\u011Fr\u0131ya token alan\u0131n\u0131 ekle); action=get hesaplar\u0131 okur veya G\u0130ZLENM\u0130\u015E olarak g\xF6sterilen bir davet kodu olu\u015Fturur (HTTP'de tam de\u011Fer yaln\u0131zca tek kullan\u0131ml\u0131k bir ba\u011Flant\u0131n\u0131n arkas\u0131nda; stdio'da do\u011Frudan d\xF6ner); action=set hesap olu\u015Fturur, parola s\u0131f\u0131rlar, hesab\u0131 siler veya kilidini a\xE7ar, ba\u011Flay\u0131c\u0131s\u0131n\u0131 d\xF6nd\xFCr\xFCr veya kay\u0131t modunu de\u011Fi\u015Ftirir; action=logout oturumu sonland\u0131r\u0131r. Y\u0131k\u0131c\u0131 i\u015Flemler (silme, parola s\u0131f\u0131rlama, ba\u011Flay\u0131c\u0131 d\xF6nd\xFCrme, \xE7\u0131k\u0131\u015F) confirm gerektirir. HTTP oturumlar\u0131nda s\u0131rlar asla tam olarak yazd\u0131r\u0131lmaz. HARDTOOLS_OPERATOR_TOKEN yap\u0131land\u0131r\u0131lmadan bu ara\xE7 \xE7al\u0131\u015Fmaz.",
       inputSchema: {
         action: _enum(["login", "get", "set", "logout"]).optional().describe("Varsay\u0131lan: get"),
         confirm: string2().max(120).optional().describe('Silme/s\u0131f\u0131rlama: kullan\u0131c\u0131 ad\u0131. \xC7\u0131k\u0131\u015F: "logout". signup=off: "off".'),
@@ -33178,8 +33237,39 @@ async function main() {
   console.error(`[hardtools] ${VERSION} profile=${policy.profile} roots=${policy.roots.join(",")} transport=${httpMode ? "http" : "stdio"} audit=${audit.file}`);
   if (!httpMode) {
     const stdioRoot = policy.roots[0];
-    const stdioOpts = stdioRoot && stdioRoot !== path25.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : void 0;
-    await createServer(policy, audit, void 0, void 0, void 0, stdioOpts).connect(new StdioServerTransport());
+    const stdioOpts = stdioRoot && stdioRoot !== path25.parse(stdioRoot).root ? { workspaces: { base: stdioRoot, current: stdioRoot, user: (process.env.HARDTOOLS_ACCOUNT ?? "local").trim() || "local" } } : {};
+    const opToken = (process.env.HARDTOOLS_OPERATOR_TOKEN ?? "").trim();
+    let operator;
+    if (opToken.length >= 16) {
+      const stdioStateDir = process.env.HARDTOOLS_STATE_DIR?.trim() || (policy.audit.dir ? path25.join(policy.audit.dir, "state") : void 0);
+      const stdioStateFile = (name) => stdioStateDir ? path25.join(stdioStateDir, name) : void 0;
+      const stdioUI = new SettingsUI({
+        store: new UserSettingsStore({ store: stdioStateFile("settings.json"), keyPath: stdioStateFile("settings.key") }),
+        audit: (ev) => audit.write({ ...ev, kind: "operator" }),
+        local: new LocalAccounts({ store: stdioStateFile("local-accounts.json"), signup: process.env.HARDTOOLS_LOCAL_SIGNUP }),
+        operatorPanel: { token: opToken }
+      });
+      const stdioHost = stdioUI.operatorHost();
+      operator = {
+        host: {
+          ...stdioHost,
+          loginLink: () => ({
+            url: 'stdio: taray\u0131c\u0131 paneli yok (yerel MCP). ht_operator \xE7a\u011Fr\u0131s\u0131na "token" alan\u0131n\u0131 ekle; davet/parola i\u015Flemleri i\xE7in ek oturum gerekmez.',
+            minutes: 0
+          }),
+          revealLink: (_origin, text) => ({ url: text, minutes: 0 })
+        },
+        origin: "http://localhost"
+      };
+    }
+    await createServer(
+      policy,
+      audit,
+      void 0,
+      void 0,
+      void 0,
+      { ...stdioOpts, ...operator ? { operator } : {} }
+    ).connect(new StdioServerTransport());
     return;
   }
   const publicMode = (process.env.HARDTOOLS_PUBLIC ?? "off").trim().toLowerCase();
@@ -33268,7 +33358,11 @@ async function main() {
       const u = settingsStore.userFromCookie(m?.[1]);
       return u && localAccounts.has(u) ? u : null;
     },
-    grantRevoked: (grant) => settingsStore.isRevoked(grant)
+    grantRevoked: (grant) => settingsStore.isRevoked(grant),
+    // RFC 8707 `resource` (Claude gönderir) veya token formuna yapıştırılan /lc anahtarı:
+    // bağlayıcının sahibi yerel kullanıcı doğrudan izin kodu alır — her iki istemci de aynı
+    // hesaba bağlanır, GitHub gerekmez.
+    localConnectorUser: (key) => localAccounts.userForConnector(key)
   });
   const inviteOrigin = process.env.HARDTOOLS_INVITE_ORIGIN ?? "";
   if (inviteOrigin) {
@@ -33412,6 +33506,9 @@ async function main() {
           write: policy.fs.writeEnabled,
           public: isPublic ? publicMode : "off",
           login: isPublic ? loginFree ? "none" : "required" : "token",
+          // Yönetici paneli anahtarı algılandı mı? Kullanıcı "secret yok" şüphesini
+          // /healthz'den doğrulayabilsin diye (anahtar değeri asla yazmaz).
+          operator: operatorConfigured ? "on" : "off",
           uptime_s: Math.round(process.uptime())
         }));
         return;
@@ -33452,24 +33549,26 @@ async function main() {
       const isMcpPath = path26 === "/mcp" || keyPath !== null || localPath !== null;
       if (!isMcpPath) return send(404, "not found");
       const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""));
-      let owner = m ? hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1]) : null;
-      if (!owner && localPath) {
+      let owner = null;
+      if (localPath) {
         const lu = localAccounts.userForConnector(localPath[1]);
         if (lu) owner = "local:" + lu;
       }
+      if (!owner) owner = m ? hasToken && equalSecret(m[1], token) ? "static" : oauth.accessScope(m[1]) : null;
       if (!owner && loginFree) {
         if (keyPath && publicKey && equalSecret(keyPath[1], publicKey)) owner = publicOwner(true);
         else if (path26 === "/mcp" && publicMode !== "key") owner = publicOwner(false);
       }
+      const metaUrl = !loginFree && (keyPath || localPath) ? `${oauth.origin(req)}/.well-known/oauth-protected-resource${path26}` : oauth.resourceMetadataUrl(req);
       if (!owner) {
         return send(
           401,
           publicMode === "key" ? "unauthorized: bu ba\u011Flay\u0131c\u0131 /c/<key> URL'sine ihtiya\xE7 duyar" : "unauthorized",
-          publicMode === "key" ? {} : { "www-authenticate": `Bearer resource_metadata="${oauth.resourceMetadataUrl(req)}"` }
+          publicMode === "key" || loginFree ? {} : { "www-authenticate": `Bearer resource_metadata="${metaUrl}"` }
         );
       }
       const gid = /^grant:(.+)$/.exec(owner)?.[1];
-      if (gid && settingsStore.isRevoked(gid)) return send(401, "unauthorized: signed out", { "www-authenticate": `Bearer resource_metadata="${oauth.resourceMetadataUrl(req)}"` });
+      if (gid && settingsStore.isRevoked(gid)) return send(401, "unauthorized: signed out", { "www-authenticate": `Bearer resource_metadata="${metaUrl}"` });
       if (req.method !== "POST") return send(405, "stateless server: POST only", { allow: "POST" });
       const chunks = [];
       let size = 0;
