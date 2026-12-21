@@ -4,6 +4,7 @@ Claude'un yerleşik dosya/arama/kabuk/web araçlarının **sınırlandırılmı�
 
 > **Durum:** kod AI tarafından yazıldı (bkz. `CREDITS.md`). Otomatik testler var; bağımsız insan güvenlik incelemesi yapılmadı. Pazar yerinden kurulum Claude Code CLI ile doğrulandı. MCP testleri SDK istemcisi ve ham HTTP ile yapılır; Claude Desktop ve claude.ai arayüzlerinde uçtan uca kurulum burada denenmedi.
 
+## Independent alternative project
 
 **Mizan Workspace MCP** is an independent Node.js MCP workspace-server project being developed separately from hardtools. It is not an official successor, fork, endorsement or affiliated release unless the hardtools maintainers explicitly approve that description.
 
